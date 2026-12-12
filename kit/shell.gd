@@ -3,7 +3,8 @@ extends Control
 ## Base main scene: title, level grid, settings, game host, results and back handling.
 ## Each app extends this and overrides the hooks in the first block.
 
-const TOP_SAFE: int = 90
+const TOP_SAFE: int = 24
+const TITLE_WIDTH: int = 900
 const LEVEL_COLUMNS: int = 4
 const LEVEL_TILE: int = 210
 
@@ -109,7 +110,10 @@ func show_title() -> void:
 	box.add_child(play)
 	box.add_child(Ui.button("Settings", show_settings))
 	box.add_child(Ui.spacer())
-	_root.add_child(box)
+	box.custom_minimum_size = Vector2(TITLE_WIDTH, 0)
+	var center: CenterContainer = CenterContainer.new()
+	center.add_child(box)
+	_root.add_child(center)
 	play.grab_focus.call_deferred()
 
 
@@ -196,7 +200,7 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 		Save.set_stars(_level, stars)
 	Sfx.play("win" if won else "lose")
 	Sfx.buzz(60)
-	var box: VBoxContainer = Ui.vbox(Ui.GAP * 2)
+	var box: VBoxContainer = Ui.vbox(Ui.GAP)
 	var head: String = "Well played!" if won else "Out of luck"
 	box.add_child(Ui.label(head, Ui.FONT_BIG, Ui.GOOD if won else Ui.BAD))
 	if won and stars > 0:

@@ -23,7 +23,7 @@ func level_name(level: int) -> String:
 	return balance.levels[level].title
 
 
-func make_game(_level: int) -> Control:
-	var c: Control = Control.new()
-	c.add_user_signal("finished", [{"name": "won", "type": TYPE_BOOL}, {"name": "stars", "type": TYPE_INT}, {"name": "text", "type": TYPE_STRING}])
-	return c
+func make_game(level: int) -> Control:
+	var view: BattleView = BattleView.new()
+	view.setup(balance, level)
+	return view
