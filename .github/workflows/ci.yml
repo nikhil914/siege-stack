@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["docs/**", "**/*.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.6.3
+
+jobs:
+  test:
+    if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Download Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+
+      - name: Tests and boot check
+        run: |
+          ~/godot/godot --headless --path . --import > /dev/null 2>&1 || true
+          ~/godot/godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit -glog=1
+          boot=$(~/godot/godot --headless --path . --quit-after 600 2>&1)
+          if grep -E "ERROR|WARNING" <<< "$boot"; then exit 1; fi
+
+  apk:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot and export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-android
+
+      - name: Download Godot and Android templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          curl -fsSL -o /tmp/tpl.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q /tmp/tpl.tpz 'templates/android_*' 'templates/version.txt' -d /tmp/tpl
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest"
+          mv /tmp/tpl/templates/* "$dest/"
+
+      - name: Tests
+        run: |
+          ~/godot/godot --headless --path . --import > /dev/null 2>&1 || true
+          ~/godot/godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit -glog=1
+
+      - name: Export unsigned APK
+        run: |
+          mkdir -p build
+          ~/godot/godot --headless --path . --export-release Android build/unsigned.apk
+          test -s build/unsigned.apk
+
+      # A throwaway test key, kept in the Actions cache so new builds install over old ones.
+      - name: Cache test signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/test-key
+          key: test-signing-key-v1
+
+      - name: Sign APK with test key
+        run: |
+          mkdir -p ~/test-key
+          ks=~/test-key/test.keystore
+          if [ ! -f "$ks" ]; then
+            keytool -genkeypair -v -keystore "$ks" -storepass android -keypass android \
+              -alias test -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Siege Stack test, O=Siege Stack" > /dev/null
+          fi
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
+          "$tools/apksigner" sign --ks "$ks" --ks-pass pass:android --key-pass pass:android \
+            --ks-key-alias test --out build/siege-stack.apk build/aligned.apk
+          "$tools/apksigner" verify build/siege-stack.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: siege-stack-apk
+          path: build/siege-stack.apk
+          retention-days: 14

@@ -1,0 +1,35 @@
+# Siege Stack
+
+Small offline Android artillery game in Godot 4. Build your tower block by block, fire at the rival's, and keep your crown up.
+
+- Each turn you either place one block under your crown or fire one shot.
+- A heavier tower hits harder, but every hit on it shoves it further. When the weight above a block slides past that block's edge, everything above falls, crown included.
+- Wood is light and wide, iron is heavy and narrow, stone sits between.
+- Six levels against a computer rival, with wind that shifts every turn. Stars for winning, finishing under par, and losing no blocks.
+
+## Layout
+
+- `rules/` battle rules (RefCounted and Resource classes, no nodes): tower stacking and toppling, shots, the rival
+- `view/` battle screen and canvas
+- `kit/` shell, save, sound and UI helpers
+- `data/balance.tres` every tuning number, written by `tools/make_data.gd`
+- `tests/unit/` GUT tests
+- `tools/sim_bot.gd` plays many seeded battles per level and prints win rates
+
+## Development
+
+Godot 4.6.3:
+
+```sh
+godot --headless --path . --import
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+godot --headless --path . --quit-after 600
+godot --headless --path . -s res://tools/make_data.gd    # after changing balance numbers
+godot --headless --path . -s res://tools/sim_bot.gd -- 60   # level balance report
+```
+
+## APK
+
+Run the CI workflow by hand (Actions > CI > Run workflow) or push a `v*` tag. It exports a release APK, signs it with a test key and uploads it as the `siege-stack-apk` artifact. The test key lives in the Actions cache, so if the cache expires the next build will not install over an older one until that is uninstalled.
+
+Licences: [third_party/LICENSES.md](third_party/LICENSES.md).

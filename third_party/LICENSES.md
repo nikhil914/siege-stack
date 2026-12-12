@@ -1,0 +1,8 @@
+# Third-party licences
+
+| Path | Source | Licence |
+| --- | --- | --- |
+| addons/gut | [GUT 9.6.1](https://github.com/bitwes/Gut) | MIT, see addons/gut/LICENSE.md (tests only, not exported) |
+| kit/Fredoka.ttf | [Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) by The Fredoka Project Authors | SIL Open Font License 1.1, see kit/Fredoka-OFL.txt |
+
+All other art is drawn in code. Sounds are synthesised at runtime in kit/sfx.gd.
