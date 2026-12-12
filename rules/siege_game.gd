@@ -85,19 +85,23 @@ func plan_shot(side: int, angle_deg: float, power: float, max_points: int = -1) 
 	var target: SiegeTower = towers[other(side)]
 	var limit: int = bal.max_steps if max_points < 0 else mini(max_points, bal.max_steps)
 	var bound: float = level.distance * 1.5 + 6.0
+	var rects: Array[Rect2] = []
+	for i: int in target.blocks.size():
+		rects.append(target.block_rect(i).grow(bal.shot_radius))
+	var keep: Rect2 = target.keep_rect().grow(bal.shot_radius)
 	s.points.append(pos)
 	for i: int in limit:
 		vel.x += wind * bal.step
 		vel.y -= bal.gravity * bal.step
 		pos += vel * bal.step
 		s.points.append(pos)
-		var idx: int = _hit_block(target, pos)
+		var idx: int = _hit_rect(rects, pos)
 		if idx >= 0:
 			s.hit = SiegeShot.Hit.BLOCK
 			s.index = idx
 			s.end = pos
 			return s
-		if target.keep_rect().grow(bal.shot_radius).has_point(pos):
+		if keep.has_point(pos):
 			s.hit = SiegeShot.Hit.KEEP
 			s.end = pos
 			return s
@@ -112,9 +116,9 @@ func plan_shot(side: int, angle_deg: float, power: float, max_points: int = -1) 
 	return s
 
 
-func _hit_block(t: SiegeTower, p: Vector2) -> int:
-	for i: int in range(t.blocks.size() - 1, -1, -1):
-		if t.block_rect(i).grow(bal.shot_radius).has_point(p):
+func _hit_rect(rects: Array[Rect2], p: Vector2) -> int:
+	for i: int in range(rects.size() - 1, -1, -1):
+		if rects[i].has_point(p):
 			return i
 	return -1
 
