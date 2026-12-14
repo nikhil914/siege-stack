@@ -4,15 +4,15 @@ var balance: SiegeBalance = load("res://data/balance.tres")
 
 
 func app_title() -> String:
-	return "Siege Stack"
+	return Str.APP
 
 
 func tagline() -> String:
-	return "Stack your tower, fire at theirs, and keep your crown up."
+	return Str.TAGLINE
 
 
 func accent() -> Color:
-	return Color("#d9733f")
+	return Ui.PRIMARY
 
 
 func level_count() -> int:
@@ -25,5 +25,5 @@ func level_name(level: int) -> String:
 
 func make_game(level: int) -> Control:
 	var view: BattleView = BattleView.new()
-	view.setup(balance, level)
+	view.setup(balance, level, not Save.tutorial_done() and level == 0)
 	return view

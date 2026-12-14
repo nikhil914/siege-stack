@@ -1,40 +1,97 @@
-extends Node
-## Screenshot helper. Args after --: out.png level [x,y taps...] ; level -1 = title.
+extends SceneTree
+## Screenshots of every screen for the store listing and PR reviews. Needs a display (or xvfb-run):
+## godot --path . --resolution 1920x1080 -s res://tools/shot.gd -- out_dir
+## Overwrites the local save with sample progress.
 
-func _ready() -> void:
-	var root: Window = get_tree().root
-	var process_frame: Signal = get_tree().process_frame
-	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var out: String = args[0]
-	var level: int = int(args[1])
-	var main: Node = load("res://main.tscn").instantiate()
-	root.add_child.call_deferred(main)
-	for i: int in 10:
+const WAIT: int = 40
+
+## Untyped on purpose: this script compiles before the Save and Sfx autoloads exist,
+## so it must not name classes that use them.
+var _main: Node
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _snap(path: String, frames: int = WAIT) -> void:
+	for i: int in frames:
 		await process_frame
-	if level >= 0:
-		main.call("start_game", level)
-	for i: int in 10:
-		await process_frame
-	for k: int in range(2, args.size()):
-		var a: String = args[k]
-		if a.begins_with("wait"):
-			for i: int in int(a.substr(4)):
-				await process_frame
-			continue
-		var p: PackedStringArray = a.split(",")
-		var pos: Vector2 = Vector2(float(p[0]), float(p[1]))
-		var ev: InputEventMouseButton = InputEventMouseButton.new()
-		ev.button_index = MOUSE_BUTTON_LEFT
-		ev.pressed = true
-		ev.position = pos
-		ev.global_position = pos
-		root.push_input(ev)
-		var up: InputEventMouseButton = ev.duplicate()
-		up.pressed = false
-		root.push_input(up)
-		for i: int in 5:
-			await process_frame
-	for i: int in 5:
-		await process_frame
-	root.get_texture().get_image().save_png(out)
-	get_tree().quit()
+	var err: Error = root.get_texture().get_image().save_png(path)
+	if err == OK:
+		print("saved ", path)
+
+
+func _view() -> Node:
+	return _main.call("game")
+
+
+func _run() -> void:
+	var out: String = OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute(out)
+	var save: Node = root.get_node("Save")
+	save.set("data", save.call("defaults"))
+	_main = load("res://main.tscn").instantiate()
+	root.add_child(_main)
+	await _snap(out + "/01-title.png")
+
+	_main.call("start_game", 0)
+	await _snap(out + "/02-tutorial.png", 70)
+
+	save.call("set_stars", 0, 3)
+	save.call("set_stars", 1, 2)
+	save.call("set_stars", 2, 1)
+	save.call("set_value", "tutorial_done", true)
+	_main.call("show_title")
+	await _snap(out + "/03-title-continue.png")
+	_main.call("show_levels")
+	await _snap(out + "/04-levels.png")
+
+	_main.call("start_game", 3)
+	await _snap(out + "/05-game.png")
+	var v: Node = _view()
+	var c: Node = v.get("canvas")
+	c.set("aim_angle", 52.0)
+	c.set("aim_power", 0.72)
+	c.set("_key_aim", true)
+	await _snap(out + "/06-aim.png", 10)
+	c.set("_key_aim", false)
+	var g0: SiegeGame = v.get("game")
+	v.call("select_kind", 2)
+	c.call("set_ghost", g0.towers[SiegeGame.PLAYER].support_x() + 0.35)
+	await _snap(out + "/07-place.png", 10)
+	v.call("cancel_place")
+
+	_main.call("show_pause")
+	await _snap(out + "/08-pause.png")
+	_main.call("go_back")
+
+	var g: SiegeGame = v.get("game")
+	var t: SiegeTower = g.towers[SiegeGame.RIVAL]
+	t.blocks[-1].hp = 0.01
+	var s: SiegeShot = g.plan_shot(SiegeGame.PLAYER, 45.0, 0.5)
+	s.hit = SiegeShot.Hit.BLOCK
+	s.index = t.blocks.size() - 1
+	s.end = t.block_rect(s.index).get_center()
+	s.points = PackedVector2Array([g.towers[SiegeGame.PLAYER].cannon_pos(), s.end])
+	v.call("play_shot", s)
+	await _snap(out + "/09-win.png", 150)
+
+	_main.call("start_game", 4)
+	v = _view()
+	g = v.get("game")
+	g.turn = SiegeGame.RIVAL
+	t = g.towers[SiegeGame.PLAYER]
+	t.blocks[-1].hp = 0.01
+	s = SiegeShot.new()
+	s.shooter = SiegeGame.RIVAL
+	s.hit = SiegeShot.Hit.BLOCK
+	s.index = t.blocks.size() - 1
+	s.end = t.block_rect(s.index).get_center()
+	s.points = PackedVector2Array([g.towers[SiegeGame.RIVAL].cannon_pos(), s.end])
+	v.call("play_shot", s)
+	await _snap(out + "/10-lose.png", 150)
+
+	_main.call("show_settings")
+	await _snap(out + "/11-settings.png")
+	quit()

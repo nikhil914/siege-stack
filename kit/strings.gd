@@ -1,0 +1,90 @@
+class_name Str
+extends RefCounted
+## Every player-facing string, kept in one place for translation.
+
+const APP: String = "Siege Stack"
+const TAGLINE: String = "Stack your tower, fire at theirs, keep your crown up."
+
+const PLAY: String = "Play"
+const CONTINUE: String = "Continue"
+const CONTINUE_SUB: String = "Level %d  %s"
+const LEVELS: String = "Levels"
+const SETTINGS: String = "Settings"
+const BACK: String = "Back"
+const STARS_TOTAL: String = "%d of %d stars"
+const LOCKED: String = "Locked. Win %s to open."
+const LEVEL_N: String = "Level %d"
+
+const PAUSE_TITLE: String = "Paused"
+const RESUME: String = "Resume"
+const RESTART: String = "Restart"
+const HOW_TO_PLAY: String = "How to play"
+const HELP_LINES: Array[String] = [
+	"Drag back from anywhere and let go to fire.",
+	"Or tap a block, slide it, then Place. It goes under your crown.",
+	"Heavier towers hit harder, but sway more when hit.",
+	"If the weight above a block slides past its edge, the top falls.",
+	"Knock the rival's crown down to win.",
+]
+
+const YOU: String = "You"
+const RIVAL: String = "Rival"
+const YOUR_TURN: String = "Your turn"
+const RIVAL_TURN: String = "Rival is aiming"
+const WEIGHT: String = "Weight %s"
+const HIT: String = "Hit %s"
+const BLOCKS_LEFT: String = "Blocks %d/%d"
+const TURN_PAR: String = "Turn %d  par %d"
+const BLOCK_WEIGHT: String = "Weight %s"
+const PLACE: String = "Place"
+const CANCEL: String = "Cancel"
+const AIM_READOUT: String = "%d°  %d%%"
+const LEAN: String = "lean %d%%"
+const WIND_WORDS: Array[String] = ["Calm", "Light", "Breezy", "Strong"]
+const WIND_A11Y: String = "Wind %s, blowing %s"
+const TOWARDS_RIVAL: String = "towards the rival"
+const TOWARDS_YOU: String = "towards you"
+
+const COACH_AIM: String = "Drag back, then let go to fire"
+const COACH_BUILD: String = "Tap a block to add it under your crown"
+const COACH_PLACE: String = "Slide it to keep the tower straight, then Place"
+
+const WIN_HEAD: String = "Victory"
+const LOSE_HEAD: String = "Your crown fell"
+const LOSE_TURNS_HEAD: String = "Out of turns"
+const STAR_WIN: String = "Win the battle"
+const STAR_PAR: String = "Win in %d turns or fewer"
+const STAR_SAFE: String = "Lose no blocks"
+const TURNS_TAKEN: String = "%d turns"
+const NEXT: String = "Next"
+const RETRY: String = "Retry"
+const MENU: String = "Levels"
+const TIP_TOPPLE: String = "Tip: keep the plumb line inside your tower. Place blocks back over the centre after a hit."
+const TIP_TURNS: String = "Tip: a heavier tower hits harder. Add iron or stone, then fire."
+const TIP_SHOT: String = "Tip: wind pushes every shot. Watch the chevrons and the clouds before you let go."
+
+const SOUND: String = "Sound"
+const VIBRATION: String = "Vibration"
+const REDUCE_MOTION: String = "Reduce motion"
+const REPLAY_TUTORIAL: String = "Replay tutorial"
+const TUTORIAL_RESET: String = "The tutorial will play on level 1."
+const CREDITS: String = "Credits"
+const CREDIT_LINES: Array[String] = [
+	"Design and code by the Siege Stack developer.",
+	"Font: Fredoka by The Fredoka Project Authors, SIL Open Font License 1.1.",
+	"Art is drawn in code. Sounds are made in code.",
+]
+const VERSION: String = "Version %s"
+const ON: String = "On"
+const OFF: String = "Off"
+const CLOSE: String = "Close"
+
+const QUIT_HEAD: String = "Quit Siege Stack?"
+const KEEP_PLAYING: String = "Keep playing"
+const QUIT: String = "Quit"
+
+const A11Y_FIELD: String = "Battlefield. Your tower weight %s, rival tower weight %s. %s."
+const A11Y_STARS: String = "%d of 3 stars"
+const A11Y_PAUSE: String = "Pause"
+const A11Y_BACK: String = "Back"
+const A11Y_LEVEL: String = "Level %d, %s, %s"

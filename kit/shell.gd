@@ -1,14 +1,18 @@
 class_name Shell
 extends Control
-## Base main scene: title, level grid, settings, game host, results and back handling.
+## Base main scene: title, level map, settings, game host, pause, results and back handling.
 ## Each app extends this and overrides the hooks in the first block.
+##
+## A game Control must have signal finished(won: bool, stars: int, text: String).
+## Optional: signal pause_requested, result_info() -> Dictionary with keys
+## head, rows ([text, ok] pairs), tip; and level_title() -> String.
 
 const TOP_SAFE: int = 24
-const TITLE_WIDTH: int = 900
-const LEVEL_COLUMNS: int = 4
-const LEVEL_TILE: int = 210
+const TITLE_WIDTH: int = 860
+const SHEET_W: int = 820
 
 var _root: MarginContainer
+var _art: Control
 var _overlay: Control
 var _screen: String = ""
 var _level: int = 0
@@ -24,7 +28,7 @@ func tagline() -> String:
 
 
 func accent() -> Color:
-	return Ui.GOOD
+	return Ui.PRIMARY
 
 
 func level_count() -> int:
@@ -32,10 +36,9 @@ func level_count() -> int:
 
 
 func level_name(level: int) -> String:
-	return "Level %d" % (level + 1)
+	return Str.LEVEL_N % (level + 1)
 
 
-## Returns a Control with signal finished(won: bool, stars: int, text: String).
 func make_game(_level_index: int) -> Control:
 	return Control.new()
 
@@ -46,7 +49,7 @@ func title_extras(_box: VBoxContainer) -> void:
 
 
 func play_label() -> String:
-	return "Play"
+	return Str.PLAY
 
 
 func _ready() -> void:
@@ -57,18 +60,27 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	_art = TitleArt.new()
+	_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_art)
 	_root = MarginContainer.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "bottom"]:
-		_root.add_theme_constant_override("margin_" + side, Ui.PAD)
-	_root.add_theme_constant_override("margin_top", TOP_SAFE)
+	_set_margins(Ui.PAD)
 	add_child(_root)
 	show_title()
+
+
+func _set_margins(pad: int) -> void:
+	for side: String in ["left", "right", "bottom"]:
+		_root.add_theme_constant_override("margin_" + side, pad)
+	_root.add_theme_constant_override("margin_top", mini(TOP_SAFE, pad) if pad > 0 else 0)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and _screen == "game" and _overlay == null:
+		show_pause()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -79,113 +91,172 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func go_back() -> void:
 	if _overlay != null:
-		var was_results: bool = _overlay.has_meta("results")
+		var kind: String = str(_overlay.get_meta("kind", ""))
 		_close_overlay()
-		if was_results:
+		if kind == "results":
 			_leave_game()
 		return
 	match _screen:
 		"game":
-			_leave_game()
+			show_pause()
 		"levels", "settings":
 			show_title()
 		_:
 			_ask_quit()
 
 
+func screen() -> String:
+	return _screen
+
+
+func overlay_kind() -> String:
+	return "" if _overlay == null else str(_overlay.get_meta("kind", ""))
+
+
+# --- Title ---
+
+
 func show_title() -> void:
 	_set_screen("title")
-	var box: VBoxContainer = Ui.vbox(Ui.GAP * 2)
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.custom_minimum_size = Vector2(TITLE_WIDTH, 0)
 	box.add_child(Ui.spacer())
-	box.add_child(Ui.label(app_title(), Ui.FONT_HUGE, accent()))
-	box.add_child(Ui.label(tagline(), Ui.FONT, Ui.MUTED))
+	var title: Label = Ui.label(app_title(), Ui.FONT_HUGE, Ui.TEXT)
+	title.add_theme_constant_override("outline_size", 22)
+	title.add_theme_color_override("font_outline_color", Ui.BG)
+	box.add_child(title)
+	var tag: Label = Ui.label(tagline(), Ui.FONT, Ui.TEXT)
+	tag.add_theme_constant_override("outline_size", 10)
+	tag.add_theme_color_override("font_outline_color", Color(Ui.BG, 0.8))
+	box.add_child(tag)
 	title_extras(box)
 	box.add_child(Ui.spacer())
-	var play: Button = Ui.button(play_label(), func() -> void:
-		if level_count() > 0:
-			show_levels()
-		else:
-			start_game(0))
-	box.add_child(play)
-	box.add_child(Ui.button("Settings", show_settings))
+	var first: Button
+	if level_count() > 0 and Save.has_progress():
+		var next: int = Save.next_level(level_count())
+		first = Ui.button("%s   %s" % [Str.CONTINUE, Str.CONTINUE_SUB % [next + 1, level_name(next)]], start_game.bind(next))
+		box.add_child(first)
+		box.add_child(Ui.button_secondary(Str.LEVELS, show_levels))
+	else:
+		first = Ui.button(play_label(), start_game.bind(0))
+		box.add_child(first)
+		if level_count() > 1:
+			box.add_child(Ui.button_secondary(Str.LEVELS, show_levels))
+	box.add_child(Ui.button_secondary(Str.SETTINGS, show_settings))
 	box.add_child(Ui.spacer())
-	box.custom_minimum_size = Vector2(TITLE_WIDTH, 0)
 	var center: CenterContainer = CenterContainer.new()
 	center.add_child(box)
 	_root.add_child(center)
-	play.grab_focus.call_deferred()
+	_fade_in(box)
+	first.grab_focus.call_deferred()
+
+
+# --- Levels ---
 
 
 func show_levels() -> void:
-	_set_screen("levels")
-	var box: VBoxContainer = Ui.vbox()
-	box.add_child(_top_bar("Levels", show_title))
-	box.add_child(Ui.label("%d stars" % Save.total_stars(), Ui.FONT, Ui.GOLD))
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = LEVEL_COLUMNS
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", Ui.GAP)
-	grid.add_theme_constant_override("v_separation", Ui.GAP)
-	var first_open: Button = null
+	_set_screen("levels", 0)
+	var stack: Control = Control.new()
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var map: LevelMap = LevelMap.new()
+	var names: PackedStringArray = PackedStringArray()
 	for i: int in level_count():
-		var tile: Button = Button.new()
-		tile.custom_minimum_size = Vector2(LEVEL_TILE, LEVEL_TILE)
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var open: bool = Save.is_unlocked(i)
-		tile.disabled = not open
-		var inner: VBoxContainer = Ui.vbox(4)
-		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
-		inner.alignment = BoxContainer.ALIGNMENT_CENTER
-		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inner.add_child(Ui.label(str(i + 1) if open else "-", Ui.FONT_BIG, Ui.BG if open else Ui.MUTED))
-		var stars: StarRow = Ui.stars(Save.stars(i), 40.0)
-		stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		inner.add_child(stars)
-		for c: Node in inner.get_children():
-			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(inner)
-		var idx: int = i
-		tile.pressed.connect(func() -> void:
-			Sfx.play("tap")
-			start_game(idx))
-		grid.add_child(tile)
-		if open:
-			first_open = tile
-	scroll.add_child(grid)
-	box.add_child(scroll)
-	_root.add_child(box)
-	if first_open != null:
-		first_open.grab_focus.call_deferred()
+		names.append(level_name(i))
+	map.setup(names, Save.next_level(level_count()))
+	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map.picked.connect(start_game)
+	stack.add_child(map)
+	var bar: HBoxContainer = _top_bar(Str.LEVELS, show_title)
+	var stars: HBoxContainer = Ui.hbox(Ui.S1)
+	var star: Icon = Icon.new()
+	star.kind = "star"
+	star.colour = Ui.GOLD
+	star.fill = 0.8
+	star.custom_minimum_size = Vector2(56, 56)
+	stars.add_child(star)
+	var total: Label = Ui.label(Str.STARS_TOTAL % [Save.total_stars(), level_count() * 3], Ui.FONT, Ui.TEXT)
+	total.autowrap_mode = TextServer.AUTOWRAP_OFF
+	total.add_theme_constant_override("outline_size", 10)
+	total.add_theme_color_override("font_outline_color", Color(Ui.BG, 0.7))
+	stars.add_child(total)
+	bar.get_child(2).queue_free()
+	bar.add_child(stars)
+	var bar_margin: MarginContainer = Ui.margin(bar, Ui.PAD)
+	bar_margin.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar_margin.add_theme_constant_override("margin_top", TOP_SAFE)
+	stack.add_child(bar_margin)
+	_root.add_child(stack)
+	_fade_in(stack)
+	map.focus_current.call_deferred()
+
+
+# --- Settings ---
 
 
 func show_settings() -> void:
 	_set_screen("settings")
-	var box: VBoxContainer = Ui.vbox(Ui.GAP * 2)
-	box.add_child(_top_bar("Settings", show_title))
-	box.add_child(_toggle("Sound", "sound"))
-	box.add_child(_toggle("Vibration", "haptics"))
+	var box: VBoxContainer = Ui.vbox(Ui.S2)
+	box.add_child(_top_bar(Str.SETTINGS, show_title))
+	var list: VBoxContainer = Ui.vbox(Ui.S2)
+	list.custom_minimum_size = Vector2(TITLE_WIDTH + 200, 0)
+	list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	list.add_child(_toggle(Str.SOUND, "sound"))
+	list.add_child(_toggle(Str.VIBRATION, "haptics"))
+	list.add_child(_toggle(Str.REDUCE_MOTION, "reduce_motion"))
+	var note: Label = Ui.label("", Ui.FONT_SMALL, Ui.GOOD)
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	var replay: Button = Ui.button_secondary(Str.REPLAY_TUTORIAL, func() -> void:
+		Save.set_value("tutorial_done", false)
+		note.text = Str.TUTORIAL_RESET)
+	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(replay)
+	var credits: Button = Ui.button_secondary(Str.CREDITS, show_credits)
+	credits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(credits)
+	list.add_child(row)
+	list.add_child(note)
+	box.add_child(list)
 	box.add_child(Ui.spacer())
 	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
-	box.add_child(Ui.label("%s %s" % [app_title(), version], Ui.FONT_SMALL, Ui.MUTED))
+	box.add_child(Ui.label("%s  %s" % [app_title(), Str.VERSION % version], Ui.FONT_SMALL, Ui.MUTED))
 	_root.add_child(box)
+	_fade_in(box)
+	(list.get_child(0) as Control).grab_focus.call_deferred()
+
+
+func show_credits() -> void:
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(Ui.label(Str.CREDITS, Ui.FONT_BIG))
+	for line: String in Str.CREDIT_LINES:
+		box.add_child(Ui.label(line, Ui.FONT_SMALL, Ui.TEXT))
+	var close: Button = Ui.button(Str.CLOSE, _close_overlay)
+	box.add_child(close)
+	_show_overlay(box, "credits")
+	close.grab_focus.call_deferred()
+
+
+# --- Game ---
 
 
 func start_game(level: int) -> void:
-	_set_screen("game")
+	_set_screen("game", 0)
 	_level = level
-	var box: VBoxContainer = Ui.vbox()
-	var title: String = level_name(level) if level_count() > 0 else app_title()
-	box.add_child(_top_bar(title, _leave_game))
+	if level_count() > 0:
+		Save.set_last_level(level)
 	_game = make_game(level)
+	_game.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_game.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_game.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_game.connect("finished", _on_finished)
-	box.add_child(_game)
-	_root.add_child(box)
+	if _game.has_signal("pause_requested"):
+		_game.connect("pause_requested", show_pause)
+	_root.add_child(_game)
+	_art.visible = false
+
+
+func game() -> Control:
+	return _game
 
 
 func _leave_game() -> void:
@@ -195,65 +266,152 @@ func _leave_game() -> void:
 		show_title()
 
 
+func show_pause() -> void:
+	if _game == null or _overlay != null:
+		return
+	_game.process_mode = Node.PROCESS_MODE_DISABLED
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	var head: String = str(_game.call("level_title")) if _game.has_method("level_title") else Str.PAUSE_TITLE
+	box.add_child(Ui.label(head, Ui.FONT_BIG))
+	var resume: Button = Ui.button(Str.RESUME, _close_overlay)
+	box.add_child(resume)
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	var restart: Button = Ui.button_secondary(Str.RESTART, func() -> void: start_game(_level))
+	restart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(restart)
+	var levels: Button = Ui.button_secondary(Str.MENU, func() -> void:
+		_close_overlay()
+		_leave_game())
+	levels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(levels)
+	box.add_child(row)
+	var help: VBoxContainer = Ui.vbox(Ui.S1)
+	help.add_child(Ui.label(Str.HOW_TO_PLAY, Ui.FONT, Ui.GOLD))
+	for line: String in Str.HELP_LINES:
+		help.add_child(Ui.label(line, Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	box.add_child(help)
+	_show_overlay(box, "pause")
+	resume.grab_focus.call_deferred()
+
+
 func _on_finished(won: bool, stars: int, text: String) -> void:
 	if won and level_count() > 0:
 		Save.set_stars(_level, stars)
 	Sfx.play("win" if won else "lose")
-	Sfx.buzz(60)
-	var box: VBoxContainer = Ui.vbox(Ui.GAP)
-	var head: String = "Well played!" if won else "Out of luck"
-	box.add_child(Ui.label(head, Ui.FONT_BIG, Ui.GOOD if won else Ui.BAD))
-	if won and stars > 0:
-		var row: StarRow = Ui.stars(stars, 110.0)
+	Sfx.pattern("win" if won else "lose")
+	var info: Dictionary = _game.call("result_info") if _game != null and _game.has_method("result_info") else {}
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	var head: String = str(info.get("head", Str.WIN_HEAD if won else Str.LOSE_HEAD))
+	box.add_child(Ui.label(head, Ui.FONT_BIG, Ui.GOLD if won else Ui.BAD))
+	if won:
+		var row: StarRow = Ui.stars(0, 110.0)
 		row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		row.accessibility_name = Str.A11Y_STARS % stars
 		box.add_child(row)
-	if text != "":
+		_reveal_stars(row, stars)
+	var rows: Array = info.get("rows", [])
+	if rows.is_empty() and text != "":
 		box.add_child(Ui.label(text, Ui.FONT, Ui.TEXT))
+	for r: Array in rows:
+		box.add_child(_criterion(str(r[0]), bool(r[1])))
+	var tip: String = str(info.get("tip", ""))
+	if not won and tip != "":
+		var tip_panel: PanelContainer = Ui.panel(Ui.SURFACE_HI, Ui.RADIUS_SMALL)
+		tip_panel.add_child(Ui.label(tip, Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+		box.add_child(tip_panel)
+	box.add_child(Ui.spacer())
 	var has_next: bool = won and level_count() > 0 and _level + 1 < level_count()
-	var focus: Button = null
+	var focus: Button
 	if has_next:
-		focus = Ui.button("Next", func() -> void:
-			_close_overlay()
-			start_game(_level + 1))
+		focus = Ui.button(Str.NEXT, func() -> void: start_game(_level + 1))
 		box.add_child(focus)
-	var again: Button = Ui.button("Play again" if level_count() == 0 else "Retry", func() -> void:
-		_close_overlay()
-		start_game(_level))
+	var again: Button = Ui.button(Str.RETRY, func() -> void: start_game(_level))
+	if has_next or won:
+		Ui.style_secondary(again)
 	box.add_child(again)
-	box.add_child(Ui.button("Menu", func() -> void:
+	box.add_child(Ui.button_secondary(Str.MENU, func() -> void:
 		_close_overlay()
 		_leave_game()))
-	_show_overlay(box).set_meta("results", true)
+	_show_overlay(box, "results", true)
 	(focus if focus != null else again).grab_focus.call_deferred()
 
 
+func _reveal_stars(row: StarRow, stars: int) -> void:
+	if Ui.reduce_motion():
+		row.filled = stars
+		return
+	for i: int in stars:
+		get_tree().create_timer(0.35 + 0.3 * float(i)).timeout.connect(func() -> void:
+			if is_instance_valid(row):
+				row.filled = i + 1
+				Sfx.play("coin"))
+
+
+func _criterion(text: String, ok: bool) -> HBoxContainer:
+	var h: HBoxContainer = Ui.hbox(Ui.S2)
+	var ic: Icon = Icon.new()
+	ic.kind = "check" if ok else "cross"
+	ic.colour = Ui.GOOD if ok else Ui.MUTED
+	ic.fill = 0.8
+	ic.custom_minimum_size = Vector2(52, 52)
+	h.add_child(ic)
+	var l: Label = Ui.label(text, Ui.FONT, Ui.TEXT if ok else Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	h.accessibility_name = "%s: %s" % [text, Str.ON if ok else Str.OFF]
+	return h
+
+
 func _ask_quit() -> void:
-	var box: VBoxContainer = Ui.vbox(Ui.GAP * 2)
-	box.add_child(Ui.label("Quit %s?" % app_title(), Ui.FONT_BIG))
-	var stay: Button = Ui.button("Keep playing", _close_overlay)
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(Ui.label(Str.QUIT_HEAD, Ui.FONT_BIG))
+	var stay: Button = Ui.button(Str.KEEP_PLAYING, _close_overlay)
 	box.add_child(stay)
-	box.add_child(Ui.button("Quit", func() -> void: get_tree().quit()))
-	_show_overlay(box)
+	box.add_child(Ui.button_secondary(Str.QUIT, func() -> void: get_tree().quit()))
+	_show_overlay(box, "quit")
 	stay.grab_focus.call_deferred()
 
 
-func _show_overlay(content: Control) -> Control:
+# --- Overlays ---
+
+
+## Centred card, or with side true a full-height sheet on the right over a light shade,
+## so the field stays visible behind a result.
+func _show_overlay(content: Control, kind: String, side: bool = false) -> Control:
 	_close_overlay()
 	var shade: ColorRect = ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.6)
+	shade.color = Ui.SHADE_LIGHT if side else Ui.SHADE
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_meta("kind", kind)
 	var panel: PanelContainer = Ui.panel()
-	panel.custom_minimum_size = Vector2(820, 0)
 	panel.add_child(Ui.margin(content))
-	center.add_child(panel)
-	shade.add_child(center)
+	var motion: bool = not Ui.reduce_motion()
+	if side:
+		panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+		panel.offset_left = -SHEET_W - Ui.PAD
+		panel.offset_top = Ui.PAD
+		panel.offset_bottom = -Ui.PAD
+		panel.offset_right = -Ui.PAD
+		shade.add_child(panel)
+		if motion:
+			var tw: Tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(panel, "offset_left", -SHEET_W - Ui.PAD, Ui.NORMAL).from(0.0)
+			tw.parallel().tween_property(panel, "offset_right", -Ui.PAD, Ui.NORMAL).from(float(SHEET_W))
+	else:
+		var center: CenterContainer = CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		panel.custom_minimum_size = Vector2(SHEET_W, 0)
+		center.add_child(panel)
+		shade.add_child(center)
+		if motion:
+			panel.scale = Vector2(0.92, 0.92)
+			panel.modulate.a = 0.0
+			panel.resized.connect(func() -> void: panel.pivot_offset = panel.size * 0.5, CONNECT_ONE_SHOT)
+			var tw: Tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(panel, "scale", Vector2.ONE, Ui.FAST)
+			tw.parallel().tween_property(panel, "modulate:a", 1.0, Ui.FAST)
 	add_child(shade)
 	_overlay = shade
-	panel.scale = Vector2(0.9, 0.9)
-	panel.pivot_offset = Vector2(410, 300)
-	create_tween().tween_property(panel, "scale", Vector2.ONE, 0.15)
 	return shade
 
 
@@ -261,24 +419,39 @@ func _close_overlay() -> void:
 	if _overlay != null:
 		_overlay.queue_free()
 		_overlay = null
+	if _game != null:
+		_game.process_mode = Node.PROCESS_MODE_INHERIT
 
 
-func _set_screen(name: String) -> void:
+func _set_screen(name: String, pad: int = Ui.PAD) -> void:
 	_close_overlay()
 	_screen = name
 	_game = null
+	_art.visible = name != "levels"
+	_set_margins(pad)
 	Ui.clear(_root)
+
+
+func _fade_in(c: Control) -> void:
+	if Ui.reduce_motion():
+		return
+	c.modulate.a = 0.0
+	create_tween().tween_property(c, "modulate:a", 1.0, Ui.NORMAL)
 
 
 func _top_bar(title: String, on_back: Callable) -> HBoxContainer:
 	var bar: HBoxContainer = Ui.hbox()
-	var back: Button = Ui.button("Back", on_back, 220)
+	var back: Button = Ui.icon_button("back", Str.A11Y_BACK, on_back)
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(back)
 	var l: Label = Ui.label(title, Ui.FONT_BIG, Ui.TEXT)
+	l.add_theme_constant_override("outline_size", 12)
+	l.add_theme_color_override("font_outline_color", Color(Ui.BG, 0.7))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	bar.add_child(l)
 	var pad: Control = Control.new()
-	pad.custom_minimum_size = Vector2(220, 0)
+	pad.custom_minimum_size = Vector2(Ui.ICON_BUTTON, 0)
 	bar.add_child(pad)
 	return bar
 
@@ -286,11 +459,27 @@ func _top_bar(title: String, on_back: Callable) -> HBoxContainer:
 func _toggle(text: String, key: String) -> Button:
 	var b: Button = Button.new()
 	b.custom_minimum_size = Vector2(0, Ui.BUTTON_H)
+	Ui.style_secondary(b)
+	var row: HBoxContainer = Ui.hbox()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = Ui.PAD
+	row.offset_right = -Ui.PAD
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l: Label = Ui.label(text, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(l)
+	var sw: Switch = Switch.new()
+	row.add_child(sw)
+	b.add_child(row)
 	var refresh: Callable = func() -> void:
-		b.text = "%s: %s" % [text, "On" if bool(Save.get_value(key, true)) else "Off"]
+		var on: bool = bool(Save.get_value(key, false))
+		sw.on = on
+		b.accessibility_name = "%s, %s" % [text, Str.ON if on else Str.OFF]
 	refresh.call()
 	b.pressed.connect(func() -> void:
-		Save.set_value(key, not bool(Save.get_value(key, true)))
+		Save.set_value(key, not bool(Save.get_value(key, false)))
 		refresh.call()
-		Sfx.play("tap"))
+		Sfx.play("tap")
+		Sfx.buzz(Sfx.TICK_MS))
 	return b
