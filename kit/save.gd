@@ -1,10 +1,10 @@
 extends Node
-## Versioned JSON save in user://save.json. Keys are free-form per game.
+## Versioned JSON save in user://save.json. Older saves are migrated on load.
 
 signal changed
 
 const PATH: String = "user://save.json"
-const VERSION: int = 1
+const VERSION: int = 2
 
 var data: Dictionary = {}
 
@@ -13,16 +13,42 @@ func _ready() -> void:
 	load_data()
 
 
+static func defaults() -> Dictionary:
+	return {
+		"version": VERSION,
+		"stars": {},
+		"sound": true,
+		"haptics": true,
+		"reduce_motion": DisplayServer.accessibility_should_reduce_animation(),
+		"tutorial_done": false,
+		"last_level": 0,
+	}
+
+
+## Brings a parsed save of any older version up to the current one. Unknown keys are kept.
+static func migrate(old: Dictionary) -> Dictionary:
+	var d: Dictionary = defaults()
+	d.merge(old, true)
+	var from: int = int(old.get("version", 1))
+	if from < 2:
+		# Players from 1.0 have already learned the controls if they won a battle.
+		var stars: Dictionary = d.get("stars", {})
+		d["tutorial_done"] = not stars.is_empty()
+		var last: int = 0
+		for key: Variant in stars.keys():
+			last = maxi(last, int(str(key)))
+		d["last_level"] = last
+	d["version"] = VERSION
+	return d
+
+
 func load_data() -> void:
-	data = {"version": VERSION, "stars": {}, "sound": true, "haptics": true}
+	data = defaults()
 	if not FileAccess.file_exists(PATH):
 		return
-	var text: String = FileAccess.get_file_as_string(PATH)
-	var parsed: Variant = JSON.parse_string(text)
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if parsed is Dictionary:
-		var d: Dictionary = parsed
-		data.merge(d, true)
-	data["version"] = VERSION
+		data = migrate(parsed)
 
 
 func flush() -> void:
@@ -69,9 +95,34 @@ func is_unlocked(level: int) -> bool:
 	return level == 0 or stars(level - 1) > 0
 
 
+## The level Continue opens: the first open level not yet won, else the last one played.
+func next_level(count: int) -> int:
+	for i: int in count:
+		if is_unlocked(i) and stars(i) == 0:
+			return i
+	return clampi(int(data.get("last_level", 0)), 0, maxi(count - 1, 0))
+
+
+func has_progress() -> bool:
+	return total_stars() > 0 or int(data.get("last_level", 0)) > 0
+
+
+func set_last_level(level: int) -> void:
+	if int(data.get("last_level", -1)) != level:
+		set_value("last_level", level)
+
+
 func sound_on() -> bool:
 	return bool(data.get("sound", true))
 
 
 func haptics_on() -> bool:
 	return bool(data.get("haptics", true))
+
+
+func reduce_motion_on() -> bool:
+	return bool(data.get("reduce_motion", false))
+
+
+func tutorial_done() -> bool:
+	return bool(data.get("tutorial_done", false))

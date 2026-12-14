@@ -1,43 +1,80 @@
 class_name BattleView
 extends Control
-## One battle screen: HUD, the field and the build buttons. Runs the turns; the rules live in SiegeGame.
+## One battle screen: HUD, the field and the build bar. Runs the turns; the rules live in SiegeGame.
 
 signal finished(won: bool, stars: int, text: String)
+signal pause_requested
 
 enum Mode { AIM, PLACE, BUSY }
+enum Coach { OFF, AIM, BUILD, PLACE }
 
-const RIVAL_DELAY: float = 0.5
-const ROW_H: int = 112
-const HUD_FONT: int = 34
+const RIVAL_DELAY: float = 0.6
+const BAR_H: int = 132
+const HUD_H: int = 124
+const KIND_W: int = 300
+## Delay before the result sheet, so the last fall stays on screen.
+const END_DELAY: float = 0.5
 
 var balance: SiegeBalance
 var game: SiegeGame
 var canvas: BattleCanvas
 var mode: Mode = Mode.AIM
 var place_kind: int = -1
+var level_index: int = 0
+var coach: Coach = Coach.OFF
 
 var _rival: SiegeAI
 var _timer: Timer
 var _done: bool = false
-var _you_label: Label
-var _rival_label: Label
+var _coach_fired: bool = false
+var _you_weight: Label
+var _you_blocks: Label
+var _rival_weight: Label
+var _turn_pill: PanelContainer
 var _turn_label: Label
-var _wind_label: Label
-var _wind_gauge: Control
-var _hint: Label
+var _turn_count: Label
+var _wind: WindGauge
+var _coach_label: Label
 var _kind_buttons: Array[Button] = []
 var _kind_ids: PackedInt32Array = PackedInt32Array()
+var _kind_pulse: Tween
 var _place_button: Button
 var _cancel_button: Button
+var _was_mine: bool = true
 
 
-func setup(bal: SiegeBalance, level_index: int) -> void:
+func setup(bal: SiegeBalance, level: int, with_coach: bool = false) -> void:
 	balance = bal
-	game = SiegeGame.new(bal, bal.levels[level_index])
+	level_index = level
+	game = SiegeGame.new(bal, bal.levels[level])
 	game.start()
 	_rival = SiegeAI.new(game)
+	coach = Coach.AIM if with_coach else Coach.OFF
 	_build_ui()
 	_set_mode(Mode.AIM)
+
+
+func level_title() -> String:
+	return "%s  %s" % [Str.LEVEL_N % (level_index + 1), game.level.title]
+
+
+## What the result sheet shows: a heading, one row per star and a tip after a loss.
+func result_info() -> Dictionary:
+	var won: bool = game.state == SiegeGame.State.WON
+	var out_of_turns: bool = not won and game.towers[SiegeGame.PLAYER].has_crown()
+	var rows: Array = [
+		[Str.STAR_WIN, won],
+		[Str.STAR_PAR % game.level.par_turns, won and game.turns <= game.level.par_turns],
+		[Str.STAR_SAFE, won and game.player_blocks_lost == 0],
+	]
+	var head: String = Str.WIN_HEAD
+	var tip: String = ""
+	if not won:
+		head = Str.LOSE_TURNS_HEAD if out_of_turns else Str.LOSE_HEAD
+		tip = Str.TIP_TURNS if out_of_turns else Str.TIP_TOPPLE
+		if not out_of_turns and game.towers[SiegeGame.RIVAL].block_count() >= game.towers[SiegeGame.PLAYER].block_count():
+			tip = Str.TIP_SHOT
+	return {"head": head, "rows": rows, "tip": tip}
 
 
 func _build_ui() -> void:
@@ -45,70 +82,160 @@ func _build_ui() -> void:
 	_timer.one_shot = true
 	_timer.timeout.connect(_rival_turn)
 	add_child(_timer)
-	var root: VBoxContainer = Ui.vbox(12)
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(root)
-
-	var hud: PanelContainer = Ui.panel()
-	var hud_row: HBoxContainer = Ui.hbox()
-	_you_label = _hud_label(HORIZONTAL_ALIGNMENT_LEFT, Ui.TEXT)
-	_turn_label = _hud_label(HORIZONTAL_ALIGNMENT_CENTER, Ui.GOOD)
-	_rival_label = _hud_label(HORIZONTAL_ALIGNMENT_RIGHT, Ui.TEXT)
-	var wind_box: HBoxContainer = Ui.hbox(8)
-	_wind_gauge = Control.new()
-	_wind_gauge.custom_minimum_size = Vector2(150, 44)
-	_wind_gauge.draw.connect(_draw_wind)
-	_wind_label = Ui.label("", HUD_FONT, Ui.MUTED)
-	_wind_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_wind_label.custom_minimum_size = Vector2(170, 0)
-	wind_box.add_child(_wind_gauge)
-	wind_box.add_child(_wind_label)
-	hud_row.add_child(_you_label)
-	hud_row.add_child(_turn_label)
-	hud_row.add_child(wind_box)
-	hud_row.add_child(_rival_label)
-	hud.add_child(hud_row)
-	root.add_child(hud)
 
 	canvas = BattleCanvas.new()
 	canvas.game = game
-	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	canvas.level_index = level_index
+	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.fired.connect(_on_canvas_fired)
 	canvas.ghost_moved.connect(_on_ghost_moved)
-	root.add_child(canvas)
+	canvas.place_requested.connect(func() -> void: confirm_place())
+	add_child(canvas)
 
-	var bottom: HBoxContainer = Ui.hbox(12)
+	var root: VBoxContainer = Ui.vbox(0)
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	var top: MarginContainer = Ui.margin(_build_hud(), Ui.S3)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
+	var middle: Control = Ui.spacer()
+	root.add_child(middle)
+	_coach_label = Ui.label("", Ui.FONT, Ui.TEXT)
+	_coach_label.add_theme_constant_override("outline_size", 12)
+	_coach_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_coach_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coach_label.accessibility_live = DisplayServer.LIVE_POLITE
+	root.add_child(_coach_label)
+	var bottom: MarginContainer = Ui.margin(_build_bar(), Ui.S3)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bottom)
+	canvas.top_inset = HUD_H + Ui.S3 * 2
+	canvas.bottom_inset = BAR_H + Ui.S3 * 2
+
+
+func _build_hud() -> HBoxContainer:
+	var hud: HBoxContainer = Ui.hbox(Ui.S2)
+	hud.custom_minimum_size.y = HUD_H
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pause: Button = Ui.icon_button("pause", Str.A11Y_PAUSE, func() -> void: pause_requested.emit(), HUD_H)
+	hud.add_child(pause)
+
+	var you: PanelContainer = _card(Ui.PLAYER, false)
+	var you_text: VBoxContainer = you.get_child(0).get_child(1)
+	you_text.add_child(Ui.label(Str.YOU, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	_you_weight = _hud_text(you_text)
+	_you_blocks = Ui.label("", Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	you_text.add_child(_you_blocks)
+	hud.add_child(you)
+
+	var middle: VBoxContainer = Ui.vbox(4)
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	_turn_pill = Ui.panel(Ui.PLAYER, HUD_H / 4)
+	_turn_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_turn_label = Ui.label("", Ui.FONT, Ui.ON_PRIMARY)
+	_turn_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_turn_label.accessibility_live = DisplayServer.LIVE_POLITE
+	_turn_pill.add_child(_turn_label)
+	middle.add_child(_turn_pill)
+	_turn_count = Ui.label("", Ui.FONT_SMALL, Ui.TEXT)
+	_turn_count.add_theme_constant_override("outline_size", 8)
+	_turn_count.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	middle.add_child(_turn_count)
+	hud.add_child(middle)
+
+	_wind = WindGauge.new()
+	_wind.game = game
+	var wind_card: PanelContainer = Ui.panel(Color(Ui.SURFACE, 0.88), Ui.RADIUS_SMALL)
+	wind_card.add_child(_wind)
+	hud.add_child(wind_card)
+
+	var rival: PanelContainer = _card(Ui.RIVAL, true)
+	var rival_text: VBoxContainer = rival.get_child(0).get_child(1)
+	rival_text.add_child(Ui.label(Str.RIVAL, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	_rival_weight = _hud_text(rival_text)
+	hud.add_child(rival)
+	return hud
+
+
+## Side card: banner swatch then a column of text.
+func _card(col: Color, forked: bool) -> PanelContainer:
+	var p: PanelContainer = Ui.panel(Color(Ui.SURFACE, 0.88), Ui.RADIUS_SMALL)
+	var sb: StyleBoxFlat = p.get_theme_stylebox("panel").duplicate()
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	sb.content_margin_left = 20
+	sb.content_margin_right = 24
+	p.add_theme_stylebox_override("panel", sb)
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	var flag: FlagSwatch = FlagSwatch.new()
+	flag.colour = col
+	flag.forked = forked
+	row.add_child(flag)
+	row.add_child(Ui.vbox(0))
+	p.add_child(row)
+	return p
+
+
+func _hud_text(parent: VBoxContainer) -> Label:
+	var l: Label = Ui.label("", Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	parent.add_child(l)
+	return l
+
+
+func _build_bar() -> HBoxContainer:
+	var bar: HBoxContainer = Ui.hbox(Ui.S2)
+	bar.custom_minimum_size.y = BAR_H
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var widest: float = 0.0
+	for k: int in game.kinds(SiegeGame.PLAYER):
+		widest = maxf(widest, balance.blocks[k].width)
 	for k: int in game.kinds(SiegeGame.PLAYER):
 		var def: BlockDef = balance.blocks[k]
 		var kind: int = k
 		var b: Button = Button.new()
-		b.text = "%s\nweight %s" % [def.title, _num(def.weight)]
-		b.custom_minimum_size = Vector2(210, ROW_H)
-		b.add_theme_font_size_override("font_size", 30)
+		b.custom_minimum_size = Vector2(KIND_W, BAR_H)
+		b.accessibility_name = "%s, %s" % [def.title, Str.BLOCK_WEIGHT % _num(def.weight)]
+		var inner: HBoxContainer = Ui.hbox(Ui.S2)
+		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		inner.offset_left = Ui.S2
+		inner.offset_right = -Ui.S2
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sw: BlockArt.Swatch = BlockArt.Swatch.new()
+		sw.colour = def.colour
+		sw.pattern = BlockArt.pattern_for(balance, def)
+		sw.width_share = def.width / widest
+		inner.add_child(sw)
+		var words: VBoxContainer = Ui.vbox(0)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name: Label = Ui.label(def.title, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name.autowrap_mode = TextServer.AUTOWRAP_OFF
+		words.add_child(name)
+		var w: Label = Ui.label(Str.BLOCK_WEIGHT % _num(def.weight), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		w.autowrap_mode = TextServer.AUTOWRAP_OFF
+		words.add_child(w)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		inner.add_child(words)
+		b.add_child(inner)
 		b.pressed.connect(func() -> void:
 			Sfx.play("tap")
+			Sfx.buzz(Sfx.TICK_MS)
 			select_kind(kind))
-		bottom.add_child(b)
+		bar.add_child(b)
 		_kind_buttons.append(b)
 		_kind_ids.append(k)
-	_hint = Ui.label("", 30, Ui.MUTED)
-	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bottom.add_child(_hint)
-	_cancel_button = Ui.button("Cancel", cancel_place, 220)
-	_cancel_button.custom_minimum_size.y = ROW_H
-	_place_button = Ui.button("Place", confirm_place, 220)
-	_place_button.custom_minimum_size.y = ROW_H
-	bottom.add_child(_cancel_button)
-	bottom.add_child(_place_button)
-	root.add_child(bottom)
-
-
-func _hud_label(align: HorizontalAlignment, col: Color) -> Label:
-	var l: Label = Ui.label("", HUD_FONT, col, align)
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return l
+	var gap: Control = Ui.spacer()
+	bar.add_child(gap)
+	_cancel_button = Ui.button_secondary(Str.CANCEL, cancel_place, 240)
+	_place_button = Ui.button(Str.PLACE, confirm_place, 280)
+	bar.add_child(_cancel_button)
+	bar.add_child(_place_button)
+	return bar
 
 
 # --- Player actions ---
@@ -120,12 +247,16 @@ func select_kind(kind: int) -> void:
 		return
 	place_kind = kind
 	canvas.begin_place(kind)
+	if coach == Coach.BUILD:
+		coach = Coach.PLACE
 	_set_mode(Mode.PLACE)
 
 
 func cancel_place() -> void:
 	if mode != Mode.PLACE:
 		return
+	if coach == Coach.PLACE:
+		coach = Coach.BUILD
 	_set_mode(Mode.AIM)
 
 
@@ -135,9 +266,14 @@ func confirm_place() -> bool:
 		return false
 	var o: SiegeGame.Outcome = game.build(place_kind, canvas.ghost_x)
 	if not o.built:
-		Sfx.play("bad")
+		Sfx.play("invalid")
+		Sfx.pattern("invalid")
+		canvas.nudge_ghost()
 		return false
-	Sfx.play("good")
+	Sfx.play("place")
+	Sfx.pattern("tick")
+	if coach == Coach.PLACE:
+		_finish_coach()
 	_set_mode(Mode.BUSY)
 	_after_build(SiegeGame.PLAYER)
 	return true
@@ -149,6 +285,8 @@ func fire(angle: float, power: float) -> bool:
 		return false
 	canvas.aim_angle = clampf(angle, balance.min_angle, balance.max_angle)
 	canvas.aim_power = clampf(power, 0.0, 1.0)
+	if coach == Coach.AIM:
+		_coach_fired = true
 	play_shot(game.plan_shot(SiegeGame.PLAYER, canvas.aim_angle, canvas.aim_power))
 	return true
 
@@ -170,28 +308,43 @@ func _can_build(kind: int) -> bool:
 	return game.kinds(SiegeGame.PLAYER).has(kind) and t.has_crown() and t.block_count() < balance.max_blocks
 
 
+func _finish_coach() -> void:
+	coach = Coach.OFF
+	canvas.coach = ""
+	Save.set_value("tutorial_done", true)
+
+
 # --- Turn flow ---
 
 
 ## Flies a planned shot, applies it and moves on to the next turn.
 func play_shot(s: SiegeShot) -> void:
 	_set_mode(Mode.BUSY)
-	Sfx.play("tap")
+	Sfx.play("fire")
+	if s.shooter == SiegeGame.PLAYER:
+		Sfx.buzz(Sfx.TICK_MS)
+	canvas.fire_flash(s.shooter)
 	canvas.fly(s, _land.bind(s))
 
 
 func _land(s: SiegeShot) -> void:
 	var hit_rect: Rect2 = Rect2()
 	var hit_colour: Color = Color.WHITE
-	if s.hit == SiegeShot.Hit.BLOCK:
-		var target: SiegeTower = game.towers[game.other(s.shooter)]
-		if s.index >= 0 and s.index < target.blocks.size():
-			hit_rect = target.block_rect(s.index)
-			hit_colour = target.blocks[s.index].def.colour
+	var target: SiegeTower = game.towers[game.other(s.shooter)]
+	var crown_at: Vector2 = Vector2.ZERO
+	if target.has_crown():
+		crown_at = target.block_rect(target.blocks.size() - 1).get_center()
+	if s.hit == SiegeShot.Hit.BLOCK and s.index >= 0 and s.index < target.blocks.size():
+		hit_rect = target.block_rect(s.index)
+		hit_colour = target.blocks[s.index].def.colour
 	var o: SiegeGame.Outcome = game.resolve_shot(s)
 	if o.damage > 0.0:
-		Sfx.play("good" if s.shooter == SiegeGame.PLAYER else "bad")
-		Sfx.buzz()
+		Sfx.play("crack")
+		Sfx.pattern("hit")
+	if not o.topples.is_empty():
+		Sfx.play("topple")
+	if not target.has_crown() and crown_at != Vector2.ZERO:
+		canvas.mark(crown_at, Ui.BAD if target == game.towers[SiegeGame.PLAYER] else Ui.GOLD)
 	_refresh()
 	canvas.impact(s, o, hit_rect, hit_colour, _next_turn)
 
@@ -209,6 +362,9 @@ func _next_turn() -> void:
 		_set_mode(Mode.BUSY)
 		_timer.start(RIVAL_DELAY)
 	else:
+		if coach == Coach.AIM and _coach_fired:
+			coach = Coach.BUILD
+		Sfx.play("turn")
 		_set_mode(Mode.AIM)
 
 
@@ -219,7 +375,7 @@ func _rival_turn() -> void:
 	if str(d.get("action", "")) == "build":
 		var o: SiegeGame.Outcome = game.build(int(d.get("kind", 0)), float(d.get("x", 0.0)))
 		if o.built:
-			Sfx.play("tap")
+			Sfx.play("place")
 			_after_build(SiegeGame.RIVAL)
 			return
 	var angle: float = clampf(float(d.get("angle", 45.0)), balance.min_angle, balance.max_angle)
@@ -234,7 +390,11 @@ func _check_end() -> bool:
 	_set_mode(Mode.BUSY)
 	if not _done:
 		_done = true
-		finished.emit(game.state == SiegeGame.State.WON, game.stars(), game.result_text())
+		_refresh()
+		var won: bool = game.state == SiegeGame.State.WON
+		var stars: int = game.stars()
+		var text: String = game.result_text()
+		get_tree().create_timer(END_DELAY).timeout.connect(func() -> void: finished.emit(won, stars, text))
 	return true
 
 
@@ -256,75 +416,108 @@ func _set_mode(m: Mode) -> void:
 
 
 func _refresh() -> void:
-	if game == null or _you_label == null:
+	if game == null or _you_weight == null:
 		return
 	var you: SiegeTower = game.towers[SiegeGame.PLAYER]
 	var them: SiegeTower = game.towers[SiegeGame.RIVAL]
-	_you_label.text = "You: weight %s   hit %s" % [_num(you.weight()), _num(game.shot_damage(SiegeGame.PLAYER))]
-	_rival_label.text = "Rival: weight %s" % _num(them.weight())
-	var mine: bool = game.turn == SiegeGame.PLAYER and game.state == SiegeGame.State.PLAYING
-	_turn_label.text = "Your turn" if mine else ("Rival's turn" if game.state == SiegeGame.State.PLAYING else "")
-	_turn_label.add_theme_color_override("font_color", Ui.GOOD if mine else Ui.BAD)
-	_wind_label.text = "Calm" if absf(game.wind) < 0.05 else "Wind %s" % _num(absf(game.wind))
-	_wind_gauge.queue_redraw()
+	_you_weight.text = "%s   %s" % [Str.WEIGHT % _num(you.weight()), Str.HIT % _num(game.shot_damage(SiegeGame.PLAYER))]
+	_you_blocks.text = Str.BLOCKS_LEFT % [you.block_count(), balance.max_blocks]
+	_rival_weight.text = Str.WEIGHT % _num(them.weight())
+	var playing: bool = game.state == SiegeGame.State.PLAYING
+	var mine: bool = game.turn == SiegeGame.PLAYER and playing
+	_turn_label.text = Str.YOUR_TURN if mine else (Str.RIVAL_TURN if playing else "")
+	_turn_pill.visible = playing
+	var pill: StyleBoxFlat = Ui.box(Ui.PLAYER if mine else Ui.RIVAL, HUD_H / 4)
+	pill.content_margin_top = 6
+	pill.content_margin_bottom = 6
+	_turn_pill.add_theme_stylebox_override("panel", pill)
+	if mine != _was_mine and playing and not Ui.reduce_motion():
+		_turn_pill.pivot_offset = _turn_pill.size * 0.5
+		_turn_pill.scale = Vector2(0.85, 0.85)
+		create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_turn_pill, "scale", Vector2.ONE, Ui.NORMAL)
+	_was_mine = mine
+	var turn_now: int = mini(game.turns + 1, balance.max_turns)
+	_turn_count.text = Str.TURN_PAR % [turn_now, game.level.par_turns]
+	var over_par: bool = game.turns >= game.level.par_turns
+	_turn_count.add_theme_color_override("font_color", Ui.GOLD if over_par else Ui.TEXT)
+	_wind.queue_redraw()
+	_wind.refresh_a11y()
 	for i: int in _kind_buttons.size():
 		var k: int = _kind_ids[i]
 		var b: Button = _kind_buttons[i]
-		b.disabled = mode == Mode.BUSY or not mine or not _can_build(k)
-		_style_kind(b, balance.blocks[k].colour, mode == Mode.PLACE and place_kind == k)
-	match mode:
-		Mode.AIM:
-			_hint.text = "Drag back to aim, let go to fire.\nOr pick a block to build."
-		Mode.PLACE:
-			_hint.text = "Drag to slide the block, then Place."
-		_:
-			_hint.text = ""
+		var off: bool = mode == Mode.BUSY or not mine or not _can_build(k)
+		b.disabled = off
+		var sw: BlockArt.Swatch = b.get_child(0).get_child(0)
+		sw.dim = off
+		sw.queue_redraw()
+		_style_kind(b, mode == Mode.PLACE and place_kind == k)
+	_refresh_coach()
+	canvas.accessibility_name = Str.A11Y_FIELD % [_num(you.weight()), _num(them.weight()), _turn_label.text]
 
 
-func _style_kind(b: Button, col: Color, selected: bool) -> void:
-	var text_col: Color = Ui.BG if col.get_luminance() > 0.45 else Ui.TEXT
+func _refresh_coach() -> void:
+	var line: String = ""
+	var hand: String = ""
+	var mine: bool = _player_free() and mode != Mode.BUSY
+	match coach:
+		Coach.AIM:
+			if mine and mode == Mode.AIM:
+				line = Str.COACH_AIM
+				hand = "aim"
+		Coach.BUILD:
+			if mine and mode == Mode.AIM:
+				line = Str.COACH_BUILD
+		Coach.PLACE:
+			if mine and mode == Mode.PLACE:
+				line = Str.COACH_PLACE
+				hand = "place"
+	_coach_label.text = line
+	_coach_label.visible = line != ""
+	canvas.coach = hand
+	var pulse: bool = coach == Coach.BUILD and line != ""
+	if pulse and _kind_pulse == null and not Ui.reduce_motion():
+		_kind_pulse = create_tween().set_loops()
+		for b: Button in _kind_buttons:
+			_kind_pulse.parallel().tween_property(b, "modulate", Color(1.25, 1.25, 1.25), 0.45)
+		_kind_pulse.chain()
+		for b: Button in _kind_buttons:
+			_kind_pulse.parallel().tween_property(b, "modulate", Color.WHITE, 0.45)
+	elif not pulse and _kind_pulse != null:
+		_kind_pulse.kill()
+		_kind_pulse = null
+		for b: Button in _kind_buttons:
+			b.modulate = Color.WHITE
+
+
+func _style_kind(b: Button, selected: bool) -> void:
 	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var sb: StyleBoxFlat = Ui.box(col, 20)
+		var sb: StyleBoxFlat = Ui.button_box(Ui.SURFACE_HI, st, Ui.RADIUS_SMALL)
 		sb.content_margin_top = 8
 		sb.content_margin_bottom = 8
-		match st:
-			"hover":
-				sb.bg_color = col.lightened(0.1)
-			"pressed":
-				sb.bg_color = col.darkened(0.2)
-			"disabled":
-				sb.bg_color = col.darkened(0.55)
-			"focus":
-				sb.bg_color = Color(0, 0, 0, 0)
-		if selected and st != "focus":
-			sb.border_color = Ui.TEXT
-			sb.set_border_width_all(6)
+		if st == "disabled":
+			sb.bg_color = Color(Ui.SURFACE, 0.9)
+		if st != "focus":
+			sb.border_color = Ui.GOLD if selected else Ui.LINE
+			sb.set_border_width_all(6 if selected else 3)
 		b.add_theme_stylebox_override(st, sb)
-	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(key, text_col)
-	b.add_theme_color_override("font_disabled_color", Ui.MUTED.darkened(0.2))
-
-
-func _draw_wind() -> void:
-	var g: Control = _wind_gauge
-	var mid: Vector2 = g.size * 0.5
-	var col: Color = Ui.MUTED
-	g.draw_line(Vector2(6.0, g.size.y - 4.0), Vector2(g.size.x - 6.0, g.size.y - 4.0), Ui.PANEL_HI, 3.0)
-	if game == null:
-		return
-	var w: float = clampf(game.wind / 2.5, -1.0, 1.0)
-	if absf(w) < 0.03:
-		g.draw_circle(mid, 7.0, col)
-		return
-	var reach: float = (g.size.x * 0.5 - 10.0) * maxf(absf(w), 0.25)
-	var dir: float = signf(w)
-	var tail: Vector2 = mid - Vector2(dir * reach, 0.0)
-	var tip: Vector2 = mid + Vector2(dir * reach, 0.0)
-	col = Ui.TEXT
-	g.draw_line(tail, tip, col, 5.0)
-	g.draw_colored_polygon(PackedVector2Array([
-		tip + Vector2(dir * 6.0, 0.0), tip + Vector2(-dir * 12.0, -11.0), tip + Vector2(-dir * 12.0, 11.0)]), col)
 
 
 func _num(v: float) -> String:
 	return str(int(round(v))) if is_equal_approx(v, round(v)) else "%.1f" % v
+
+
+## Small square or forked banner shown on each side's HUD card.
+class FlagSwatch:
+	extends Control
+	var colour: Color = Ui.PLAYER
+	var forked: bool = false
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(52, 84)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var x: float = 6.0 if not forked else size.x - 6.0
+		var top: float = size.y * 0.5 - 34.0
+		draw_line(Vector2(x, top), Vector2(x, top + 68.0), Ui.MUTED, 4.0)
+		Banner.draw_flag(self, Vector2(x, top + 2.0), 40.0, 30.0, colour, forked, 0.0, -1.0 if forked else 1.0)
