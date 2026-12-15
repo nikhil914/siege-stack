@@ -4,19 +4,20 @@ Small offline Android artillery game in Godot 4. Build your tower block by block
 
 - Each turn you either place one block under your crown or fire one shot.
 - A heavier tower hits harder, but every hit on it shoves it further. When the weight above a block slides past that block's edge, everything above falls, crown included.
-- Wood is light and wide, iron is heavy and narrow, stone sits between.
-- Six levels against a computer rival, with wind that shifts every turn. Stars for winning, finishing under par, and losing no blocks.
+- Wood is light and wide, iron is heavy and narrow, stone sits between. Later chapters add beam (very wide and light) and lead (narrow and very heavy).
+- 100 levels in ten chapters against a computer rival, with wind that shifts every turn. Each chapter brings one new twist: a new block, a fortified rival keep, strong coastal wind, long range, a rival that aims at your crown or at your base, or a turn limit. Stars for winning, finishing under par, and losing no blocks.
 
 ## Layout
 
 - `rules/` battle rules (RefCounted and Resource classes, no nodes): tower stacking and toppling, shots, the rival
 - `view/` battle screen and canvas
 - `kit/` shell, save, sound and UI helpers: `ui.gd` holds the colour, spacing and type tokens, `strings.gd` every player-facing string
-- `data/balance.tres` every tuning number, written by `tools/make_data.gd`
+- `data/balance.tres` every tuning number and all 100 levels, written by `tools/make_data.gd` from `rules/level_plan.gd`
+- `rules/siege_bot.gd` a scripted player used to tune levels and to check that each one can be won
 - `tests/unit/` GUT tests
 - `tools/sim_bot.gd` plays many seeded battles per level and prints win rates
 - `tools/shot.gd` saves a screenshot of every screen (needs a display or `xvfb-run`; overwrites the local save)
-- `docs/ui-redesign.md` the UI audit and design notes, `docs/screenshots/` the current screens
+- `docs/ui-redesign.md` the UI audit and design notes, `docs/levels.md` the chapters and difficulty curve, `docs/screenshots/` the current screens
 
 ## Development
 
@@ -26,7 +27,7 @@ Godot 4.6.3:
 godot --headless --path . --import
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
 godot --headless --path . --quit-after 600
-godot --headless --path . -s res://tools/make_data.gd    # after changing balance numbers
+godot --headless --path . -s res://tools/make_data.gd    # after changing balance numbers or the level plan (takes several minutes)
 godot --headless --path . -s res://tools/sim_bot.gd -- 60   # level balance report
 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1920x1080 -s res://tools/shot.gd -- /tmp/shots
 ```

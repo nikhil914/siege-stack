@@ -14,6 +14,12 @@ const BACK: String = "Back"
 const STARS_TOTAL: String = "%d of %d stars"
 const LOCKED: String = "Locked. Win %s to open."
 const LEVEL_N: String = "Level %d"
+const CHAPTER_N: String = "Chapter %d  %s"
+const CHAPTER_STARS: String = "%d of %d"
+const CHAPTER_LOCKED: String = "Win %s to open this chapter."
+const A11Y_PREV_CHAPTER: String = "Previous chapter"
+const A11Y_NEXT_CHAPTER: String = "Next chapter"
+const A11Y_CHAPTER: String = "Chapter %d, %s, %d of %d stars"
 
 const PAUSE_TITLE: String = "Paused"
 const RESUME: String = "Resume"
@@ -35,6 +41,7 @@ const WEIGHT: String = "Weight %s"
 const HIT: String = "Hit %s"
 const BLOCKS_LEFT: String = "Blocks %d/%d"
 const TURN_PAR: String = "Turn %d  par %d"
+const TURN_LIMIT_PAR: String = "Turn %d of %d  par %d"
 const BLOCK_WEIGHT: String = "Weight %s"
 const PLACE: String = "Place"
 const CANCEL: String = "Cancel"
@@ -44,6 +51,19 @@ const WIND_WORDS: Array[String] = ["Calm", "Light", "Breezy", "Strong"]
 const WIND_A11Y: String = "Wind %s, blowing %s"
 const TOWARDS_RIVAL: String = "towards the rival"
 const TOWARDS_YOU: String = "towards you"
+
+## One line under the HUD at the start of a battle, for levels with something new or unusual.
+const NOTE_NEW_KIND: Dictionary = {
+	3: "New block: Beam. Wide and light, it steadies a leaning tower.",
+	4: "New block: Lead. Narrow and very heavy, it makes every shot hit harder.",
+}
+const NOTE_KINDS: String = "You can only build %s here."
+const NOTE_FORTIFIED: String = "The rival's tower is fortified: its first blocks are %d%% tougher and slide less when hit."
+const NOTE_TURN_LIMIT: String = "Win within %d turns."
+const NOTE_FOCUS_CROWN: String = "This rival aims high, at your crown."
+const NOTE_FOCUS_BASE: String = "This rival aims low, at the base of your tower."
+const NOTE_JOIN: String = "  "
+const AND: String = " and "
 
 const COACH_AIM: String = "Drag back, then let go to fire"
 const COACH_BUILD: String = "Tap a block to add it under your crown"

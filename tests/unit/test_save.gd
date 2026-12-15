@@ -54,3 +54,25 @@ func test_next_level_falls_back_to_last_played_when_all_won() -> void:
 	assert_eq(save.next_level(2), 0)
 	save.data["last_level"] = 9
 	assert_eq(save.next_level(2), 1, "clamped to the level count")
+
+
+func test_save_from_1_1_carries_over_to_100_levels() -> void:
+	# A 1.1 player who won all six old levels keeps their stars and can play level 7.
+	var old: Dictionary = {"version": 2, "stars": {"0": 3, "1": 2, "2": 3, "3": 1, "4": 2, "5": 3}, "tutorial_done": true, "last_level": 5}
+	save.data = SaveScript.migrate(old)
+	assert_eq(save.total_stars(), 14)
+	assert_true(save.is_unlocked(6))
+	assert_false(save.is_unlocked(7))
+	assert_eq(save.next_level(100), 6)
+
+
+func test_stars_reach_the_last_level() -> void:
+	var all: Dictionary = {}
+	for i: int in 99:
+		all[str(i)] = 1
+	save.data["stars"] = all
+	assert_true(save.is_unlocked(99))
+	assert_eq(save.next_level(100), 99)
+	save.set_stars(99, 3)
+	assert_eq(save.stars(99), 3)
+	assert_eq(save.total_stars(), 102)

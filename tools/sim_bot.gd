@@ -62,97 +62,51 @@ func _init() -> void:
 
 
 func _battle(bal: SiegeBalance, li: int, n: int, t: Tally) -> void:
-	var lvl: SiegeLevel = bal.levels[li].duplicate()
-	lvl.seed = bal.levels[li].seed * 1000 + n
-	var g: SiegeGame = SiegeGame.new(bal, lvl)
-	g.start()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = lvl.seed * 31 + 7
-	var rival: SiegeAI = SiegeAI.new(g)
-	var player: SiegeAI = SiegeAI.new(g)
-	player.rng.seed = lvl.seed * 17 + 3
-	var safety: int = 0
-	while g.state == SiegeGame.State.PLAYING and safety < 1000:
-		safety += 1
-		var o: SiegeGame.Outcome
-		if g.turn == SiegeGame.PLAYER:
-			o = _player_turn(g, player, rng, t)
-		else:
-			var start: int = Time.get_ticks_usec()
-			var d: Dictionary = rival.decide()
-			var spent: int = Time.get_ticks_usec() - start
-			t.think_usec += spent
-			t.think_max = maxi(t.think_max, spent)
-			t.thinks += 1
-			think_times.append(spent)
-			if d["action"] == "build":
-				o = g.build(int(d["kind"]), float(d["x"]))
-				if not o.built:
-					push_error("rival made an illegal build")
-					o = g.fire(45.0, 0.6)
-				else:
-					t.rival_builds += 1
-			else:
-				o = g.fire(float(d["angle"]), float(d["power"]))
-				t.rival_shots += 1
-				if o.shot.hit == SiegeShot.Hit.BLOCK:
-					t.rival_hits += 1
-		if o.side == SiegeGame.PLAYER and o.shot != null:
-			t.player_shots += 1
-			if o.shot.hit == SiegeShot.Hit.BLOCK:
-				t.player_hits += 1
-		if o.broke:
-			t.blocks_broken += 1
-		for f: SiegeTower.Topple in o.topples:
-			if o.side == SiegeGame.PLAYER:
-				t.topples_by_player += 1
-			else:
-				t.topples_by_rival += 1
-			if f.had_crown:
-				t.crown_topples += 1
-				if g.state != SiegeGame.State.PLAYING:
-					t.topple_ends += 1
-	if safety >= 1000:
-		push_error("battle did not end")
+	var bot: SiegeBot = SiegeBot.new(PLAYER_AIM, PLAYER_POWER, build_chance)
+	bot.build_height = PLAYER_HEIGHT
+	var g: SiegeGame = bot.play(bal, bal.levels[li], n, _count.bind(t, bot))
 	t.games += 1
 	t.turns += g.turns
 	if g.state == SiegeGame.State.WON:
 		t.wins += 1
 		t.won_turns += g.turns
-		if g.turns <= lvl.par_turns:
+		if g.turns <= g.level.par_turns:
 			t.par += 1
-	elif g.turns >= bal.max_turns:
+	elif g.turns >= g.max_turns():
 		t.timeouts += 1
 
 
-func _player_turn(g: SiegeGame, ai: SiegeAI, rng: RandomNumberGenerator, t: Tally) -> SiegeGame.Outcome:
-	var me: SiegeTower = g.towers[SiegeGame.PLAYER]
-	if me.block_count() < PLAYER_HEIGHT and rng.randf() < build_chance:
-		var kinds: PackedInt32Array = g.kinds(SiegeGame.PLAYER)
-		var b: Dictionary = ai.best_build(SiegeGame.PLAYER, kinds[rng.randi_range(0, kinds.size() - 1)])
-		if not b.is_empty():
-			var o: SiegeGame.Outcome = g.build(int(b["kind"]), float(b["x"]))
-			if o.built:
-				t.player_builds += 1
-				return o
-	# Half the time the block whose hit looks most harmful, otherwise the crown or any block.
-	var foe: SiegeTower = g.towers[SiegeGame.RIVAL]
-	var idx: int = foe.blocks.size() - 1
-	var roll: float = rng.randf()
-	if roll < 0.5:
-		var best: float = -1.0
-		for i: int in foe.blocks.size():
-			var v: float = ai.hit_value(SiegeGame.PLAYER, i)
-			if v > best:
-				best = v
-				idx = i
-	elif roll < 0.75:
-		idx = rng.randi_range(0, foe.blocks.size() - 1)
-	var found: Dictionary = ai.aim_at(SiegeGame.PLAYER, idx)
-	var aim: Vector2 = found["aim"] if not found.is_empty() else ai.best_shot(SiegeGame.PLAYER)
-	var angle: float = clampf(aim.x + rng.randfn(0.0, PLAYER_AIM), g.bal.min_angle, g.bal.max_angle)
-	var power: float = clampf(aim.y + rng.randfn(0.0, PLAYER_POWER), 0.0, 1.0)
-	return g.fire(angle, power)
+func _count(g: SiegeGame, o: SiegeGame.Outcome, t: Tally, bot: SiegeBot) -> void:
+	if o.side == SiegeGame.RIVAL:
+		t.think_usec += bot.last_think_usec
+		t.think_max = maxi(t.think_max, bot.last_think_usec)
+		t.thinks += 1
+		think_times.append(bot.last_think_usec)
+	if o.built:
+		if o.side == SiegeGame.PLAYER:
+			t.player_builds += 1
+		else:
+			t.rival_builds += 1
+	elif o.shot != null:
+		if o.side == SiegeGame.PLAYER:
+			t.player_shots += 1
+			if o.shot.hit == SiegeShot.Hit.BLOCK:
+				t.player_hits += 1
+		else:
+			t.rival_shots += 1
+			if o.shot.hit == SiegeShot.Hit.BLOCK:
+				t.rival_hits += 1
+	if o.broke:
+		t.blocks_broken += 1
+	for f: SiegeTower.Topple in o.topples:
+		if o.side == SiegeGame.PLAYER:
+			t.topples_by_player += 1
+		else:
+			t.topples_by_rival += 1
+		if f.had_crown:
+			t.crown_topples += 1
+			if g.state != SiegeGame.State.PLAYING:
+				t.topple_ends += 1
 
 
 func _print_row(lvl: SiegeLevel, t: Tally) -> void:

@@ -51,3 +51,38 @@ func test_particles_are_capped() -> void:
 	for i: int in 10:
 		view.canvas.call("_burst", Vector2.ZERO, Color.WHITE, 20, 4.0)
 	assert_lte(view.canvas.particle_count(), BattleCanvas.MAX_PARTS)
+
+
+func test_plain_level_has_no_note() -> void:
+	assert_eq(view.level_note(), "")
+
+
+func test_note_explains_level_twists() -> void:
+	var lv: SiegeLevel = bal.levels[0].duplicate()
+	lv.rival_toughness = 1.3
+	lv.turn_limit = 18
+	lv.ai_focus = SiegeAI.Focus.CROWN
+	lv.new_kind = 3
+	lv.player_kinds = PackedInt32Array([0, 3])
+	bal.levels.append(lv)
+	var other: BattleView = BattleView.new()
+	other.size = Vector2(1600, 900)
+	other.setup(bal, bal.levels.size() - 1)
+	add_child_autofree(other)
+	var note: String = other.level_note()
+	assert_string_contains(note, Str.NOTE_NEW_KIND[3])
+	assert_string_contains(note, Str.NOTE_FORTIFIED % 30)
+	assert_string_contains(note, Str.NOTE_TURN_LIMIT % 18)
+	assert_string_contains(note, Str.NOTE_FOCUS_CROWN)
+	assert_string_contains(note, "Wood and Beam")
+	assert_eq(other.game.max_turns(), 18)
+
+
+func test_every_level_opens() -> void:
+	for i: int in [9, 10, 40, 55, 75, 99]:
+		var v: BattleView = BattleView.new()
+		v.size = Vector2(1920, 1080)
+		v.setup(bal, i)
+		add_child_autofree(v)
+		assert_lte(v.game.kinds(SiegeGame.PLAYER).size(), 4)
+		assert_ne(v.level_title(), "")

@@ -24,6 +24,8 @@ func _draw() -> void:
 			draw_rect(Rect2(c + Vector2(r * 0.2, -r), Vector2(r * 0.5, r * 2.0)), colour)
 		"back":
 			draw_polyline(PackedVector2Array([c + Vector2(r * 0.3, -r * 0.9), c + Vector2(-r * 0.6, 0.0), c + Vector2(r * 0.3, r * 0.9)]), colour, w * 1.2, true)
+		"next":
+			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.3, -r * 0.9), c + Vector2(r * 0.6, 0.0), c + Vector2(-r * 0.3, r * 0.9)]), colour, w * 1.2, true)
 		"play":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.6, -r), c + Vector2(r, 0.0), c + Vector2(-r * 0.6, r)]), colour)
 		"restart":

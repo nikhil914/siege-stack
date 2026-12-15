@@ -1,8 +1,9 @@
 class_name BlockArt
 extends RefCounted
-## Surface marks that tell block kinds apart without colour: wood grain, stone joints, iron rivets.
+## Surface marks that tell block kinds apart without colour: wood grain, stone joints, iron rivets,
+## beam planks and lead cross hatching.
 
-enum Pattern { GRAIN, BRICK, RIVET, NONE }
+enum Pattern { GRAIN, BRICK, RIVET, PLANK, HATCH, NONE }
 
 
 static func pattern_for(bal: SiegeBalance, def: BlockDef) -> Pattern:
@@ -14,6 +15,10 @@ static func pattern_for(bal: SiegeBalance, def: BlockDef) -> Pattern:
 			return Pattern.BRICK
 		2:
 			return Pattern.RIVET
+		3:
+			return Pattern.PLANK
+		4:
+			return Pattern.HATCH
 	return Pattern.NONE
 
 
@@ -52,6 +57,24 @@ static func draw_block(ci: CanvasItem, r: Rect2, col: Color, pattern: Pattern, a
 				for fy: float in [0.3, 0.72]:
 					ci.draw_circle(r.position + Vector2(r.size.x * fx, r.size.y * fy), dot, rivet)
 			ci.draw_line(Vector2(r.position.x + r.size.x * 0.25, r.get_center().y), Vector2(r.end.x - r.size.x * 0.25, r.get_center().y), ink, lw, true)
+		Pattern.PLANK:
+			# Three long planks with pegged ends.
+			for f: float in [0.36, 0.68]:
+				var y: float = r.position.y + r.size.y * f
+				ci.draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), ink, lw, true)
+			var peg: float = maxf(r.size.y * 0.07, 1.5)
+			for fx: float in [0.05, 0.95]:
+				for fy: float in [0.2, 0.52, 0.84]:
+					ci.draw_circle(r.position + Vector2(r.size.x * fx, r.size.y * fy), peg, ink)
+		Pattern.HATCH:
+			# Diagonal cross hatching for the dense lead slab.
+			var n: int = 4
+			for k: int in n:
+				var fx: float = (float(k) + 0.5) / float(n)
+				var x: float = r.position.x + r.size.x * fx
+				var d: float = r.size.y * 0.32
+				ci.draw_line(Vector2(x - d, r.position.y + r.size.y * 0.2), Vector2(x + d, r.end.y - r.size.y * 0.2), ink, lw, true)
+				ci.draw_line(Vector2(x + d, r.position.y + r.size.y * 0.2), Vector2(x - d, r.end.y - r.size.y * 0.2), ink, lw, true)
 	var edge: Color = col.darkened(0.6)
 	edge.a = alpha
 	ci.draw_rect(r, edge, false, maxf(lw * 1.2, 2.0))

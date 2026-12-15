@@ -30,3 +30,24 @@ extends Resource
 ## Player turns before the battle is lost.
 @export var max_turns: int = 40
 @export var levels: Array[SiegeLevel] = []
+## Chapter titles. Each chapter holds levels_per_chapter levels in order; the last one may hold fewer.
+@export var chapters: PackedStringArray = PackedStringArray()
+@export var levels_per_chapter: int = 10
+
+
+func chapter_of(level: int) -> int:
+	return level / maxi(levels_per_chapter, 1)
+
+
+func chapter_count() -> int:
+	if chapters.is_empty():
+		return 1
+	return chapters.size()
+
+
+## First and one-past-last level index of a chapter.
+func chapter_range(chapter: int) -> Vector2i:
+	if chapters.is_empty():
+		return Vector2i(0, levels.size())
+	var from: int = chapter * levels_per_chapter
+	return Vector2i(mini(from, levels.size()), mini(from + levels_per_chapter, levels.size()))

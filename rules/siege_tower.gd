@@ -9,11 +9,20 @@ class Block:
 	var def: BlockDef
 	var x: float
 	var hp: float
+	## Fortification: above 1 the block has that many times its hit points and slides that much less when hit.
+	var armour: float = 1.0
 
 	func _init(d: BlockDef, at: float) -> void:
 		def = d
 		x = at
 		hp = d.hp
+
+	func fortify(by: float) -> void:
+		armour = by
+		hp = def.hp * by
+
+	func full_hp() -> float:
+		return def.hp * armour
 
 
 ## One section that fell off. Blocks are listed bottom first with the y they had.
@@ -51,6 +60,7 @@ func duplicate_tower() -> SiegeTower:
 	for b: Block in blocks:
 		var c: Block = Block.new(b.def, b.x)
 		c.hp = b.hp
+		c.armour = b.armour
 		t.blocks.append(c)
 	return t
 
@@ -185,10 +195,11 @@ func settle() -> Array[Topple]:
 	return out
 
 
-## Slides block `index` and everything above it sideways.
+## Slides block `index` and everything above it sideways. A fortified block slides less.
 func push(index: int, dx: float) -> void:
+	var d: float = dx / maxf(blocks[index].armour, 0.01)
 	for k: int in range(index, blocks.size()):
-		blocks[k].x += dx
+		blocks[k].x += d
 
 
 ## Returns true when the block breaks. Broken blocks are removed and the stack drops onto the one below.

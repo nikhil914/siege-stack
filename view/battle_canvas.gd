@@ -9,6 +9,7 @@ signal place_requested
 const KEEP: Color = Color("#6b6b76")
 const BARREL: Color = Color(0.16, 0.17, 0.2)
 const BALL: Color = Color(0.1, 0.1, 0.12)
+const BAND: Color = Color(0.22, 0.24, 0.28, 0.9)
 ## Flight playback speed against real time, and the longest a flight may take on screen.
 const FLIGHT_SPEED: float = 1.6
 const MAX_FLIGHT_TIME: float = 3.5
@@ -73,7 +74,7 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
-	_pal = Backdrop.palette(level_index)
+	_pal = Backdrop.palette(Backdrop.for_level(level_index, game.bal.levels_per_chapter if game != null else 10))
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 7 + level_index
 	for i: int in CLOUDS:
@@ -487,8 +488,10 @@ func _draw_tower(side: int) -> void:
 			_draw_gems(r)
 		else:
 			BlockArt.draw_block(self, _screen_rect(r), b.def.colour, BlockArt.pattern_for(game.bal, b.def))
-		if b.hp < b.def.hp:
-			_draw_cracks(r, 1.0 - b.hp / b.def.hp, b.def.colour.darkened(0.7))
+		if b.armour > 1.0:
+			_draw_bands(_screen_rect(r))
+		if b.hp < b.full_hp():
+			_draw_cracks(r, 1.0 - b.hp / b.full_hp(), b.def.colour.darkened(0.7))
 
 
 func _draw_barrel(side: int, lift: float) -> void:
@@ -506,6 +509,15 @@ func _draw_barrel(side: int, lift: float) -> void:
 func _draw_gems(r: Rect2) -> void:
 	for f: float in [0.22, 0.5, 0.78]:
 		draw_circle(_to_screen(r.position + Vector2(r.size.x * f, r.size.y * 0.28)), maxf(0.06 * _px, 2.0), Color(0.75, 0.2, 0.25))
+
+
+## Iron straps on a fortified block, so a tougher rival tower reads at a glance.
+func _draw_bands(r: Rect2) -> void:
+	var w: float = maxf(r.size.x * 0.07, 4.0)
+	for f: float in [0.18, 0.82]:
+		var x: float = r.position.x + r.size.x * f - w * 0.5
+		draw_rect(Rect2(x, r.position.y, w, r.size.y), BAND)
+		draw_circle(Vector2(x + w * 0.5, r.get_center().y), w * 0.32, BAND.lightened(0.45))
 
 
 func _draw_cracks(r: Rect2, frac: float, col: Color) -> void:

@@ -28,13 +28,29 @@ hp = 6.0
 
 [sub_resource type="Resource" id="Resource_htc7v"]
 script = ExtResource("1_e7bv1")
+title = "Beam"
+colour = Color(0.84705883, 0.72156864, 0.47058824, 1)
+width = 2.6
+height = 0.45
+weight = 0.8
+
+[sub_resource type="Resource" id="Resource_4r1k0"]
+script = ExtResource("1_e7bv1")
+title = "Lead"
+colour = Color(0.43137255, 0.40784314, 0.5647059, 1)
+width = 1.05
+weight = 4.5
+hp = 7.5
+
+[sub_resource type="Resource" id="Resource_h2r3a"]
+script = ExtResource("1_e7bv1")
 title = "Crown"
 colour = Color(0.9490196, 0.75686276, 0.30588236, 1)
 width = 1.0
 height = 0.7
 hp = 8.0
 
-[sub_resource type="Resource" id="Resource_4r1k0"]
+[sub_resource type="Resource" id="Resource_nrj84"]
 script = ExtResource("2_75r0e")
 title = "Green Meadow"
 distance = 13.0
@@ -48,7 +64,7 @@ ai_target_height = 3
 par_turns = 10
 seed = 101
 
-[sub_resource type="Resource" id="Resource_h2r3a"]
+[sub_resource type="Resource" id="Resource_4d5og"]
 script = ExtResource("2_75r0e")
 title = "Iron Fort"
 distance = 15.0
@@ -64,7 +80,7 @@ ai_build_bias = 0.35
 par_turns = 7
 seed = 404
 
-[sub_resource type="Resource" id="Resource_nrj84"]
+[sub_resource type="Resource" id="Resource_wc6uy"]
 script = ExtResource("2_75r0e")
 title = "Riverbank"
 distance = 15.0
@@ -79,7 +95,7 @@ ai_build_bias = 0.4
 par_turns = 9
 seed = 202
 
-[sub_resource type="Resource" id="Resource_4d5og"]
+[sub_resource type="Resource" id="Resource_tg4km"]
 script = ExtResource("2_75r0e")
 title = "Windy Ridge"
 distance = 16.0
@@ -95,7 +111,7 @@ ai_build_bias = 0.35
 par_turns = 10
 seed = 303
 
-[sub_resource type="Resource" id="Resource_wc6uy"]
+[sub_resource type="Resource" id="Resource_iptrd"]
 script = ExtResource("2_75r0e")
 title = "Long Field"
 distance = 20.0
@@ -110,7 +126,7 @@ ai_build_bias = 0.25
 par_turns = 10
 seed = 505
 
-[sub_resource type="Resource" id="Resource_tg4km"]
+[sub_resource type="Resource" id="Resource_mcp0g"]
 script = ExtResource("2_75r0e")
 title = "Storm Peak"
 distance = 18.0
@@ -125,12 +141,1639 @@ ai_power_error = 0.04
 ai_build_bias = 0.2
 seed = 606
 
+[sub_resource type="Resource" id="Resource_e1y4e"]
+script = ExtResource("2_75r0e")
+title = "Mill Pond"
+distance = 15.5
+wind = 0.25
+gust = 0.75
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(1, 1, 0)
+player_kinds = PackedInt32Array(0, 1, 2)
+rival_kinds = PackedInt32Array(0, 1)
+ai_aim_error = 6.75
+ai_power_error = 0.067
+ai_build_bias = 0.34
+par_turns = 10
+seed = 1222
+
+[sub_resource type="Resource" id="Resource_qm5k3"]
+script = ExtResource("2_75r0e")
+title = "Old Bridge"
+distance = 16.0
+wind = -0.45
+gust = 0.8
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(1, 0, 0)
+player_kinds = PackedInt32Array(0, 1, 2)
+rival_kinds = PackedInt32Array(0, 1)
+ai_aim_error = 5.25
+ai_power_error = 0.052
+ai_build_bias = 0.33
+ai_target_height = 5
+par_turns = 11
+seed = 1259
+
+[sub_resource type="Resource" id="Resource_vucmg"]
+script = ExtResource("2_75r0e")
+title = "Twin Hills"
+distance = 16.0
+wind = -0.30000000000000004
+gust = 0.8500000000000001
+player_start = PackedInt32Array(1, 0)
+rival_start = PackedInt32Array(2, 1, 1)
+player_kinds = PackedInt32Array(0, 1, 2)
+rival_kinds = PackedInt32Array(0, 1, 2)
+ai_aim_error = 4.0
+ai_power_error = 0.04
+ai_build_bias = 0.31
+ai_target_height = 5
+par_turns = 7
+seed = 1296
+
+[sub_resource type="Resource" id="Resource_5odho"]
+script = ExtResource("2_75r0e")
+title = "Gatehouse"
+distance = 17.5
+wind = 0.4
+gust = 0.9
+player_start = PackedInt32Array(1, 1)
+rival_start = PackedInt32Array(2, 2, 0)
+player_kinds = PackedInt32Array(0, 1, 2)
+rival_kinds = PackedInt32Array(0, 1, 2)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.3
+ai_target_height = 5
+seed = 1333
+
+[sub_resource type="Resource" id="Resource_gnkvf"]
+script = ExtResource("2_75r0e")
+title = "Sawmill"
+distance = 13.5
+wind = 0.2
+gust = 0.4
+player_start = PackedInt32Array(2, 0)
+rival_start = PackedInt32Array(2, 2)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2)
+ai_aim_error = 9.15
+ai_power_error = 0.092
+ai_build_bias = 0.45
+ai_target_height = 3
+seed = 1370
+new_kind = 3
+
+[sub_resource type="Resource" id="Resource_sft51"]
+script = ExtResource("2_75r0e")
+title = "Pine Gap"
+distance = 14.5
+wind = -0.15000000000000002
+gust = 0.4
+player_start = PackedInt32Array(1, 0)
+rival_start = PackedInt32Array(0, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2)
+ai_aim_error = 10.4
+ai_power_error = 0.104
+ai_build_bias = 0.45
+ai_target_height = 3
+par_turns = 12
+seed = 1407
+
+[sub_resource type="Resource" id="Resource_2tlrb"]
+script = ExtResource("2_75r0e")
+title = "Log Ford"
+wind = -0.2
+gust = 0.4
+player_start = PackedInt32Array(1, 1)
+rival_start = PackedInt32Array(2, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2)
+ai_aim_error = 8.4
+ai_power_error = 0.084
+ai_build_bias = 0.44
+ai_target_height = 3
+seed = 1444
+
+[sub_resource type="Resource" id="Resource_sp8i8"]
+script = ExtResource("2_75r0e")
+title = "Bark Hollow"
+wind = -0.2
+gust = 0.45
+player_start = PackedInt32Array(3, 3)
+rival_start = PackedInt32Array(2, 1)
+player_kinds = PackedInt32Array(0, 3)
+rival_kinds = PackedInt32Array(0, 1, 2)
+ai_aim_error = 6.55
+ai_power_error = 0.065
+ai_build_bias = 0.44
+ai_target_height = 3
+par_turns = 12
+seed = 1481
+
+[sub_resource type="Resource" id="Resource_xp6tl"]
+script = ExtResource("2_75r0e")
+title = "Cedar Rise"
+distance = 13.5
+wind = 0.15000000000000002
+gust = 0.45
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(2, 2)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2)
+ai_aim_error = 6.45
+ai_power_error = 0.065
+ai_build_bias = 0.44
+ai_target_height = 3
+par_turns = 7
+seed = 1518
+
+[sub_resource type="Resource" id="Resource_lkle1"]
+script = ExtResource("2_75r0e")
+title = "Fern Glade"
+distance = 13.5
+wind = 0.2
+gust = 0.45
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(0, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 8.8
+ai_power_error = 0.088
+ai_build_bias = 0.44
+ai_target_height = 3
+par_turns = 13
+seed = 1555
+
+[sub_resource type="Resource" id="Resource_e7016"]
+script = ExtResource("2_75r0e")
+title = "Oak Stair"
+distance = 14.5
+wind = -0.1
+gust = 0.45
+player_start = PackedInt32Array(3, 3)
+rival_start = PackedInt32Array(2, 2)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 5.5
+ai_power_error = 0.055
+ai_build_bias = 0.43
+ai_target_height = 3
+par_turns = 9
+seed = 1592
+
+[sub_resource type="Resource" id="Resource_fs3q7"]
+script = ExtResource("2_75r0e")
+title = "Timber Yard"
+wind = -0.2
+gust = 0.45
+player_start = PackedInt32Array(3, 3)
+rival_start = PackedInt32Array(0, 3)
+player_kinds = PackedInt32Array(0, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 5.25
+ai_power_error = 0.052
+ai_build_bias = 0.43
+ai_target_height = 3
+par_turns = 15
+seed = 1629
+
+[sub_resource type="Resource" id="Resource_ytu0k"]
+script = ExtResource("2_75r0e")
+title = "Birch Crest"
+distance = 15.0
+wind = -0.25
+gust = 0.45
+player_start = PackedInt32Array(1, 0)
+rival_start = PackedInt32Array(2, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 7.0
+ai_power_error = 0.07
+ai_build_bias = 0.43
+ai_target_height = 3
+par_turns = 7
+seed = 1666
+
+[sub_resource type="Resource" id="Resource_0ydja"]
+script = ExtResource("2_75r0e")
+title = "Lumber Keep"
+wind = -0.2
+gust = 0.5
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(2, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 4.95
+ai_power_error = 0.05
+ai_build_bias = 0.42
+ai_target_height = 3
+par_turns = 11
+seed = 1703
+
+[sub_resource type="Resource" id="Resource_dghem"]
+script = ExtResource("2_75r0e")
+title = "Forge Gate"
+distance = 15.5
+wind = -0.1
+gust = 0.5
+player_start = PackedInt32Array(1, 0)
+rival_start = PackedInt32Array(1, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 10.1
+ai_power_error = 0.101
+ai_build_bias = 0.42
+ai_target_height = 3
+par_turns = 11
+seed = 1740
+rival_toughness = 1.2
+
+[sub_resource type="Resource" id="Resource_shhw1"]
+script = ExtResource("2_75r0e")
+title = "Anvil Row"
+distance = 15.0
+wind = 0.25
+gust = 0.5
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(2, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 6.35
+ai_power_error = 0.064
+ai_build_bias = 0.42
+ai_target_height = 3
+par_turns = 10
+seed = 1777
+rival_toughness = 1.25
+
+[sub_resource type="Resource" id="Resource_b2qhg"]
+script = ExtResource("2_75r0e")
+title = "Rust Yard"
+wind = 0.25
+gust = 0.5
+player_start = PackedInt32Array(0, 3)
+rival_start = PackedInt32Array(0, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 6.65
+ai_power_error = 0.066
+ai_build_bias = 0.42
+ai_target_height = 3
+par_turns = 13
+seed = 1814
+rival_toughness = 1.25
+
+[sub_resource type="Resource" id="Resource_qfl1m"]
+script = ExtResource("2_75r0e")
+title = "Smelter"
+wind = -0.2
+gust = 0.5
+player_start = PackedInt32Array(2, 3)
+rival_start = PackedInt32Array(3, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 12.85
+ai_power_error = 0.128
+ai_build_bias = 0.41000000000000003
+ai_target_height = 3
+par_turns = 11
+seed = 1851
+rival_toughness = 1.3
+
+[sub_resource type="Resource" id="Resource_63wt5"]
+script = ExtResource("2_75r0e")
+title = "Bellows Hill"
+distance = 15.5
+wind = 0.15000000000000002
+gust = 0.55
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(0, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 5.8
+ai_power_error = 0.058
+ai_build_bias = 0.41000000000000003
+ai_target_height = 3
+par_turns = 13
+seed = 1888
+rival_toughness = 1.35
+
+[sub_resource type="Resource" id="Resource_pukkv"]
+script = ExtResource("2_75r0e")
+title = "Slag Heap"
+distance = 16.0
+wind = 0.15000000000000002
+gust = 0.55
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(2, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 6.1
+ai_power_error = 0.061
+ai_build_bias = 0.41000000000000003
+par_turns = 9
+seed = 1925
+rival_toughness = 1.35
+
+[sub_resource type="Resource" id="Resource_2nv52"]
+script = ExtResource("2_75r0e")
+title = "Rivet Lane"
+distance = 14.5
+wind = -0.2
+gust = 0.55
+player_start = PackedInt32Array(1, 1)
+rival_start = PackedInt32Array(2, 1)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 4.95
+ai_power_error = 0.05
+ai_build_bias = 0.41000000000000003
+par_turns = 10
+seed = 1962
+rival_toughness = 1.4
+
+[sub_resource type="Resource" id="Resource_q01di"]
+script = ExtResource("2_75r0e")
+title = "Furnace Steps"
+distance = 16.0
+wind = 0.15000000000000002
+gust = 0.55
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(2, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 7.1
+ai_power_error = 0.071
+ai_build_bias = 0.4
+par_turns = 9
+seed = 1999
+rival_toughness = 1.45
+
+[sub_resource type="Resource" id="Resource_grays"]
+script = ExtResource("2_75r0e")
+title = "Cinder Wall"
+distance = 15.0
+wind = 0.25
+gust = 0.55
+player_start = PackedInt32Array(3, 3)
+rival_start = PackedInt32Array(2, 1)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 4.5
+ai_power_error = 0.045
+ai_build_bias = 0.4
+par_turns = 11
+seed = 2036
+rival_toughness = 1.45
+
+[sub_resource type="Resource" id="Resource_rn3gu"]
+script = ExtResource("2_75r0e")
+title = "Iron Citadel"
+distance = 14.5
+wind = 0.35000000000000003
+gust = 0.55
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(2, 1)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 4.75
+ai_power_error = 0.048
+ai_build_bias = 0.4
+par_turns = 10
+seed = 2073
+rival_toughness = 1.6
+
+[sub_resource type="Resource" id="Resource_pd4pg"]
+script = ExtResource("2_75r0e")
+title = "Salt Marsh"
+distance = 14.5
+wind = 1.0
+gust = 0.75
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(1, 1)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 6.35
+ai_power_error = 0.064
+ai_build_bias = 0.39
+par_turns = 11
+seed = 2110
+
+[sub_resource type="Resource" id="Resource_34ppr"]
+script = ExtResource("2_75r0e")
+title = "Gull Point"
+distance = 15.5
+wind = -1.0
+gust = 0.75
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(2, 2)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 7.2
+ai_power_error = 0.072
+ai_build_bias = 0.39
+par_turns = 9
+seed = 2147
+
+[sub_resource type="Resource" id="Resource_wvd8g"]
+script = ExtResource("2_75r0e")
+title = "Breakwater"
+distance = 15.0
+wind = 1.0
+gust = 0.75
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(2, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 4.1
+ai_power_error = 0.041
+ai_build_bias = 0.39
+par_turns = 10
+seed = 2184
+
+[sub_resource type="Resource" id="Resource_f03vj"]
+script = ExtResource("2_75r0e")
+title = "Tidal Flats"
+distance = 15.0
+wind = 1.05
+gust = 0.75
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(2, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 3.25
+ai_power_error = 0.033
+ai_build_bias = 0.39
+par_turns = 6
+seed = 2221
+
+[sub_resource type="Resource" id="Resource_28gh0"]
+script = ExtResource("2_75r0e")
+title = "Kite Bluff"
+distance = 14.5
+wind = 0.9
+gust = 0.75
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(0, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 6.75
+ai_power_error = 0.067
+ai_build_bias = 0.38
+par_turns = 11
+seed = 2258
+
+[sub_resource type="Resource" id="Resource_7o6i6"]
+script = ExtResource("2_75r0e")
+title = "Spray Rocks"
+distance = 15.5
+wind = 1.1
+gust = 0.75
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(2, 1, 1)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 4.4
+ai_power_error = 0.044
+ai_build_bias = 0.38
+par_turns = 10
+seed = 2295
+
+[sub_resource type="Resource" id="Resource_css3k"]
+script = ExtResource("2_75r0e")
+title = "Lighthouse"
+distance = 16.5
+wind = 1.0
+gust = 0.8
+player_start = PackedInt32Array(2, 3)
+rival_start = PackedInt32Array(2, 1, 1)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 5.5
+ai_power_error = 0.055
+ai_build_bias = 0.38
+par_turns = 7
+seed = 2332
+
+[sub_resource type="Resource" id="Resource_t5x4u"]
+script = ExtResource("2_75r0e")
+title = "Squall Bay"
+distance = 15.0
+wind = -1.0
+gust = 0.8
+player_start = PackedInt32Array(2, 0)
+rival_start = PackedInt32Array(2, 0, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 5.6
+ai_power_error = 0.056
+ai_build_bias = 0.37
+seed = 2369
+
+[sub_resource type="Resource" id="Resource_bwo6x"]
+script = ExtResource("2_75r0e")
+title = "Driftwood"
+distance = 14.5
+wind = -1.1500000000000001
+gust = 0.8
+player_start = PackedInt32Array(2, 0)
+rival_start = PackedInt32Array(2, 2, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 2.15
+ai_power_error = 0.021
+ai_build_bias = 0.37
+par_turns = 7
+seed = 2406
+
+[sub_resource type="Resource" id="Resource_ojlbn"]
+script = ExtResource("2_75r0e")
+title = "Gale Fort"
+distance = 15.5
+wind = 0.9500000000000001
+gust = 0.8
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(2, 0, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 3)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 3.55
+ai_power_error = 0.035
+ai_build_bias = 0.37
+par_turns = 10
+seed = 2443
+
+[sub_resource type="Resource" id="Resource_etaqy"]
+script = ExtResource("2_75r0e")
+title = "Far Meadow"
+distance = 20.0
+wind = -0.35000000000000003
+gust = 0.65
+player_start = PackedInt32Array(4, 4)
+rival_start = PackedInt32Array(0, 0, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 11.4
+ai_power_error = 0.114
+ai_build_bias = 0.37
+par_turns = 10
+seed = 2480
+new_kind = 4
+
+[sub_resource type="Resource" id="Resource_6jjmw"]
+script = ExtResource("2_75r0e")
+title = "Wide Ford"
+distance = 19.0
+wind = 0.4
+gust = 0.7000000000000001
+player_start = PackedInt32Array(4, 4)
+rival_start = PackedInt32Array(1, 1, 0)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 8.05
+ai_power_error = 0.08
+ai_build_bias = 0.36
+par_turns = 7
+seed = 2517
+
+[sub_resource type="Resource" id="Resource_rn4lo"]
+script = ExtResource("2_75r0e")
+title = "Goat Track"
+distance = 20.5
+wind = 0.35000000000000003
+gust = 0.7000000000000001
+player_start = PackedInt32Array(2, 3)
+rival_start = PackedInt32Array(1, 0, 0)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 8.15
+ai_power_error = 0.081
+ai_build_bias = 0.36
+par_turns = 10
+seed = 2554
+
+[sub_resource type="Resource" id="Resource_i8ie3"]
+script = ExtResource("2_75r0e")
+title = "Long Shadow"
+distance = 21.5
+wind = 0.35000000000000003
+gust = 0.7000000000000001
+player_start = PackedInt32Array(4, 4)
+rival_start = PackedInt32Array(1, 1, 1)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 6.25
+ai_power_error = 0.063
+ai_build_bias = 0.36
+par_turns = 7
+seed = 2591
+
+[sub_resource type="Resource" id="Resource_3ow0s"]
+script = ExtResource("2_75r0e")
+title = "Distant Bell"
+distance = 21.0
+wind = 0.4
+gust = 0.7000000000000001
+player_start = PackedInt32Array(4, 3)
+rival_start = PackedInt32Array(1, 1, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3)
+ai_aim_error = 9.25
+ai_power_error = 0.093
+ai_build_bias = 0.35000000000000003
+seed = 2628
+
+[sub_resource type="Resource" id="Resource_xcjca"]
+script = ExtResource("2_75r0e")
+title = "Reed Plain"
+distance = 21.5
+wind = -0.45
+gust = 0.7000000000000001
+player_start = PackedInt32Array(4, 1)
+rival_start = PackedInt32Array(4, 2, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.35
+ai_power_error = 0.023
+ai_build_bias = 0.35000000000000003
+par_turns = 5
+seed = 2665
+
+[sub_resource type="Resource" id="Resource_i2yjf"]
+script = ExtResource("2_75r0e")
+title = "Two Rivers"
+distance = 22.5
+wind = 0.35000000000000003
+gust = 0.7000000000000001
+player_start = PackedInt32Array(4, 1)
+rival_start = PackedInt32Array(2, 0, 3)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 4.85
+ai_power_error = 0.049
+ai_build_bias = 0.35000000000000003
+seed = 2702
+
+[sub_resource type="Resource" id="Resource_wgr8e"]
+script = ExtResource("2_75r0e")
+title = "Echo Vale"
+distance = 21.0
+wind = -0.25
+gust = 0.75
+player_start = PackedInt32Array(2, 3)
+rival_start = PackedInt32Array(2, 1, 0)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 5.25
+ai_power_error = 0.052
+ai_build_bias = 0.35000000000000003
+par_turns = 6
+seed = 2739
+
+[sub_resource type="Resource" id="Resource_12kuc"]
+script = ExtResource("2_75r0e")
+title = "Horizon Road"
+distance = 22.5
+wind = 0.25
+gust = 0.75
+player_start = PackedInt32Array(4, 4)
+rival_start = PackedInt32Array(4, 2, 2)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 3.15
+ai_power_error = 0.032
+ai_build_bias = 0.34
+par_turns = 5
+seed = 2776
+
+[sub_resource type="Resource" id="Resource_r4w47"]
+script = ExtResource("2_75r0e")
+title = "Valley Throne"
+distance = 23.0
+wind = -0.35000000000000003
+gust = 0.75
+player_start = PackedInt32Array(4, 4)
+rival_start = PackedInt32Array(4, 2, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.9
+ai_power_error = 0.029
+ai_build_bias = 0.34
+seed = 2813
+
+[sub_resource type="Resource" id="Resource_abuji"]
+script = ExtResource("2_75r0e")
+title = "Nest Ledge"
+distance = 16.5
+wind = -0.35000000000000003
+gust = 0.75
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(2, 1, 1)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 4.1
+ai_power_error = 0.041
+ai_build_bias = 0.34
+seed = 2850
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_wmilb"]
+script = ExtResource("2_75r0e")
+title = "Hawk Perch"
+distance = 17.0
+wind = -0.2
+gust = 0.75
+player_start = PackedInt32Array(4, 3)
+rival_start = PackedInt32Array(2, 1, 0)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 3.45
+ai_power_error = 0.035
+ai_build_bias = 0.33
+seed = 2887
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_vk77y"]
+script = ExtResource("2_75r0e")
+title = "Cliff Path"
+distance = 17.0
+wind = 0.35000000000000003
+gust = 0.8
+player_start = PackedInt32Array(2, 3)
+rival_start = PackedInt32Array(2, 1, 3)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 4.5
+ai_power_error = 0.045
+ai_build_bias = 0.33
+seed = 2924
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_ftu0u"]
+script = ExtResource("2_75r0e")
+title = "Talon Rock"
+distance = 16.0
+wind = -0.55
+gust = 0.8
+player_start = PackedInt32Array(1, 0)
+rival_start = PackedInt32Array(2, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 4.5
+ai_power_error = 0.045
+ai_build_bias = 0.33
+par_turns = 7
+seed = 2961
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_syo4q"]
+script = ExtResource("2_75r0e")
+title = "Feather Pass"
+distance = 16.5
+wind = 0.45
+gust = 0.8
+player_start = PackedInt32Array(4, 0)
+rival_start = PackedInt32Array(4, 4, 2)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.15
+ai_power_error = 0.021
+ai_build_bias = 0.33
+par_turns = 4
+seed = 2998
+rival_toughness = 1.1
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_8cc8f"]
+script = ExtResource("2_75r0e")
+title = "Sky Ledge"
+distance = 17.0
+wind = 0.4
+gust = 0.8
+player_start = PackedInt32Array(4, 4)
+rival_start = PackedInt32Array(0, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 3.75
+ai_power_error = 0.037
+ai_build_bias = 0.32
+ai_target_height = 5
+par_turns = 7
+seed = 3035
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_pdoei"]
+script = ExtResource("2_75r0e")
+title = "Falcon Spire"
+distance = 16.0
+wind = 0.55
+gust = 0.8
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(4, 0, 3)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.8
+ai_power_error = 0.028
+ai_build_bias = 0.32
+ai_target_height = 5
+par_turns = 7
+seed = 3072
+rival_toughness = 1.1
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_6kwjj"]
+script = ExtResource("2_75r0e")
+title = "Wind Eyrie"
+distance = 16.0
+wind = -0.5
+gust = 0.8
+player_start = PackedInt32Array(0, 3)
+rival_start = PackedInt32Array(4, 1, 0)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.32
+ai_target_height = 5
+par_turns = 6
+seed = 3109
+rival_toughness = 1.2
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_op4ww"]
+script = ExtResource("2_75r0e")
+title = "Crag Top"
+distance = 16.0
+wind = -0.5
+gust = 0.8500000000000001
+player_start = PackedInt32Array(4, 0)
+rival_start = PackedInt32Array(2, 0, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.4
+ai_power_error = 0.024
+ai_build_bias = 0.32
+ai_target_height = 5
+par_turns = 6
+seed = 3146
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_okg1b"]
+script = ExtResource("2_75r0e")
+title = "Eagle Crown"
+distance = 17.5
+wind = -0.5
+gust = 0.8500000000000001
+player_start = PackedInt32Array(4, 3)
+rival_start = PackedInt32Array(2, 2, 1)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.31
+ai_target_height = 5
+par_turns = 7
+seed = 3183
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_1j3r3"]
+script = ExtResource("2_75r0e")
+title = "Quarry Gate"
+distance = 16.0
+wind = 0.4
+gust = 0.8500000000000001
+player_start = PackedInt32Array(4, 1)
+rival_start = PackedInt32Array(4, 1, 1)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.31
+ai_target_height = 5
+par_turns = 6
+seed = 3220
+rival_toughness = 1.1
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_67o05"]
+script = ExtResource("2_75r0e")
+title = "Chalk Pit"
+distance = 16.0
+wind = 0.5
+gust = 0.8500000000000001
+player_start = PackedInt32Array(2, 3)
+rival_start = PackedInt32Array(4, 0, 3)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.31
+ai_target_height = 5
+par_turns = 6
+seed = 3257
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_r220g"]
+script = ExtResource("2_75r0e")
+title = "Mason Yard"
+distance = 17.5
+wind = -0.6000000000000001
+gust = 0.8500000000000001
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(1, 1, 3)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.7
+ai_power_error = 0.027
+ai_build_bias = 0.3
+ai_target_height = 5
+par_turns = 9
+seed = 3294
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_p5ln3"]
+script = ExtResource("2_75r0e")
+title = "Gravel Run"
+distance = 17.5
+wind = 0.30000000000000004
+gust = 0.9
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(4, 0, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.15
+ai_power_error = 0.021
+ai_build_bias = 0.3
+ai_target_height = 5
+par_turns = 7
+seed = 3331
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_7m7uf"]
+script = ExtResource("2_75r0e")
+title = "Pick Hollow"
+distance = 16.5
+wind = -0.4
+gust = 0.9
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(2, 2, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 3.75
+ai_power_error = 0.037
+ai_build_bias = 0.3
+ai_target_height = 5
+seed = 3368
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_0emhc"]
+script = ExtResource("2_75r0e")
+title = "Slate Steps"
+distance = 17.5
+wind = 0.35000000000000003
+gust = 0.9
+player_start = PackedInt32Array(4, 0)
+rival_start = PackedInt32Array(4, 0, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 3.25
+ai_power_error = 0.033
+ai_build_bias = 0.3
+ai_target_height = 5
+par_turns = 7
+seed = 3405
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_iyfrw"]
+script = ExtResource("2_75r0e")
+title = "Lantern Shaft"
+distance = 18.0
+wind = 0.30000000000000004
+gust = 0.9
+player_start = PackedInt32Array(4, 2)
+rival_start = PackedInt32Array(2, 0, 0)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.25
+ai_power_error = 0.022
+ai_build_bias = 0.29
+ai_target_height = 5
+par_turns = 6
+seed = 3442
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_m253g"]
+script = ExtResource("2_75r0e")
+title = "Stone Saw"
+distance = 18.0
+wind = -0.45
+gust = 0.9
+player_start = PackedInt32Array(4, 4)
+rival_start = PackedInt32Array(2, 0, 3)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 4.85
+ai_power_error = 0.049
+ai_build_bias = 0.29
+ai_target_height = 5
+par_turns = 7
+seed = 3479
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_xj1y6"]
+script = ExtResource("2_75r0e")
+title = "Sinkhole"
+distance = 17.5
+wind = 0.5
+gust = 0.9
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(2, 1, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.29
+ai_target_height = 5
+par_turns = 7
+seed = 3516
+rival_toughness = 1.1
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_q2kna"]
+script = ExtResource("2_75r0e")
+title = "Sapper's Den"
+distance = 17.0
+wind = 0.4
+gust = 0.9500000000000001
+player_start = PackedInt32Array(4, 1)
+rival_start = PackedInt32Array(4, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.4
+ai_power_error = 0.024
+ai_build_bias = 0.28
+ai_target_height = 5
+par_turns = 6
+seed = 3553
+rival_toughness = 1.7
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_xvuhg"]
+script = ExtResource("2_75r0e")
+title = "Sand Gate"
+distance = 17.5
+wind = -0.35000000000000003
+gust = 0.9500000000000001
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(2, 1, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.35
+ai_power_error = 0.023
+ai_build_bias = 0.28
+ai_target_height = 5
+par_turns = 7
+seed = 3590
+turn_limit = 22
+
+[sub_resource type="Resource" id="Resource_mcfy4"]
+script = ExtResource("2_75r0e")
+title = "Sundial"
+distance = 18.0
+wind = -0.4
+gust = 0.9500000000000001
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(4, 1, 0)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.28
+ai_target_height = 5
+par_turns = 6
+seed = 3627
+turn_limit = 21
+
+[sub_resource type="Resource" id="Resource_kk70l"]
+script = ExtResource("2_75r0e")
+title = "Dune Road"
+distance = 17.5
+wind = 0.5
+gust = 0.9500000000000001
+player_start = PackedInt32Array(2, 3)
+rival_start = PackedInt32Array(4, 3, 3)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.28
+ai_target_height = 5
+par_turns = 6
+seed = 3664
+turn_limit = 20
+
+[sub_resource type="Resource" id="Resource_fwpkb"]
+script = ExtResource("2_75r0e")
+title = "Glass Flats"
+distance = 17.5
+wind = -0.65
+gust = 0.9500000000000001
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(4, 1, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.5
+ai_power_error = 0.025
+ai_build_bias = 0.27
+ai_target_height = 5
+par_turns = 6
+seed = 3701
+turn_limit = 19
+
+[sub_resource type="Resource" id="Resource_rbt8e"]
+script = ExtResource("2_75r0e")
+title = "Last Light"
+distance = 18.5
+wind = -0.7000000000000001
+gust = 1.0
+player_start = PackedInt32Array(1, 0)
+rival_start = PackedInt32Array(4, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.27
+ai_target_height = 5
+par_turns = 7
+seed = 3738
+rival_toughness = 1.1
+turn_limit = 18
+
+[sub_resource type="Resource" id="Resource_1tvmb"]
+script = ExtResource("2_75r0e")
+title = "Hour Tower"
+distance = 18.0
+wind = 0.4
+gust = 1.0
+player_start = PackedInt32Array(1, 0)
+rival_start = PackedInt32Array(2, 1, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.35
+ai_power_error = 0.023
+ai_build_bias = 0.27
+ai_target_height = 5
+seed = 3775
+turn_limit = 17
+
+[sub_resource type="Resource" id="Resource_uxb1q"]
+script = ExtResource("2_75r0e")
+title = "Quick March"
+distance = 17.0
+wind = 0.6000000000000001
+gust = 1.0
+player_start = PackedInt32Array(4, 2)
+rival_start = PackedInt32Array(4, 0, 3)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.15
+ai_power_error = 0.021
+ai_build_bias = 0.26
+ai_target_height = 5
+par_turns = 7
+seed = 3812
+turn_limit = 16
+
+[sub_resource type="Resource" id="Resource_121kx"]
+script = ExtResource("2_75r0e")
+title = "Dusk Ridge"
+distance = 18.0
+wind = -0.6000000000000001
+gust = 1.0
+player_start = PackedInt32Array(4, 3)
+rival_start = PackedInt32Array(4, 4, 4, 2)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.5
+ai_power_error = 0.025
+ai_build_bias = 0.26
+ai_target_height = 5
+par_turns = 5
+seed = 3849
+rival_toughness = 1.4
+turn_limit = 15
+
+[sub_resource type="Resource" id="Resource_dsc6s"]
+script = ExtResource("2_75r0e")
+title = "Clock Rock"
+distance = 17.5
+wind = 0.4
+gust = 1.0
+player_start = PackedInt32Array(4, 2)
+rival_start = PackedInt32Array(4, 4, 2, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 3.1
+ai_power_error = 0.031
+ai_build_bias = 0.26
+ai_target_height = 5
+par_turns = 5
+seed = 3886
+rival_toughness = 1.2
+turn_limit = 14
+
+[sub_resource type="Resource" id="Resource_548p3"]
+script = ExtResource("2_75r0e")
+title = "Hourglass Keep"
+distance = 18.5
+wind = -0.5
+gust = 1.0
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(4, 2, 1, 1)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.15
+ai_power_error = 0.021
+ai_build_bias = 0.26
+ai_target_height = 5
+par_turns = 6
+seed = 3923
+rival_toughness = 1.5
+turn_limit = 13
+
+[sub_resource type="Resource" id="Resource_uyy4u"]
+script = ExtResource("2_75r0e")
+title = "Dark Cloud"
+distance = 18.0
+wind = 0.6000000000000001
+gust = 1.4500000000000002
+player_start = PackedInt32Array(0, 3)
+rival_start = PackedInt32Array(4, 1, 0, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.35
+ai_power_error = 0.023
+ai_build_bias = 0.25
+ai_target_height = 5
+par_turns = 6
+seed = 3960
+
+[sub_resource type="Resource" id="Resource_omnpk"]
+script = ExtResource("2_75r0e")
+title = "Rain Field"
+distance = 19.0
+wind = 0.45
+gust = 1.4500000000000002
+player_start = PackedInt32Array(4, 1)
+rival_start = PackedInt32Array(4, 4, 0, 3)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 4.65
+ai_power_error = 0.047
+ai_build_bias = 0.25
+ai_target_height = 5
+seed = 3997
+rival_toughness = 1.2
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_36pe1"]
+script = ExtResource("2_75r0e")
+title = "Hail Hill"
+distance = 17.0
+wind = 0.65
+gust = 1.4500000000000002
+player_start = PackedInt32Array(2, 2)
+rival_start = PackedInt32Array(1, 0, 3, 3)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 3.15
+ai_power_error = 0.032
+ai_build_bias = 0.25
+ai_target_height = 5
+seed = 4034
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_gcdnm"]
+script = ExtResource("2_75r0e")
+title = "Thunder Ford"
+distance = 18.5
+wind = 0.75
+gust = 1.4500000000000002
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(2, 0, 0, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 3.45
+ai_power_error = 0.035
+ai_build_bias = 0.24
+ai_target_height = 5
+par_turns = 7
+seed = 4071
+rival_toughness = 1.2
+
+[sub_resource type="Resource" id="Resource_6n67h"]
+script = ExtResource("2_75r0e")
+title = "Lightning Rod"
+distance = 18.5
+wind = 0.45
+gust = 1.4500000000000002
+player_start = PackedInt32Array(0, 3)
+rival_start = PackedInt32Array(1, 0, 0, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.5
+ai_power_error = 0.025
+ai_build_bias = 0.24
+ai_target_height = 5
+par_turns = 10
+seed = 4108
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_brh2d"]
+script = ExtResource("2_75r0e")
+title = "Storm Front"
+distance = 18.0
+wind = -0.5
+gust = 1.4500000000000002
+player_start = PackedInt32Array(3, 3)
+rival_start = PackedInt32Array(2, 2, 2, 1)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.24
+ai_target_height = 6
+seed = 4145
+rival_toughness = 1.4
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_f4n4d"]
+script = ExtResource("2_75r0e")
+title = "Black Sky"
+distance = 18.0
+wind = 0.30000000000000004
+gust = 1.55
+player_start = PackedInt32Array(3, 3)
+rival_start = PackedInt32Array(4, 4, 4, 1)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.24
+ai_target_height = 6
+par_turns = 7
+seed = 4182
+rival_toughness = 2.0
+
+[sub_resource type="Resource" id="Resource_p4y0a"]
+script = ExtResource("2_75r0e")
+title = "Gale Tower"
+distance = 18.0
+wind = -0.6000000000000001
+gust = 1.55
+player_start = PackedInt32Array(0, 3)
+rival_start = PackedInt32Array(2, 1, 1, 3)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.7
+ai_power_error = 0.027
+ai_build_bias = 0.23
+ai_target_height = 6
+seed = 4219
+rival_toughness = 1.2
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_6xree"]
+script = ExtResource("2_75r0e")
+title = "Tempest"
+distance = 18.0
+wind = 0.45
+gust = 1.55
+player_start = PackedInt32Array(1, 0)
+rival_start = PackedInt32Array(4, 2, 2, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.23
+ai_target_height = 6
+par_turns = 6
+seed = 4256
+rival_toughness = 1.4
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_m6cva"]
+script = ExtResource("2_75r0e")
+title = "Thunder Hold"
+distance = 17.5
+wind = 0.8
+gust = 1.55
+player_start = PackedInt32Array(1, 3)
+rival_start = PackedInt32Array(2, 2, 2, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.23
+ai_target_height = 6
+par_turns = 7
+seed = 4293
+rival_toughness = 1.5
+
+[sub_resource type="Resource" id="Resource_g83oo"]
+script = ExtResource("2_75r0e")
+title = "Outer Wall"
+distance = 19.5
+wind = 0.55
+gust = 1.1
+player_start = PackedInt32Array(4, 3)
+rival_start = PackedInt32Array(4, 2, 2, 0)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.4
+ai_power_error = 0.024
+ai_build_bias = 0.23
+ai_target_height = 6
+par_turns = 6
+seed = 4330
+rival_toughness = 1.1
+
+[sub_resource type="Resource" id="Resource_7j04b"]
+script = ExtResource("2_75r0e")
+title = "Moat Road"
+distance = 19.0
+wind = -0.75
+gust = 1.1500000000000001
+player_start = PackedInt32Array(3, 3)
+rival_start = PackedInt32Array(4, 2, 1, 3)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.22
+ai_target_height = 6
+par_turns = 7
+seed = 4367
+rival_toughness = 1.15
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_my5ga"]
+script = ExtResource("2_75r0e")
+title = "Drawbridge"
+distance = 19.0
+wind = -0.75
+gust = 1.1500000000000001
+player_start = PackedInt32Array(2, 0)
+rival_start = PackedInt32Array(2, 1, 3, 3)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 4.1
+ai_power_error = 0.041
+ai_build_bias = 0.22
+ai_target_height = 6
+seed = 4404
+rival_toughness = 1.15
+turn_limit = 20
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_1rcrc"]
+script = ExtResource("2_75r0e")
+title = "Bailey"
+distance = 19.0
+wind = -0.8
+gust = 1.1500000000000001
+player_start = PackedInt32Array(2, 0)
+rival_start = PackedInt32Array(2, 2, 0, 0)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.9
+ai_power_error = 0.029
+ai_build_bias = 0.22
+ai_target_height = 6
+par_turns = 7
+seed = 4441
+rival_toughness = 1.2
+
+[sub_resource type="Resource" id="Resource_q2l88"]
+script = ExtResource("2_75r0e")
+title = "Barbican"
+distance = 18.0
+wind = -0.5
+gust = 1.1500000000000001
+player_start = PackedInt32Array(4, 1)
+rival_start = PackedInt32Array(2, 0, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.5
+ai_power_error = 0.025
+ai_build_bias = 0.21
+ai_target_height = 6
+seed = 4478
+rival_toughness = 1.2
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_6v0lt"]
+script = ExtResource("2_75r0e")
+title = "Inner Ward"
+distance = 19.5
+wind = 0.7000000000000001
+gust = 1.1500000000000001
+player_start = PackedInt32Array(0, 0)
+rival_start = PackedInt32Array(4, 1, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.21
+ai_target_height = 6
+seed = 4515
+rival_toughness = 1.25
+turn_limit = 20
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_ikdy8"]
+script = ExtResource("2_75r0e")
+title = "Great Hall"
+distance = 19.5
+wind = 0.45
+gust = 1.1500000000000001
+player_start = PackedInt32Array(2, 3)
+rival_start = PackedInt32Array(4, 4, 4, 0)
+player_kinds = PackedInt32Array(1, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.21
+ai_target_height = 6
+par_turns = 5
+seed = 4552
+rival_toughness = 1.3
+
+[sub_resource type="Resource" id="Resource_sw2sa"]
+script = ExtResource("2_75r0e")
+title = "High Tower"
+distance = 18.0
+wind = -0.4
+gust = 1.2000000000000002
+player_start = PackedInt32Array(2, 0)
+rival_start = PackedInt32Array(4, 2, 1, 3)
+player_kinds = PackedInt32Array(0, 2, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.05
+ai_power_error = 0.02
+ai_build_bias = 0.21
+ai_target_height = 6
+par_turns = 9
+seed = 4589
+rival_toughness = 1.4
+ai_focus = 1
+
+[sub_resource type="Resource" id="Resource_eop0e"]
+script = ExtResource("2_75r0e")
+title = "King's Stair"
+distance = 20.0
+wind = -0.55
+gust = 1.2000000000000002
+player_start = PackedInt32Array(2, 1)
+rival_start = PackedInt32Array(4, 1, 3, 3)
+player_kinds = PackedInt32Array(0, 1, 2, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.25
+ai_power_error = 0.022
+ai_build_bias = 0.2
+ai_target_height = 6
+par_turns = 7
+seed = 4626
+rival_toughness = 1.35
+turn_limit = 20
+ai_focus = 2
+
+[sub_resource type="Resource" id="Resource_win11"]
+script = ExtResource("2_75r0e")
+title = "The Last Keep"
+distance = 22.0
+wind = 0.65
+gust = 1.2000000000000002
+player_start = PackedInt32Array(3, 3)
+rival_start = PackedInt32Array(4, 2, 1, 3)
+player_kinds = PackedInt32Array(0, 1, 3, 4)
+rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
+ai_aim_error = 2.5
+ai_power_error = 0.025
+ai_build_bias = 0.2
+ai_target_height = 6
+seed = 4663
+rival_toughness = 1.85
+turn_limit = 24
+
 [resource]
 script = ExtResource("3_njojm")
-blocks = Array[ExtResource("1_e7bv1")]([SubResource("Resource_j68rn"), SubResource("Resource_icusp"), SubResource("Resource_2bvcb")])
-crown = SubResource("Resource_htc7v")
+blocks = Array[ExtResource("1_e7bv1")]([SubResource("Resource_j68rn"), SubResource("Resource_icusp"), SubResource("Resource_2bvcb"), SubResource("Resource_htc7v"), SubResource("Resource_4r1k0")])
+crown = SubResource("Resource_h2r3a")
 base_damage = 1.0
 damage_per_weight = 0.08
 base_push = 0.16
 push_per_weight = 0.04
-levels = Array[ExtResource("2_75r0e")]([SubResource("Resource_4r1k0"), SubResource("Resource_h2r3a"), SubResource("Resource_nrj84"), SubResource("Resource_4d5og"), SubResource("Resource_wc6uy"), SubResource("Resource_tg4km")])
+levels = Array[ExtResource("2_75r0e")]([SubResource("Resource_nrj84"), SubResource("Resource_4d5og"), SubResource("Resource_wc6uy"), SubResource("Resource_tg4km"), SubResource("Resource_iptrd"), SubResource("Resource_mcp0g"), SubResource("Resource_e1y4e"), SubResource("Resource_qm5k3"), SubResource("Resource_vucmg"), SubResource("Resource_5odho"), SubResource("Resource_gnkvf"), SubResource("Resource_sft51"), SubResource("Resource_2tlrb"), SubResource("Resource_sp8i8"), SubResource("Resource_xp6tl"), SubResource("Resource_lkle1"), SubResource("Resource_e7016"), SubResource("Resource_fs3q7"), SubResource("Resource_ytu0k"), SubResource("Resource_0ydja"), SubResource("Resource_dghem"), SubResource("Resource_shhw1"), SubResource("Resource_b2qhg"), SubResource("Resource_qfl1m"), SubResource("Resource_63wt5"), SubResource("Resource_pukkv"), SubResource("Resource_2nv52"), SubResource("Resource_q01di"), SubResource("Resource_grays"), SubResource("Resource_rn3gu"), SubResource("Resource_pd4pg"), SubResource("Resource_34ppr"), SubResource("Resource_wvd8g"), SubResource("Resource_f03vj"), SubResource("Resource_28gh0"), SubResource("Resource_7o6i6"), SubResource("Resource_css3k"), SubResource("Resource_t5x4u"), SubResource("Resource_bwo6x"), SubResource("Resource_ojlbn"), SubResource("Resource_etaqy"), SubResource("Resource_6jjmw"), SubResource("Resource_rn4lo"), SubResource("Resource_i8ie3"), SubResource("Resource_3ow0s"), SubResource("Resource_xcjca"), SubResource("Resource_i2yjf"), SubResource("Resource_wgr8e"), SubResource("Resource_12kuc"), SubResource("Resource_r4w47"), SubResource("Resource_abuji"), SubResource("Resource_wmilb"), SubResource("Resource_vk77y"), SubResource("Resource_ftu0u"), SubResource("Resource_syo4q"), SubResource("Resource_8cc8f"), SubResource("Resource_pdoei"), SubResource("Resource_6kwjj"), SubResource("Resource_op4ww"), SubResource("Resource_okg1b"), SubResource("Resource_1j3r3"), SubResource("Resource_67o05"), SubResource("Resource_r220g"), SubResource("Resource_p5ln3"), SubResource("Resource_7m7uf"), SubResource("Resource_0emhc"), SubResource("Resource_iyfrw"), SubResource("Resource_m253g"), SubResource("Resource_xj1y6"), SubResource("Resource_q2kna"), SubResource("Resource_xvuhg"), SubResource("Resource_mcfy4"), SubResource("Resource_kk70l"), SubResource("Resource_fwpkb"), SubResource("Resource_rbt8e"), SubResource("Resource_1tvmb"), SubResource("Resource_uxb1q"), SubResource("Resource_121kx"), SubResource("Resource_dsc6s"), SubResource("Resource_548p3"), SubResource("Resource_uyy4u"), SubResource("Resource_omnpk"), SubResource("Resource_36pe1"), SubResource("Resource_gcdnm"), SubResource("Resource_6n67h"), SubResource("Resource_brh2d"), SubResource("Resource_f4n4d"), SubResource("Resource_p4y0a"), SubResource("Resource_6xree"), SubResource("Resource_m6cva"), SubResource("Resource_g83oo"), SubResource("Resource_7j04b"), SubResource("Resource_my5ga"), SubResource("Resource_1rcrc"), SubResource("Resource_q2l88"), SubResource("Resource_6v0lt"), SubResource("Resource_ikdy8"), SubResource("Resource_sw2sa"), SubResource("Resource_eop0e"), SubResource("Resource_win11")])
+chapters = PackedStringArray("First Siege", "Timber Hills", "Iron Works", "Gale Coast", "Long Valley", "Eagle Cliffs", "Deep Quarry", "Hourglass Pass", "Thunder Plains", "The Last Keep")

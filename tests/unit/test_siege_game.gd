@@ -82,3 +82,39 @@ func test_same_seed_same_wind() -> void:
 	var a: SiegeGame = _game(2)
 	var b: SiegeGame = _game(2)
 	assert_eq(a.wind, b.wind)
+
+
+func test_fortified_rival_starts_tougher() -> void:
+	var lv: SiegeLevel = bal.levels[0].duplicate()
+	lv.rival_toughness = 1.5
+	var g: SiegeGame = SiegeGame.new(bal, lv)
+	g.start()
+	var b: SiegeTower.Block = g.towers[SiegeGame.RIVAL].blocks[0]
+	assert_almost_eq(b.hp, b.def.hp * 1.5, 0.001)
+	var crown: SiegeTower.Block = g.towers[SiegeGame.RIVAL].blocks[-1]
+	assert_eq(crown.hp, crown.def.hp, "the crown is not fortified")
+	var mine: SiegeTower.Block = g.towers[SiegeGame.PLAYER].blocks[0]
+	assert_eq(mine.hp, mine.def.hp, "only the rival is fortified")
+	var t: SiegeTower = g.towers[SiegeGame.RIVAL]
+	var before: float = t.blocks[0].x
+	t.push(0, 0.3)
+	assert_almost_eq(t.blocks[0].x - before, 0.2, 0.001, "a fortified block slides less")
+	assert_eq(t.duplicate_tower().blocks[0].armour, 1.5)
+
+
+func test_turn_limit_ends_battle() -> void:
+	var lv: SiegeLevel = bal.levels[0].duplicate()
+	lv.turn_limit = 3
+	var g: SiegeGame = SiegeGame.new(bal, lv)
+	g.start()
+	assert_eq(g.max_turns(), 3)
+	for i: int in 3:
+		g.fire(85.0, 0.0)
+		if g.state == SiegeGame.State.PLAYING:
+			g.fire(85.0, 0.0)
+	assert_eq(g.state, SiegeGame.State.LOST)
+	assert_eq(g.turns, 3)
+
+
+func test_no_turn_limit_uses_balance() -> void:
+	assert_eq(_game().max_turns(), bal.max_turns)

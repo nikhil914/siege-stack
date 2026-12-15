@@ -22,6 +22,10 @@ const BUILD_SPOTS: int = 7
 const TARGET_TRIES: int = 3
 ## Most flights confirmed with plan_shot in one decision, to keep the rival quick on phones.
 const FLIGHT_BUDGET: int = 3
+## How much a focused rival favours the top or the bottom of the other tower when ranking targets.
+const FOCUS_PULL: float = 6.0
+
+enum Focus { HARM, CROWN, BASE }
 
 var game: SiegeGame
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -30,6 +34,7 @@ var aim_error: float = 0.0
 var power_error: float = 0.0
 var build_bias: float = 0.0
 var target_height: int = 0
+var focus: Focus = Focus.HARM
 ## Lean above which the rival builds a counterweight.
 var danger_lean: float = DANGER_LEAN
 var _flights: int = 0
@@ -44,6 +49,7 @@ func _init(g: SiegeGame) -> void:
 	power_error = g.level.ai_power_error
 	build_bias = g.level.ai_build_bias
 	target_height = g.level.ai_target_height
+	focus = clampi(g.level.ai_focus, 0, Focus.BASE) as Focus
 	danger_lean = lerpf(CARELESS_LEAN, DANGER_LEAN, skill())
 
 
@@ -152,13 +158,21 @@ func hit_value(side: int, index: int) -> float:
 	return v
 
 
+## Extra ranking weight for block `index` of a tower with `count` blocks, by the rival's focus.
+func focus_bonus(index: int, count: int) -> float:
+	if focus == Focus.HARM or count < 2:
+		return 0.0
+	var height: float = float(index) / float(count - 1)
+	return FOCUS_PULL * (height if focus == Focus.CROWN else 1.0 - height)
+
+
 ## Angle and power (before noise) for the best shot at the other tower.
 func best_shot(side: int) -> Vector2:
 	_begin_aiming(side)
 	var foe: SiegeTower = game.towers[game.other(side)]
 	var ranked: Array = []
 	for i: int in foe.blocks.size():
-		ranked.append([hit_value(side, i), i])
+		ranked.append([hit_value(side, i) + focus_bonus(i, foe.blocks.size()), i])
 	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var fallback: Vector2 = Vector2(-1.0, -1.0)
 	for n: int in mini(TARGET_TRIES, ranked.size()):
