@@ -1,0 +1,149 @@
+name: Release
+
+# Run by hand from Actions > Release > Run workflow with a tag like v1.1.0.
+# Builds a debuggable APK signed with a throwaway debug key, unless the
+# RELEASE_KEYSTORE_BASE64, RELEASE_KEYSTORE_PASSWORD and RELEASE_KEY_ALIAS
+# secrets are set, in which case it builds a signed release APK.
+# Pull requests that touch this file build the APK without publishing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to create, e.g. v1.1.0 (must match config/version)"
+        required: true
+  pull_request:
+    paths: [".github/workflows/release.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.6.3
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TAG: ${{ inputs.tag }}
+      HAS_KEY: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          if [ -z "$TAG" ]; then TAG="v$version"; fi
+          if [ "$TAG" != "v$version" ]; then
+            echo "Tag $TAG does not match config/version $version in project.godot"
+            exit 1
+          fi
+          if [ "${{ github.event_name }}" = workflow_dispatch ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "Tag $TAG already exists"
+            exit 1
+          fi
+          if [ "$HAS_KEY" = true ]; then kind=release; else kind=debug; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "KIND=$kind" >> "$GITHUB_ENV"
+          echo "APK=build/siege-stack-$TAG-$kind.apk" >> "$GITHUB_ENV"
+
+      - name: Cache Godot and export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-android
+
+      - name: Download Godot and Android templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          curl -fsSL -o /tmp/tpl.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q /tmp/tpl.tpz 'templates/android_*' 'templates/version.txt' -d /tmp/tpl
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest"
+          mv /tmp/tpl/templates/* "$dest/"
+
+      - name: Tests
+        run: |
+          ~/godot/godot --headless --path . --import > /dev/null 2>&1 || true
+          ~/godot/godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit -glog=1
+
+      - name: Export APK
+        run: |
+          mkdir -p build
+          ~/godot/godot --headless --path . --export-$KIND Android build/unsigned.apk
+          test -s build/unsigned.apk
+
+      # Kept in the Actions cache so a new debug build installs over the last one.
+      - name: Cache debug key
+        if: env.KIND == 'debug'
+        uses: actions/cache@v4
+        with:
+          path: ~/debug-key
+          key: debug-signing-key-v1
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          if [ "$KIND" = release ]; then
+            ks=$RUNNER_TEMP/release.keystore
+            echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
+            pass=$KEYSTORE_PASSWORD
+            alias=$KEY_ALIAS
+          else
+            mkdir -p ~/debug-key
+            ks=~/debug-key/debug.keystore
+            pass=android
+            alias=androiddebugkey
+            if [ ! -f "$ks" ]; then
+              keytool -genkeypair -keystore "$ks" -storepass android -keypass android \
+                -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US" > /dev/null
+            fi
+          fi
+          export pass
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
+          "$tools/apksigner" sign --ks "$ks" --ks-pass env:pass --key-pass env:pass \
+            --ks-key-alias "$alias" --out "$APK" build/aligned.apk
+          "$tools/apksigner" verify "$APK"
+          rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=docs/release-notes/$TAG.md
+          if [ ! -f "$notes" ]; then
+            notes=$RUNNER_TEMP/notes.md
+            echo "Siege Stack $TAG" > "$notes"
+          fi
+          cp "$notes" "$RUNNER_TEMP/body.md"
+          if [ "$KIND" = debug ]; then
+            printf '\nThe APK is a debug build signed with a test key, for sideloading and testing only.\n' >> "$RUNNER_TEMP/body.md"
+          fi
+          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" \
+            --title "Siege Stack ${TAG#v}" --notes-file "$RUNNER_TEMP/body.md"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: siege-stack-apk
+          path: ${{ env.APK }}
+          retention-days: 3
