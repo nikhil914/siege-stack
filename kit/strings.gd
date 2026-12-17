@@ -85,6 +85,7 @@ const TIP_SHOT: String = "Tip: wind pushes every shot. Watch the chevrons and th
 
 const SOUND: String = "Sound"
 const VIBRATION: String = "Vibration"
+const SCREEN_SHAKE: String = "Screen shake"
 const REDUCE_MOTION: String = "Reduce motion"
 const REPLAY_TUTORIAL: String = "Replay tutorial"
 const TUTORIAL_RESET: String = "The tutorial will play on level 1."
@@ -108,3 +109,9 @@ const A11Y_STARS: String = "%d of 3 stars"
 const A11Y_PAUSE: String = "Pause"
 const A11Y_BACK: String = "Back"
 const A11Y_LEVEL: String = "Level %d, %s, %s"
+
+# Words that pop up over hits.
+const POP_CRACK: String = "Crack!"
+const POP_SMASH: String = "Smash!"
+const POP_TOPPLE: String = "Topple!"
+const POP_CROWN: String = "Crown down!"
