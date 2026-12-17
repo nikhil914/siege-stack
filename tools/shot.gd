@@ -92,6 +92,20 @@ func _run() -> void:
 	v.call("play_shot", s)
 	await _snap(out + "/10-lose.png", 150)
 
+	# A player part way through the campaign: chapter 3 on the map, then two later levels.
+	for i: int in 22:
+		save.call("set_stars", i, 1 + (i * 7) % 3)
+	_main.call("show_levels")
+	await _snap(out + "/12-levels-chapter.png")
+	for m: Node in _main.find_children("*", "", true, false):
+		if m.has_method("turn_page"):
+			m.call("show_chapter", 6)
+	await _snap(out + "/13-levels-locked-chapter.png")
+	_main.call("start_game", 22)
+	await _snap(out + "/14-fortified.png")
+	_main.call("start_game", 40)
+	await _snap(out + "/15-new-block.png")
+
 	_main.call("show_settings")
 	await _snap(out + "/11-settings.png")
 	quit()

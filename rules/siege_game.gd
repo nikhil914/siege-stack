@@ -46,6 +46,10 @@ func start() -> void:
 	left.setup(level.player_start)
 	var right: SiegeTower = SiegeTower.new(bal, level.distance * 0.5, 1)
 	right.setup(level.rival_start)
+	if level.rival_toughness != 1.0:
+		for b: SiegeTower.Block in right.blocks:
+			if b.def != bal.crown:
+				b.fortify(level.rival_toughness)
 	towers.append(left)
 	towers.append(right)
 	state = State.PLAYING
@@ -54,6 +58,11 @@ func start() -> void:
 	player_blocks_lost = 0
 	end_text = ""
 	_roll_wind()
+
+
+## Player turns before the battle is lost.
+func max_turns() -> int:
+	return level.turn_limit if level.turn_limit > 0 else bal.max_turns
 
 
 func other(side: int) -> int:
@@ -195,7 +204,7 @@ func _end_turn() -> void:
 		return
 	if turn == PLAYER:
 		turns += 1
-		if turns >= bal.max_turns:
+		if turns >= max_turns():
 			state = State.LOST
 			end_text = "Out of turns."
 			return

@@ -11,8 +11,35 @@ const PALETTES: Array = [
 	["#29365e", "#dc9d73", "#5f6489", "#464a6b", "#3c4a33", "#627f45", "#ffd0a0"],
 	["#3c5687", "#f5cf7d", "#81849e", "#5f6a6a", "#4a5a2e", "#8aa04a", "#fff0b8"],
 	["#151b2e", "#5b5f86", "#363c5b", "#2a2f47", "#2b3528", "#4a5e3e", "#c9d0f0"],
+	# One more per chapter after the first: timber, iron, coast, valley, cliffs, quarry, sand, storm, keep.
+	["#3d6b8f", "#e9c98f", "#6f8a6a", "#3f5f3a", "#3a4f2a", "#6a8a3e", "#fff0c4"],
+	["#2c2a38", "#c9775a", "#5a4a4e", "#3e3438", "#352c2a", "#5e4a3c", "#ffb27a"],
+	["#2f6d9a", "#bfe0e6", "#6f9fb0", "#4f7f84", "#a8925f", "#d8c48a", "#fffbe6"],
+	["#4a77a8", "#f0d9a0", "#8aa0b8", "#6a8a62", "#4f6a34", "#8fae52", "#fff4d0"],
+	["#5a86b8", "#d8e4ee", "#8f9cb0", "#6b7486", "#575d63", "#80878c", "#ffffff"],
+	["#3a3548", "#b49a82", "#6e6470", "#55505a", "#4a4440", "#7a7066", "#f0dcc0"],
+	["#6a5a8c", "#f2b46e", "#b08a6a", "#a0764e", "#b8925a", "#e0be7c", "#fff0c0"],
+	["#1c2433", "#59657a", "#3a4558", "#2c3646", "#26302a", "#44563e", "#d6def0"],
+	["#2a1f3d", "#c0607a", "#4e3a5e", "#3a2c48", "#2e2a30", "#55485a", "#ffcf9a"],
 ]
 const TITLE: int = 3
+## Palettes for levels 7 to 10, which share the first chapter's look.
+const FIRST_CHAPTER_EXTRA: Array[int] = [1, 2, 3, 5]
+
+
+## Palette index for a level: the six 1.0 levels keep their own, later chapters each get one.
+static func for_level(level: int, per_chapter: int = 10) -> int:
+	if level < 6:
+		return level
+	var chapter: int = level / maxi(per_chapter, 1)
+	if chapter == 0:
+		return FIRST_CHAPTER_EXTRA[(level - 6) % FIRST_CHAPTER_EXTRA.size()]
+	return clampi(5 + chapter, 0, PALETTES.size() - 1)
+
+
+## Palette index for a chapter's page on the level map.
+static func for_chapter(chapter: int) -> int:
+	return TITLE if chapter <= 0 else clampi(5 + chapter, 0, PALETTES.size() - 1)
 
 
 static func palette(index: int) -> Dictionary:

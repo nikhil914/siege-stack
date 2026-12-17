@@ -41,6 +41,8 @@ var _kind_pulse: Tween
 var _place_button: Button
 var _cancel_button: Button
 var _was_mine: bool = true
+## True once the player has fired or built, which hides the level note.
+var _acted: bool = false
 
 
 func setup(bal: SiegeBalance, level: int, with_coach: bool = false) -> void:
@@ -52,6 +54,30 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false) -> void:
 	coach = Coach.AIM if with_coach else Coach.OFF
 	_build_ui()
 	_set_mode(Mode.AIM)
+
+
+## What is new or unusual about this level, in a sentence or two. Empty for a plain level.
+func level_note() -> String:
+	var lv: SiegeLevel = game.level
+	var parts: PackedStringArray = PackedStringArray()
+	if Str.NOTE_NEW_KIND.has(lv.new_kind):
+		parts.append(Str.NOTE_NEW_KIND[lv.new_kind])
+	var kinds: PackedInt32Array = game.kinds(SiegeGame.PLAYER)
+	if kinds.size() <= 2 and balance.blocks.size() > 3:
+		var words: PackedStringArray = PackedStringArray()
+		for k: int in kinds:
+			words.append(balance.blocks[k].title)
+		parts.append(Str.NOTE_KINDS % Str.AND.join(words))
+	if lv.rival_toughness > 1.0:
+		parts.append(Str.NOTE_FORTIFIED % roundi((lv.rival_toughness - 1.0) * 100.0))
+	match lv.ai_focus:
+		SiegeAI.Focus.CROWN:
+			parts.append(Str.NOTE_FOCUS_CROWN)
+		SiegeAI.Focus.BASE:
+			parts.append(Str.NOTE_FOCUS_BASE)
+	if lv.turn_limit > 0:
+		parts.append(Str.NOTE_TURN_LIMIT % lv.turn_limit)
+	return Str.NOTE_JOIN.join(parts)
 
 
 func level_title() -> String:
@@ -272,6 +298,7 @@ func confirm_place() -> bool:
 		return false
 	Sfx.play("place")
 	Sfx.pattern("tick")
+	_acted = true
 	if coach == Coach.PLACE:
 		_finish_coach()
 	_set_mode(Mode.BUSY)
@@ -287,6 +314,7 @@ func fire(angle: float, power: float) -> bool:
 	canvas.aim_power = clampf(power, 0.0, 1.0)
 	if coach == Coach.AIM:
 		_coach_fired = true
+	_acted = true
 	play_shot(game.plan_shot(SiegeGame.PLAYER, canvas.aim_angle, canvas.aim_power))
 	return true
 
@@ -436,8 +464,11 @@ func _refresh() -> void:
 		_turn_pill.scale = Vector2(0.85, 0.85)
 		create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_turn_pill, "scale", Vector2.ONE, Ui.NORMAL)
 	_was_mine = mine
-	var turn_now: int = mini(game.turns + 1, balance.max_turns)
-	_turn_count.text = Str.TURN_PAR % [turn_now, game.level.par_turns]
+	var turn_now: int = mini(game.turns + 1, game.max_turns())
+	if game.level.turn_limit > 0:
+		_turn_count.text = Str.TURN_LIMIT_PAR % [turn_now, game.max_turns(), game.level.par_turns]
+	else:
+		_turn_count.text = Str.TURN_PAR % [turn_now, game.level.par_turns]
 	var over_par: bool = game.turns >= game.level.par_turns
 	_turn_count.add_theme_color_override("font_color", Ui.GOLD if over_par else Ui.TEXT)
 	_wind.queue_redraw()
@@ -460,6 +491,9 @@ func _refresh_coach() -> void:
 	var hand: String = ""
 	var mine: bool = _player_free() and mode != Mode.BUSY
 	match coach:
+		Coach.OFF:
+			if not _acted and _player_free():
+				line = level_note()
 		Coach.AIM:
 			if mine and mode == Mode.AIM:
 				line = Str.COACH_AIM

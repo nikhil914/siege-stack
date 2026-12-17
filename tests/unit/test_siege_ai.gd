@@ -188,3 +188,17 @@ func test_decision_is_quick() -> void:
 	gut.p("decide: %.2f ms average, %.2f ms worst over %d" % [total / 1000.0 / count, worst / 1000.0, count])
 	assert_lt(total / count, 10000, "average under 10 ms")
 	assert_lt(worst, 50000, "worst under 50 ms")
+
+
+func test_focus_pulls_rival_to_top_or_base() -> void:
+	var lv: SiegeLevel = bal.levels[0].duplicate()
+	var g: SiegeGame = SiegeGame.new(bal, lv)
+	g.start()
+	var ai: SiegeAI = SiegeAI.new(g)
+	assert_eq(ai.focus_bonus(0, 4), 0.0, "a plain rival has no favourite")
+	ai.focus = SiegeAI.Focus.CROWN
+	assert_gt(ai.focus_bonus(3, 4), ai.focus_bonus(0, 4))
+	ai.focus = SiegeAI.Focus.BASE
+	assert_gt(ai.focus_bonus(0, 4), ai.focus_bonus(3, 4))
+	lv.ai_focus = SiegeAI.Focus.CROWN
+	assert_eq(SiegeAI.new(g).focus, SiegeAI.Focus.CROWN, "focus is read from the level")

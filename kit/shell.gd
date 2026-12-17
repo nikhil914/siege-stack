@@ -39,6 +39,15 @@ func level_name(level: int) -> String:
 	return Str.LEVEL_N % (level + 1)
 
 
+## Chapter titles for the level map. Empty puts every level on one page.
+func chapter_names() -> PackedStringArray:
+	return PackedStringArray()
+
+
+func levels_per_chapter() -> int:
+	return 10
+
+
 func make_game(_level_index: int) -> Control:
 	return Control.new()
 
@@ -163,7 +172,7 @@ func show_levels() -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for i: int in level_count():
 		names.append(level_name(i))
-	map.setup(names, Save.next_level(level_count()))
+	map.setup(names, Save.next_level(level_count()), chapter_names(), levels_per_chapter())
 	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	map.picked.connect(start_game)
 	stack.add_child(map)

@@ -25,3 +25,12 @@ extends Resource
 ## Player turns for the speed star.
 @export var par_turns: int = 8
 @export var seed: int = 1
+## Fortifies the rival's starting blocks: above 1 they have that many times their hit points
+## and slide that much less when hit.
+@export var rival_toughness: float = 1.0
+## Player turns before the battle is lost. 0 uses SiegeBalance.max_turns.
+@export var turn_limit: int = 0
+## Where the rival prefers to aim: 0 wherever hurts most, 1 high at the crown, 2 low at the base.
+@export var ai_focus: int = 0
+## Block kind this level introduces to the player, or -1.
+@export var new_kind: int = -1
