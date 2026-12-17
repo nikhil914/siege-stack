@@ -21,6 +21,24 @@ const DROP_HEIGHT: float = 2.5
 const OUTLINE: float = 3.0
 const MAX_PARTS: int = 40
 const CLOUDS: int = 5
+## Juice. Hit stop and slow motion run on this canvas's own effects clock, never Engine.time_scale,
+## so menus, tweens and timers keep real time.
+const STOP_HIT: float = 0.06
+const STOP_BREAK: float = 0.1
+const SLOW_TIME: float = 0.5
+const SLOW_SCALE: float = 0.35
+const PUNCH: float = 0.06
+const PUNCH_DECAY: float = 0.12
+const TRAUMA_DECAY: float = 1.6
+const SHAKE_PX: float = 26.0
+const MAX_CHUNKS: int = 40
+const MAX_DUST: int = 24
+const CHUNK_LIFE: float = 1.4
+const DUST_LIFE: float = 0.9
+const POP_LIFE: float = 0.9
+const RECOIL_TIME: float = 0.3
+const SQUASH_TIME: float = 0.25
+const TRAIL_EVERY: int = 4
 ## Keyboard steps.
 const KEY_ANGLE: float = 2.0
 const KEY_POWER: float = 0.04
@@ -54,13 +72,33 @@ var _on_drop: Callable = Callable()
 var _flying: bool = false
 var _flight: PackedVector2Array = PackedVector2Array()
 var _flight_rate: float = 0.0
+var _flight_side: int = 0
 var _flight_t: float = 0.0
 var _impact_left: float = -1.0
 var _drop_side: int = -1
 var _drop_index: int = 0
 var _drop_t: float = 0.0
-var _shake: float = 0.0
 var _shake_off: Vector2 = Vector2.ZERO
+## Shake amount, 0 to 1. The offset grows with its square, so small hits barely move the field.
+var _trauma: float = 0.0
+## Real seconds left of hit stop and of slow motion.
+var _stop_left: float = 0.0
+var _slow_left: float = 0.0
+## Extra zoom about _zoom_at (world) and that point on screen before zooming.
+var _zoom: float = 0.0
+var _zoom_at: Vector2 = Vector2.ZERO
+var _zoom_focus: Vector2 = Vector2.ZERO
+var _recoil: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+var _squash_side: int = -1
+var _squash_index: int = 0
+var _squash_t: float = 0.0
+var _chunks: Array[Dictionary] = []
+var _dust: Array[Dictionary] = []
+var _pops: Array[Dictionary] = []
+## Flight path of each side's last shot, kept on screen until that side fires again.
+var _trails: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+## Stops every animation where it is. Used by tools/shot.gd to catch the moment of a hit.
+var freeze: bool = false
 var _nudge: float = 0.0
 var _parts: Array[Dictionary] = []
 var _flashes: Array[Dictionary] = []
@@ -84,35 +122,91 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if game == null:
 		return
+	if freeze:
+		queue_redraw()
+		return
 	_t += delta
 	_fit(delta)
+	_step_clock(delta)
+	var d: float = delta * fx_scale()
 	if _flying:
-		_flight_t += delta * _flight_rate
+		_flight_t += d * _flight_rate
 		if _flight_t >= float(_flight.size() - 1):
 			_flying = false
+			_trails[clampi(_flight_side, 0, 1)] = _flight
 			_finish(_on_flight)
 	if _drop_side >= 0:
-		_drop_t += delta
+		_drop_t += d
 		if _drop_t >= DROP_TIME:
-			_drop_side = -1
-			_shake = maxf(_shake, 0.08)
-			_finish(_on_drop)
-	_shake = maxf(0.0, _shake - delta)
+			_land_drop()
 	_nudge = maxf(0.0, _nudge - delta)
-	if Ui.reduce_motion():
-		_shake_off = Vector2.ZERO
-	else:
-		_shake_off = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake * 60.0
+	if not Ui.reduce_motion():
 		for i: int in _clouds.size():
 			var c: Vector3 = _clouds[i]
 			c.x = fposmod(c.x + delta * (0.004 + absf(game.wind) * 0.012) * signf(game.wind if game.wind != 0.0 else 1.0) * c.z, 1.2)
 			_clouds[i] = c
-	_step_effects(delta)
+	_step_effects(d)
 	if _impact_left >= 0.0:
-		_impact_left -= delta
+		_impact_left -= d
 		if _impact_left < 0.0:
 			_finish(_on_impact)
 	queue_redraw()
+
+
+## Speed of the effects clock: 0 during hit stop, SLOW_SCALE in slow motion, otherwise 1.
+func fx_scale() -> float:
+	if _stop_left > 0.0:
+		return 0.0
+	if _slow_left > 0.0:
+		return SLOW_SCALE
+	return 1.0
+
+
+## Advances everything that runs in real time: hit stop, slow motion, shake and zoom.
+func _step_clock(delta: float) -> void:
+	_stop_left = maxf(0.0, _stop_left - delta)
+	if _stop_left <= 0.0:
+		_slow_left = maxf(0.0, _slow_left - delta)
+	_trauma = maxf(0.0, _trauma - delta * TRAUMA_DECAY)
+	if _slow_left <= 0.0:
+		_zoom = maxf(0.0, _zoom - delta * PUNCH_DECAY * 2.0)
+	_zoom_focus = _to_screen_raw(_zoom_at)
+	var amount: float = _trauma * _trauma * SHAKE_PX * (1.0 if Ui.shake_on() else 0.0)
+	_shake_off = Vector2(sin(_t * 47.0) + sin(_t * 29.0 + 1.3), cos(_t * 41.0) + sin(_t * 23.0 + 0.7)) * 0.5 * amount
+
+
+## Freezes the action for a moment, so a hit lands with weight. Off with reduce motion.
+func hit_stop(seconds: float) -> void:
+	if Ui.reduce_motion():
+		return
+	_stop_left = maxf(_stop_left, seconds)
+
+
+## Slows the action for a while, for the crown falling. Off with reduce motion.
+func slow_motion(seconds: float) -> void:
+	if Ui.reduce_motion():
+		return
+	_slow_left = maxf(_slow_left, seconds)
+
+
+## Pushes the camera in towards a world point. Off with reduce motion.
+func punch(at: Vector2, amount: float) -> void:
+	if Ui.reduce_motion():
+		return
+	_zoom_at = at
+	_zoom = maxf(_zoom, amount)
+
+
+func add_trauma(amount: float) -> void:
+	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+
+
+func shake_offset() -> Vector2:
+	return _shake_off
+
+
+func zoom() -> float:
+	return _zoom
 
 
 func _step_effects(delta: float) -> void:
@@ -126,6 +220,18 @@ func _step_effects(delta: float) -> void:
 		v.y -= game.bal.gravity * delta
 		p["vel"] = v
 		p["pos"] = (p["pos"] as Vector2) + v * delta
+	_step_chunks(delta)
+	for i: int in range(_dust.size() - 1, -1, -1):
+		var u: Dictionary = _dust[i]
+		u["t"] = float(u["t"]) + delta
+		if float(u["t"]) >= DUST_LIFE:
+			_dust.remove_at(i)
+			continue
+		u["pos"] = (u["pos"] as Vector2) + (u["vel"] as Vector2) * delta
+	for i: int in range(_pops.size() - 1, -1, -1):
+		_pops[i]["t"] = float(_pops[i]["t"]) + delta
+		if float(_pops[i]["t"]) >= POP_LIFE:
+			_pops.remove_at(i)
 	for list: Array in [_flashes, _muzzle]:
 		for i: int in range(list.size() - 1, -1, -1):
 			list[i]["t"] = float(list[i]["t"]) + delta
@@ -134,9 +240,41 @@ func _step_effects(delta: float) -> void:
 	for i: int in range(_falls.size() - 1, -1, -1):
 		_falls[i]["t"] = float(_falls[i]["t"]) + delta
 		if float(_falls[i]["t"]) > TOPPLE_TIME:
+			_land_fall(_falls[i])
 			_falls.remove_at(i)
 	for m: Dictionary in _marks:
 		m["t"] = float(m["t"]) + delta
+	for side: int in 2:
+		_recoil[side] = maxf(0.0, _recoil[side] - delta / RECOIL_TIME)
+	if _squash_side >= 0:
+		_squash_t += delta
+		if _squash_t >= SQUASH_TIME:
+			_squash_side = -1
+
+
+## Chunks fly, spin, bounce once off the ground and fade.
+func _step_chunks(delta: float) -> void:
+	for i: int in range(_chunks.size() - 1, -1, -1):
+		var c: Dictionary = _chunks[i]
+		c["life"] = float(c["life"]) - delta
+		if float(c["life"]) <= 0.0:
+			_chunks.remove_at(i)
+			continue
+		var v: Vector2 = c["vel"]
+		v.y -= game.bal.gravity * delta
+		var p: Vector2 = (c["pos"] as Vector2) + v * delta
+		var r: float = float(c["size"]) * 0.5
+		if p.y < r and v.y < 0.0:
+			p.y = r
+			if int(c["bounces"]) < 1:
+				v = Vector2(v.x * 0.5, -v.y * 0.35)
+				c["bounces"] = 1
+			else:
+				v = Vector2(v.x * 0.6, 0.0)
+				c["spin"] = float(c["spin"]) * 0.5
+		c["vel"] = v
+		c["pos"] = p
+		c["rot"] = float(c["rot"]) + float(c["spin"]) * delta
 
 
 ## True while a flight, impact, fall or drop is still playing.
@@ -146,6 +284,33 @@ func is_animating() -> bool:
 
 func particle_count() -> int:
 	return _parts.size()
+
+
+func chunk_count() -> int:
+	return _chunks.size()
+
+
+func dust_count() -> int:
+	return _dust.size()
+
+
+func pop_count() -> int:
+	return _pops.size()
+
+
+## Clears every effect at once, for a restart or a test.
+func free_effects() -> void:
+	_parts.clear()
+	_chunks.clear()
+	_dust.clear()
+	_pops.clear()
+	_flashes.clear()
+	_muzzle.clear()
+
+
+## Real seconds of slow motion still to play.
+func slow_left() -> float:
+	return _slow_left
 
 
 # --- Animations. Each calls `done` once it has finished playing. ---
@@ -159,17 +324,26 @@ func _finish(done: Callable) -> void:
 func fly(s: SiegeShot, done: Callable) -> void:
 	_on_flight = done
 	_flight = s.points
+	_flight_side = s.shooter
 	_flight_t = 0.0
+	_trails[clampi(s.shooter, 0, 1)] = PackedVector2Array()
 	var real_time: float = float(maxi(_flight.size() - 1, 1)) * game.bal.step
 	_flight_rate = maxf(FLIGHT_SPEED, real_time / MAX_FLIGHT_TIME) / game.bal.step
 	_flying = true
 
 
-## Short flash and puff at the cannon that just fired.
+## Last flight path of a side, kept until it fires again.
+func trail(side: int) -> PackedVector2Array:
+	return _trails[clampi(side, 0, 1)]
+
+
+## Short flash, puff and recoil at the cannon that just fired.
 func fire_flash(side: int) -> void:
 	var at: Vector2 = game.towers[side].cannon_pos()
 	_muzzle.append({"pos": at, "t": 0.0})
 	_burst(at, Color(0.85, 0.85, 0.9), 4, 1.5)
+	_recoil[side] = 1.0
+	_puff(at + Vector2(0.3 * game.facing(side), 0.2), Vector2(0.4 * game.facing(side), 0.5), 0.35)
 
 
 ## Plays what a resolved shot did. Pass the hit block's rect and colour from before the shot was resolved.
@@ -179,22 +353,44 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 	match s.hit:
 		SiegeShot.Hit.GROUND:
 			_burst(s.end, (_pal["ground_top"] as Color).darkened(0.3), 8, 2.5)
+			_puff(s.end, Vector2(0.0, 0.3), 0.45)
+			add_trauma(0.15)
 		SiegeShot.Hit.KEEP:
 			_burst(s.end, KEEP, 8, 3.0)
+			_chips(s.end, KEEP, 4, 3.0)
+			add_trauma(0.25)
 		SiegeShot.Hit.BLOCK:
 			_burst(s.end, hit_colour, 6, 3.0)
+			_chips(s.end, hit_colour, 5, 3.5)
 	if s.hit != SiegeShot.Hit.MISS:
 		_flashes.append({"pos": s.end, "t": 0.0, "big": s.hit == SiegeShot.Hit.BLOCK})
 	if o.damage > 0.0:
-		_shake = 0.25
+		add_trauma(0.35)
+		hit_stop(STOP_HIT)
 	if o.broke:
 		for k: int in 14:
 			var at: Vector2 = hit_rect.position + Vector2(randf() * hit_rect.size.x, randf() * hit_rect.size.y)
 			_burst(at, hit_colour, 1, 4.0)
-		_shake = 0.35
+		_chips(hit_rect.get_center(), hit_colour, 10, 4.5, hit_rect.size)
+		add_trauma(0.2)
+		hit_stop(STOP_BREAK)
 	for t: SiegeTower.Topple in o.topples:
 		_add_fall(t)
 		wait = TOPPLE_TIME
+	# One word per hit, the biggest thing that happened.
+	var target: SiegeTower = game.towers[game.other(s.shooter)]
+	var above: Vector2 = s.end + Vector2(0.0, 0.8)
+	if (not o.topples.is_empty() or o.broke) and not target.has_crown():
+		_pop(Str.POP_CROWN, above, Ui.GOLD)
+		add_trauma(0.3)
+		slow_motion(SLOW_TIME)
+		punch(s.end, PUNCH)
+	elif not o.topples.is_empty():
+		_pop(Str.POP_TOPPLE, above, Color.WHITE)
+	elif o.broke:
+		_pop(Str.POP_SMASH, above, Ui.GOLD)
+	elif o.damage > 0.0:
+		_pop(Str.POP_CRACK, above, Ui.GOLD)
 	_impact_left = wait
 
 
@@ -204,6 +400,29 @@ func drop(side: int, done: Callable) -> void:
 	_drop_side = side
 	_drop_index = maxi(game.towers[side].block_count() - 1, 0)
 	_drop_t = 0.0
+
+
+func _land_drop() -> void:
+	var side: int = _drop_side
+	_drop_side = -1
+	add_trauma(0.12)
+	_squash_side = side
+	_squash_index = _drop_index
+	_squash_t = 0.0
+	var t: SiegeTower = game.towers[side]
+	if _drop_index < t.blocks.size():
+		var r: Rect2 = t.block_rect(_drop_index)
+		_puff(Vector2(r.position.x, r.position.y), Vector2(-0.6, 0.15), 0.3)
+		_puff(Vector2(r.end.x, r.position.y), Vector2(0.6, 0.15), 0.3)
+	_finish(_on_drop)
+
+
+## How much the block just dropped on a side is squashed, 0 to about 0.15. Off with reduce motion.
+func squash(side: int) -> float:
+	if _squash_side != side or Ui.reduce_motion():
+		return 0.0
+	var k: float = clampf(_squash_t / SQUASH_TIME, 0.0, 1.0)
+	return 0.15 * sin(k * PI) * (1.0 - k * 0.5)
 
 
 ## Ring that stays on the field to show where a crown fell.
@@ -231,6 +450,42 @@ func _burst(at: Vector2, col: Color, count: int, speed: float) -> void:
 		})
 
 
+## Spinning chunks of a material. `spread` scatters their start over a block's size.
+func _chips(at: Vector2, col: Color, count: int, speed: float, spread: Vector2 = Vector2.ZERO) -> void:
+	var n: int = count if not Ui.reduce_motion() else int(ceil(count * 0.5))
+	for k: int in n:
+		if _chunks.size() >= MAX_CHUNKS:
+			_chunks.pop_front()
+		var dir: Vector2 = Vector2.from_angle(randf_range(0.15, PI - 0.15))
+		var start: Vector2 = at + Vector2(randf_range(-0.5, 0.5) * spread.x, randf_range(-0.5, 0.5) * spread.y)
+		_chunks.append({
+			"pos": start,
+			"vel": dir * speed * randf_range(0.6, 1.2),
+			"rot": randf() * TAU,
+			"spin": randf_range(-9.0, 9.0),
+			"col": col.lerp(Color.BLACK, randf() * 0.2),
+			"size": randf_range(0.2, 0.42),
+			"life": CHUNK_LIFE * randf_range(0.8, 1.1),
+			"bounces": 0,
+			"shape": randi() % 3,
+		})
+
+
+## A soft cloud that grows, drifts and fades.
+func _puff(at: Vector2, vel: Vector2, radius: float) -> void:
+	if _dust.size() >= MAX_DUST:
+		_dust.pop_front()
+	_dust.append({"pos": at, "vel": vel, "r": radius, "t": 0.0})
+
+
+## Short word that pops up over a hit and floats away.
+func _pop(text: String, at: Vector2, col: Color) -> void:
+	for p: Dictionary in _pops:
+		if str(p["text"]) == text:
+			return
+	_pops.append({"text": text, "pos": at, "col": col, "t": 0.0})
+
+
 func _add_fall(t: SiegeTower.Topple) -> void:
 	if t.blocks.is_empty():
 		return
@@ -244,6 +499,33 @@ func _add_fall(t: SiegeTower.Topple) -> void:
 	var first: SiegeTower.Block = t.blocks[0]
 	var pivot: Vector2 = Vector2(first.x + t.dir * first.def.width * 0.5, t.bottoms[0])
 	_falls.append({"shapes": shapes, "cols": cols, "pivot": pivot, "dir": t.dir, "t": 0.0})
+
+
+## Where a falling block's centre is after `tt` seconds of its fall.
+func _fall_point(f: Dictionary, i: int, tt: float) -> Vector2:
+	var k: float = clampf(tt / TOPPLE_TIME, 0.0, 1.0)
+	var dir: float = f["dir"]
+	var pivot: Vector2 = f["pivot"]
+	var turn: float = -dir * deg_to_rad(85.0) * k * k
+	var shift: Vector2 = Vector2(dir * 1.2 * tt, -0.5 * game.bal.gravity * tt * tt)
+	var shape: PackedVector2Array = (f["shapes"] as Array[PackedVector2Array])[i]
+	var c: Vector2 = Vector2.ZERO
+	for p: Vector2 in shape:
+		c += p
+	c /= float(maxi(shape.size(), 1))
+	return pivot + (c - pivot).rotated(turn) + shift
+
+
+## A fallen section breaks up where it lands: dust on the ground and chunks of each block.
+func _land_fall(f: Dictionary) -> void:
+	var cols: Array[Color] = f["cols"]
+	add_trauma(0.25)
+	for i: int in cols.size():
+		var p: Vector2 = _fall_point(f, i, TOPPLE_TIME)
+		var ground: Vector2 = Vector2(p.x, maxf(p.y, 0.15))
+		if i < 3:
+			_puff(ground, Vector2(randf_range(-0.6, 0.6), 0.3), 0.5)
+		_chips(ground + Vector2(0.0, 0.3), cols[i], 3, 3.0)
 
 
 # --- Input ---
@@ -395,12 +677,21 @@ func _ground_y() -> float:
 	return size.y - maxf(bottom_inset * 0.92, size.y * 0.1)
 
 
+## Screen point of a world point before zoom and shake.
+func _to_screen_raw(p: Vector2) -> Vector2:
+	return Vector2(size.x * 0.5 + p.x * _px, _ground_y() - p.y * _px)
+
+
+## Screen point of a world point, shake included. The punch zoom is applied to the whole drawing in _draw().
 func _to_screen(p: Vector2) -> Vector2:
-	return Vector2(size.x * 0.5 + p.x * _px, _ground_y() - p.y * _px) + _shake_off
+	return _to_screen_raw(p) + _shake_off
 
 
 func _to_world(p: Vector2) -> Vector2:
-	var q: Vector2 = p - _shake_off
+	var q: Vector2 = p
+	if _zoom > 0.0:
+		q = _zoom_focus + (q - _zoom_focus) / (1.0 + _zoom)
+	q -= _shake_off
 	return Vector2((q.x - size.x * 0.5) / _px, (_ground_y() - q.y) / _px)
 
 
@@ -418,8 +709,12 @@ func _draw() -> void:
 		return
 	if _px <= 0.0:
 		_fit(1.0)
+	if _zoom > 0.0:
+		# Scale every draw about the focus point: p' = focus + (p - focus) * (1 + zoom).
+		draw_set_transform(-_zoom_focus * _zoom, 0.0, Vector2.ONE * (1.0 + _zoom))
 	Backdrop.draw(self, Rect2(Vector2.ZERO, size), _ground_y(), _pal, float(level_index))
 	_draw_clouds()
+	_draw_trails()
 	_draw_keeps()
 	for side: int in 2:
 		_draw_tower(side)
@@ -474,12 +769,21 @@ func _draw_tower(side: int) -> void:
 	if _drop_side == side:
 		var k: float = clampf(_drop_t / DROP_TIME, 0.0, 1.0)
 		lift = DROP_HEIGHT * (1.0 - k * k)
+	var sq: float = squash(side)
+	var sq_drop: float = 0.0
+	if sq > 0.0 and _squash_index < t.blocks.size():
+		sq_drop = t.block_rect(_squash_index).size.y * sq
 	if t.has_crown():
-		_draw_barrel(side, lift)
+		_draw_barrel(side, lift - (sq_drop if _squash_index < t.blocks.size() - 1 else 0.0))
 	for i: int in t.blocks.size():
 		var r: Rect2 = t.block_rect(i)
 		if _drop_side == side and i >= _drop_index:
 			r.position.y += lift
+		if sq > 0.0:
+			if i == _squash_index:
+				r = Rect2(r.get_center().x - r.size.x * (1.0 + sq) * 0.5, r.position.y, r.size.x * (1.0 + sq), r.size.y * (1.0 - sq))
+			elif i > _squash_index:
+				r.position.y -= sq_drop
 		var b: SiegeTower.Block = t.blocks[i]
 		if b.def == game.bal.crown:
 			var pts: PackedVector2Array = _screen_poly(_shape(b.def, r))
@@ -500,10 +804,13 @@ func _draw_barrel(side: int, lift: float) -> void:
 	var base: Vector2 = Vector2(crown.get_center().x, crown.position.y + crown.size.y * 0.45 + lift)
 	var deg: float = aim_angle if side == SiegeGame.PLAYER else rival_angle
 	var dir: Vector2 = Vector2(cos(deg_to_rad(deg)) * game.facing(side), sin(deg_to_rad(deg)))
+	# Recoil: the barrel kicks back along its line and its mouth swells for a moment.
+	var kick: float = _recoil[side] * _recoil[side]
+	base -= dir * 0.22 * kick
 	var a: Vector2 = _to_screen(base)
 	var b: Vector2 = _to_screen(base + dir * 0.85)
-	draw_line(a, b, BARREL, maxf(0.24 * _px, 6.0))
-	draw_circle(b, maxf(0.13 * _px, 3.0), BARREL.lightened(0.15))
+	draw_line(a, b, BARREL, maxf(0.24 * _px * (1.0 + 0.25 * kick), 6.0))
+	draw_circle(b, maxf(0.13 * _px * (1.0 + 0.5 * kick), 3.0), BARREL.lightened(0.15))
 
 
 func _draw_gems(r: Rect2) -> void:
@@ -632,9 +939,7 @@ func _draw_ball() -> void:
 	var i: int = clampi(int(_flight_t), 0, _flight.size() - 1)
 	var j: int = mini(i + 1, _flight.size() - 1)
 	var p: Vector2 = _flight[i].lerp(_flight[j], _flight_t - float(i))
-	for k: int in range(1, 8):
-		var back: int = maxi(i - k * 2, 0)
-		draw_circle(_to_screen(_flight[back]), maxf(game.bal.shot_radius * _px * (1.0 - float(k) * 0.11), 2.0), Color(1, 1, 1, 0.22 - float(k) * 0.025))
+	_draw_trail(_flight, i, _flight_side, 1.0)
 	var sp: Vector2 = _to_screen(p)
 	if sp.y < top_inset:
 		var x: float = clampf(sp.x, 16.0, size.x - 16.0)
@@ -646,7 +951,40 @@ func _draw_ball() -> void:
 	draw_circle(sp + Vector2(-2, -2), maxf(game.bal.shot_radius * _px * 0.35, 2.0), Color(1, 1, 1, 0.35))
 
 
+## Lingering trails of each side's last shot, so the next aim can be judged against it.
+func _draw_trails() -> void:
+	for side: int in 2:
+		if _flying and _flight_side == side:
+			continue
+		var path: PackedVector2Array = _trails[side]
+		if path.size() > 1:
+			_draw_trail(path, path.size() - 1, side, 0.55)
+
+
+## Puffs along a flight path up to point `upto`: small and faint far back, bigger near the end.
+func _draw_trail(path: PackedVector2Array, upto: int, side: int, strength: float) -> void:
+	var tint: Color = Color(1, 1, 1) if side == SiegeGame.PLAYER else Color(1, 0.82, 0.8)
+	var n: int = mini(upto, path.size() - 1)
+	var first: int = n % TRAIL_EVERY
+	for k: int in range(first, n, TRAIL_EVERY):
+		var along: float = float(k) / float(maxi(n, 1))
+		var col: Color = tint
+		col.a = (0.12 + 0.3 * along) * strength
+		var r: float = maxf(game.bal.shot_radius * _px * (0.45 + 0.6 * along), 2.0)
+		draw_circle(_to_screen(path[k]), r, col)
+
+
 func _draw_effects() -> void:
+	for u: Dictionary in _dust:
+		var k: float = float(u["t"]) / DUST_LIFE
+		var r: float = float(u["r"]) * (0.6 + 0.8 * k) * _px
+		var c: Vector2 = _to_screen(u["pos"])
+		var col: Color = Color(0.93, 0.9, 0.85, 0.55 * (1.0 - k))
+		draw_circle(c, r, col)
+		draw_circle(c + Vector2(r * 0.7, r * 0.25), r * 0.7, col)
+		draw_circle(c + Vector2(-r * 0.6, r * 0.3), r * 0.6, col)
+	for ch: Dictionary in _chunks:
+		_draw_chunk(ch)
 	for p: Dictionary in _parts:
 		var r: float = float(p["size"]) * _px
 		var c: Vector2 = _to_screen(p["pos"])
@@ -658,9 +996,63 @@ func _draw_effects() -> void:
 		var big: bool = f["big"]
 		var r: float = (0.4 + k * (1.1 if big else 0.6)) * _px
 		draw_circle(_to_screen(f["pos"]), r, Color(1.0, 0.92, 0.6, 0.6 * (1.0 - k)))
+		if big:
+			_draw_star(_to_screen(f["pos"]), (0.55 + 0.35 * k) * _px, 1.0 - k)
 	for m: Dictionary in _muzzle:
 		var k: float = float(m["t"]) / 0.35
 		draw_circle(_to_screen(m["pos"]), (0.35 + k * 0.4) * _px, Color(1.0, 0.85, 0.5, 0.7 * (1.0 - k)))
+	_draw_pops()
+
+
+## Spiky burst on a block hit. It stays small, so it never flashes the whole screen.
+func _draw_star(c: Vector2, r: float, alpha: float) -> void:
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i: int in 18:
+		var rr: float = r if i % 2 == 0 else r * 0.45
+		pts.append(c + Vector2.from_angle(TAU * float(i) / 18.0 - PI * 0.5) * rr)
+	draw_colored_polygon(pts, Color(1.0, 0.97, 0.8, 0.9 * alpha))
+	var edge: Color = Color(0.11, 0.12, 0.17, 0.8 * alpha)
+	_outline(pts, edge, 3.0)
+
+
+func _draw_chunk(ch: Dictionary) -> void:
+	var c: Vector2 = _to_screen(ch["pos"])
+	var r: float = float(ch["size"]) * _px * 0.5
+	var rot: float = ch["rot"]
+	var unit: Array = [
+		[Vector2(-1.0, -0.4), Vector2(0.6, -0.7), Vector2(1.0, 0.3), Vector2(-0.3, 0.7)],
+		[Vector2(-1.0, -0.2), Vector2(1.0, -0.5), Vector2(0.4, 0.6)],
+		[Vector2(-1.0, -0.25), Vector2(1.0, -0.25), Vector2(1.0, 0.25), Vector2(-1.0, 0.25)],
+	][int(ch["shape"])]
+	var pts: PackedVector2Array = PackedVector2Array()
+	for u: Vector2 in unit:
+		pts.append(c + (u * r).rotated(rot))
+	var col: Color = ch["col"]
+	col.a = clampf(float(ch["life"]) / 0.4, 0.0, 1.0)
+	draw_colored_polygon(pts, col)
+	var edge: Color = col.darkened(0.6)
+	_outline(pts, edge, 2.0)
+
+
+func _draw_pops() -> void:
+	var font: Font = get_theme_default_font()
+	for p: Dictionary in _pops:
+		var k: float = float(p["t"]) / POP_LIFE
+		var grow: float = 1.0
+		var rise: float = 0.6 * k
+		if not Ui.reduce_motion():
+			grow = 0.6 + 0.6 * minf(k * 5.0, 1.0) - 0.2 * clampf((k - 0.2) * 5.0, 0.0, 1.0)
+		else:
+			rise = 0.0
+		var col: Color = p["col"]
+		col.a = 1.0 - clampf((k - 0.6) / 0.4, 0.0, 1.0)
+		var fs: int = int(Ui.FONT * grow)
+		var at: Vector2 = _to_screen((p["pos"] as Vector2) + Vector2(0.0, rise))
+		var w: float = font.get_string_size(str(p["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var x: float = clampf(at.x - w * 0.5, 6.0, maxf(size.x - w - 6.0, 6.0))
+		var ink: Color = Color(0.11, 0.12, 0.17, 0.85 * col.a)
+		draw_string_outline(font, Vector2(x, at.y), str(p["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, ink)
+		draw_string(font, Vector2(x, at.y), str(p["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
 func _draw_marks() -> void:

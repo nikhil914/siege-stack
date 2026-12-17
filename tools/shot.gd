@@ -31,6 +31,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	var save: Node = root.get_node("Save")
 	save.set("data", save.call("defaults"))
+	# Show the full effects, whatever the machine's own reduce motion setting is.
+	save.call("set_value", "reduce_motion", false)
 	_main = load("res://main.tscn").instantiate()
 	root.add_child(_main)
 	await _snap(out + "/01-title.png")
@@ -106,6 +108,66 @@ func _run() -> void:
 	_main.call("start_game", 40)
 	await _snap(out + "/15-new-block.png")
 
+	# Juice: the moment a block breaks, and the crown falling in slow motion.
+	_main.call("start_game", 3)
+	v = _view()
+	c = v.get("canvas")
+	g = v.get("game")
+	await _snap(out + "/tmp.png", 20)
+	t = g.towers[SiegeGame.RIVAL]
+	t.blocks[1].hp = 0.01
+	t.push(2, 0.5)
+	s = _shot_at(g, SiegeGame.PLAYER, 1)
+	c.set("aim_angle", 40.0)
+	v.call("play_shot", s)
+	await _until(func() -> bool: return int(c.call("chunk_count")) > 0)
+	await _snap_frozen(c, out + "/16-hit.png", 9)
+
+	_main.call("start_game", 5)
+	v = _view()
+	c = v.get("canvas")
+	g = v.get("game")
+	await _snap(out + "/tmp.png", 20)
+	t = g.towers[SiegeGame.RIVAL]
+	t.blocks[-1].hp = 0.01
+	s = _shot_at(g, SiegeGame.PLAYER, t.blocks.size() - 1)
+	v.call("play_shot", s)
+	await _until(func() -> bool: return float(c.call("slow_left")) > 0.0)
+	await _snap_frozen(c, out + "/17-crown-down.png", 14)
+	DirAccess.remove_absolute(out + "/tmp.png")
+
 	_main.call("show_settings")
 	await _snap(out + "/11-settings.png")
 	quit()
+
+
+## A shot from `side` that flies straight at block `index` of the other tower.
+func _shot_at(g: SiegeGame, side: int, index: int) -> SiegeShot:
+	var target: SiegeTower = g.towers[g.other(side)]
+	var s: SiegeShot = g.plan_shot(side, 45.0, 0.5)
+	s.hit = SiegeShot.Hit.BLOCK
+	s.index = index
+	s.end = target.block_rect(index).get_center()
+	var from: Vector2 = g.towers[side].cannon_pos()
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i: int in 61:
+		var k: float = float(i) / 60.0
+		pts.append(from.lerp(s.end, k) + Vector2(0.0, 4.0 * k * (1.0 - k)))
+	s.points = pts
+	return s
+
+
+func _until(done: Callable, frames: int = 600) -> void:
+	for i: int in frames:
+		if done.call():
+			return
+		await process_frame
+
+
+## Waits a few frames, stops the field's animation and saves a screenshot.
+func _snap_frozen(c: Node, path: String, frames: int) -> void:
+	for i: int in frames:
+		await process_frame
+	c.set("freeze", true)
+	await _snap(path, 2)
+	c.set("freeze", false)

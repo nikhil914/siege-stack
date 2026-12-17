@@ -212,6 +212,7 @@ func show_settings() -> void:
 	list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	list.add_child(_toggle(Str.SOUND, "sound"))
 	list.add_child(_toggle(Str.VIBRATION, "haptics"))
+	list.add_child(_toggle(Str.SCREEN_SHAKE, "shake"))
 	list.add_child(_toggle(Str.REDUCE_MOTION, "reduce_motion"))
 	var note: Label = Ui.label("", Ui.FONT_SMALL, Ui.GOOD)
 	var row: HBoxContainer = Ui.hbox(Ui.S2)

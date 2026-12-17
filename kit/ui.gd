@@ -216,3 +216,8 @@ static func clear(node: Node) -> void:
 ## True when the player turned on Reduce motion.
 static func reduce_motion() -> bool:
 	return Save.reduce_motion_on()
+
+
+## Camera shake on hits. Off when the player turns it off or asks for reduced motion.
+static func shake_on() -> bool:
+	return Save.shake_on() and not Save.reduce_motion_on()
