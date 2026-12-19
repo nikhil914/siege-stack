@@ -70,6 +70,26 @@ const NOTE_NEW_SHOT: Dictionary = {
 const NOTE_RIVAL_SHOT: String = "The rival now fires the %s too."
 ## Shot names by ShotKind, and the chip's charge and lock labels.
 const SHOTS: Array[String] = ["Ball", "Boulder", "Firepot", "Kite", "Splitter"]
+
+const ARMORY: String = "Armory"
+const GOLD: String = "%d Gold"
+const GOLD_EARNED: String = "+%d Gold"
+const ARMORY_NOTE: String = "Every battle pays Gold, a loss too. Upgrades only help your side."
+const ARMORY_LEVEL: String = "Level %d of %d"
+const ARMORY_BUY: String = "%d Gold"
+const ARMORY_BUY_A11Y: String = "Upgrade %s to level %d for %d Gold"
+const ARMORY_TOP: String = "Top level"
+const ARMORY_LOCKED: String = "Opens in chapter %d"
+const ARMORY_NAMES: Dictionary = {"cannon": "Cannon", "keep": "Keep"}
+const ARMORY_TEXT: Dictionary = {
+	"ball": "+10% damage and +6% shove a level.",
+	"boulder": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"firepot": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"kite": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"splitter": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"cannon": "Aim guide 20% longer and 3% more top speed a level.",
+	"keep": "Your blocks get 10% more hit points a level, your crown half a point.",
+}
 const SHOT_LEFT: String = "x%d"
 const SHOT_LOCKED: String = "Ch %d"
 const A11Y_SHOT: String = "%s shot, %s"

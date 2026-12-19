@@ -1136,10 +1136,11 @@ func _draw_aim() -> void:
 		draw_line(_drag_from, _drag_to, pull_col, 4.0, true)
 		draw_arc(_drag_from, 16.0, 0.0, TAU, 24, pull_col, 3.0, true)
 		draw_circle(_drag_to, 12.0, pull_col)
-	var s: SiegeShot = game.plan_shot(SiegeGame.PLAYER, aim_angle, aim_power, GUIDE_POINTS, aim_kind)
+	var points: int = roundi(GUIDE_POINTS * game.guide_mult())
+	var s: SiegeShot = game.plan_shot(SiegeGame.PLAYER, aim_angle, aim_power, points, aim_kind)
 	var n: int = s.points.size()
 	for i: int in range(2, n, 3):
-		var fade: float = 1.0 - float(i) / float(GUIDE_POINTS + 1)
+		var fade: float = 1.0 - float(i) / float(points + 1)
 		draw_circle(_to_screen(s.points[i]), 6.0, Color(1, 1, 1, 0.3 + 0.65 * fade))
 	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
 	var at: Vector2 = _to_screen(Vector2(t.base_x, t.top_y() + 1.5))

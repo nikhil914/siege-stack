@@ -11,6 +11,8 @@ class Block:
 	var hp: float
 	## Fortification: above 1 the block has that many times its hit points and slides that much less when hit.
 	var armour: float = 1.0
+	## Extra hit points from the keep upgrade, as a share of the block's own.
+	var hp_scale: float = 1.0
 
 	func _init(d: BlockDef, at: float) -> void:
 		def = d
@@ -22,7 +24,12 @@ class Block:
 		hp = def.hp * by
 
 	func full_hp() -> float:
-		return def.hp * armour
+		return def.hp * armour * hp_scale
+
+	## Scales a fresh block's hit points by the keep upgrade.
+	func boost(scale: float) -> void:
+		hp_scale = scale
+		hp = full_hp()
 
 
 ## One section that fell off. Blocks are listed bottom first with the y they had.
@@ -61,6 +68,7 @@ func duplicate_tower() -> SiegeTower:
 		var c: Block = Block.new(b.def, b.x)
 		c.hp = b.hp
 		c.armour = b.armour
+		c.hp_scale = b.hp_scale
 		t.blocks.append(c)
 	return t
 

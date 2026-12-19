@@ -57,6 +57,11 @@ func title_extras(_box: VBoxContainer) -> void:
 	pass
 
 
+## Extra menu buttons under Levels on the title screen.
+func title_buttons(_box: VBoxContainer) -> void:
+	pass
+
+
 func play_label() -> String:
 	return Str.PLAY
 
@@ -108,7 +113,7 @@ func go_back() -> void:
 	match _screen:
 		"game":
 			show_pause()
-		"levels", "settings":
+		"levels", "settings", "armory":
 			show_title()
 		_:
 			_ask_quit()
@@ -152,6 +157,7 @@ func show_title() -> void:
 		box.add_child(first)
 		if level_count() > 1:
 			box.add_child(Ui.button_secondary(Str.LEVELS, show_levels))
+	title_buttons(box)
 	box.add_child(Ui.button_secondary(Str.SETTINGS, show_settings))
 	box.add_child(Ui.spacer())
 	var center: CenterContainer = CenterContainer.new()
@@ -331,6 +337,9 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 		box.add_child(Ui.label(text, Ui.FONT, Ui.TEXT))
 	for r: Array in rows:
 		box.add_child(_criterion(str(r[0]), bool(r[1])))
+	var reward: String = str(info.get("reward", ""))
+	if reward != "":
+		box.add_child(Ui.label(reward, Ui.FONT, Ui.GOLD))
 	var tip: String = str(info.get("tip", ""))
 	if not won and tip != "":
 		var tip_panel: PanelContainer = Ui.panel(Ui.SURFACE_HI, Ui.RADIUS_SMALL)

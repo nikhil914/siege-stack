@@ -8,6 +8,7 @@ Small offline Android artillery game in Godot 4. Build your tower block by block
 - A shot that strikes high on a block shoves it further. From turn 8 it's sudden death: shots hit harder and the wind drops, so no battle drags on.
 - 100 levels in ten chapters against a computer rival, with wind that shifts every turn. Each chapter brings one new twist: a new block, a fortified rival keep, strong coastal wind, long range, a rival that aims at your crown or at your base, or a turn limit. Stars for winning, finishing under par, and losing no blocks.
 - From chapter 2 a crew member joins your cannon in each chapter with a power shot: Bruna's Boulder shoves hard, Ember's Firepot cracks the blocks around the one it hits, Wren's Kite rides the wind, and Tock's Splitter breaks into three at the top of its arc. Each power has one or two charges per battle; the rival gets each one a chapter later.
+- Every battle pays Gold, a loss too. The Armory on the title screen spends it on five levels each for the Ball, every power shot, the cannon (longer aim guide, faster top speed) and the keep (tougher blocks and crown). Upgrades only help your side; the rival and the tuning bot fight without them (`rules/armory.gd`).
 - Every sound is synthesised in code at start-up (`kit/sfx.gd`), so there are no audio files: wood knocks, stone thuds, iron rings, the crown chimes, the Firepot booms, and each crew member chatters at their own pitch.
 
 ## Layout

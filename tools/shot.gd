@@ -157,6 +157,11 @@ func _run() -> void:
 
 	_main.call("show_settings")
 	await _snap(out + "/11-settings.png")
+	var sv: Node = root.get_node("/root/Save")
+	sv.data["gold"] = 260
+	sv.data["gear"] = {"ball": 3, "boulder": 2, "keep": 2}
+	_main.call("show_armory")
+	await _snap(out + "/20-armory.png")
 	quit()
 
 
