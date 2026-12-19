@@ -46,3 +46,10 @@ Run the CI workflow by hand (Actions > CI > Run workflow) or push a `v*` tag. It
 To publish a release, bump `config/version` in `project.godot` (and the version in `export_presets.cfg`), add notes in `docs/release-notes/v<version>.md`, then run Actions > Release > Run workflow with the tag, e.g. `v1.1.0`. It runs the tests, builds a debuggable APK signed with a debug key, creates the tag on main and publishes the GitHub release with the APK attached. If the `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD` and `RELEASE_KEY_ALIAS` secrets are set, it builds a signed release APK instead.
 
 Licences: [third_party/LICENSES.md](third_party/LICENSES.md).
+
+## Google Play
+
+The Play Store bundle, listing text, content answers, graphics and the release
+checklist are in [docs/store/](docs/store/README.md). The bundle comes from the
+**Android Play** preset (Gradle, AAB, target SDK 36) via `tools/build_release.sh`
+or the Release workflow. Privacy policy: https://nikhil914.github.io/siege-stack/privacy/

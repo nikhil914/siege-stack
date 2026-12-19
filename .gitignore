@@ -5,3 +5,4 @@ build/
 *.keystore
 *.jks
 export_credentials.cfg
+/android/
