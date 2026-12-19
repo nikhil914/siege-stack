@@ -104,6 +104,43 @@ const TANK_TEXT: Array[String] = [
 	"Brings 4 powers and an extra Homing Missile. Its Ball is weaker.",
 	"Heavy shells, 40% more damage. Short range and a short aim line.",
 ]
+const POP_WALL: String = "Shield hit"
+const POP_WALL_DOWN: String = "Shield down!"
+const POP_REBUILT: String = "Rebuilt!"
+const POP_DRIFT: String = "Drifting"
+const NOTE_BOSS_WALL: String = "Boss: a shield wall guards the rival's keep. Break it, or lob over it."
+const NOTE_BOSS_REBUILD: String = "Boss: this keep rebuilds a block every %d turns."
+const NOTE_BOSS_BARGE: String = "Boss: the rival's tower stands on a barge that drifts each turn."
+const DAILY: String = "Daily"
+const DAILY_HEAD: String = "Daily siege"
+const DAILY_NOTE: String = "One battle a day, the same all day. Win it for %d Gold and keep your streak going."
+const DAILY_DONE: String = "Won today. Come back tomorrow for a new siege."
+const DAILY_PLAY: String = "Play the daily siege"
+const DAILY_AGAIN: String = "Play it again"
+const DAILY_STREAK: String = "Streak: %d days"
+const DAILY_BUTTON: String = "Daily   %s"
+const DAILY_READY: String = "New siege ready"
+const DAILY_TITLE: String = "Daily siege: %s"
+const DAILY_PAID: String = "Daily siege: +%d Gold, streak %d"
+const TASKS_HEAD: String = "Today's tasks"
+const TASKS_NOTE: String = "%d Gold each. New tasks every day."
+const TASK_DONE: String = "Done"
+const TASK_COUNT: String = "%d / %d"
+const TASK_PAID: String = "Task done, %s: +%d Gold"
+const TASK_NAMES: Dictionary = {
+	"win": "Win %d battles",
+	"crit": "Land %d high hits",
+	"power": "Fire %d power shots",
+	"build": "Build %d blocks",
+	"safe": "Win %d battle without losing a block",
+	"par": "Win %d battle under par",
+	"tank": "Win %d battle with a bought tank",
+	"daily": "Win %d daily siege",
+}
+const CHEST_HEAD: String = "Chapter chests"
+const CHEST_NOTE: String = "Chest Gold comes as soon as a chapter's stars reach 10, 20 and 30."
+const CHEST_ROW: String = "%s: %d of 30 stars"
+const CHEST_PAID: String = "Chapter chest: +%d Gold"
 const NOTE_NEW_TANK: String = "New tank in the Armory: the %s."
 const LOADOUT_ON: String = "Bringing"
 const LOADOUT_OFF: String = "Bring"

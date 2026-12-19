@@ -4,7 +4,7 @@ extends Node
 signal changed
 
 const PATH: String = "user://save.json"
-const VERSION: int = 4
+const VERSION: int = 5
 
 var data: Dictionary = {}
 
@@ -29,6 +29,15 @@ static func defaults() -> Dictionary:
 		"loadout": [],
 		"tanks": [TankKind.FIELD],
 		"tank": TankKind.FIELD,
+		"daily_won": -1,
+		"daily_streak": 0,
+		"daily_pick_day": -1,
+		"daily_pick": 0,
+		"task_day": -1,
+		"task_ids": [],
+		"task_progress": {},
+		"task_paid": [],
+		"chests": [],
 	}
 
 
@@ -58,6 +67,15 @@ static func migrate(old: Dictionary) -> Dictionary:
 		owned.push_front(TankKind.FIELD)
 	d["tanks"] = owned
 	d["tank"] = int(d["tank"]) if (d["tank"] is int or d["tank"] is float) and owned.has(int(d["tank"])) else TankKind.FIELD
+	for key: String in ["daily_won", "daily_streak", "daily_pick_day", "daily_pick", "task_day"]:
+		if not (d[key] is int or d[key] is float):
+			d[key] = defaults()[key]
+		d[key] = int(d[key])
+	for key: String in ["task_ids", "task_paid", "chests"]:
+		if not (d[key] is Array):
+			d[key] = []
+	if not (d["task_progress"] is Dictionary):
+		d["task_progress"] = {}
 	d["gold"] = maxi(0, int(d["gold"])) if (d["gold"] is int or d["gold"] is float) else 0
 	d["version"] = VERSION
 	return d
@@ -188,6 +206,14 @@ func owns_tank(tank: int) -> bool:
 	return tank == TankKind.FIELD
 
 
+func owned_tank_count() -> int:
+	var n: int = 0
+	for t: int in TankKind.COUNT:
+		if owns_tank(t):
+			n += 1
+	return n
+
+
 ## The tank picked for battle. Falls back to the Field Tank if the pick is not owned.
 func tank() -> int:
 	var t: int = int(data.get("tank", TankKind.FIELD))
@@ -236,3 +262,102 @@ func reduce_motion_on() -> bool:
 
 func tutorial_done() -> bool:
 	return bool(data.get("tutorial_done", false))
+
+
+# --- Daily siege, tasks and chests ---
+
+
+## The day's siege level index, fixed the first time it is asked for that day.
+func daily_index(day: int, newest: int) -> int:
+	if int(data.get("daily_pick_day", -1)) != day:
+		data["daily_pick_day"] = day
+		data["daily_pick"] = SiegeDaily.daily_index(day, newest)
+		flush()
+	return int(data.get("daily_pick", 0))
+
+
+func daily_won_today(day: int) -> bool:
+	return int(data.get("daily_won", -1)) == day
+
+
+func daily_streak(day: int) -> int:
+	return SiegeDaily.streak_now(int(data.get("daily_won", -1)), int(data.get("daily_streak", 0)), day)
+
+
+## Records a daily siege win and pays its Gold once a day. Returns the Gold paid.
+func win_daily(day: int) -> int:
+	if daily_won_today(day):
+		return 0
+	var streak: int = SiegeDaily.streak_after(int(data.get("daily_won", -1)), int(data.get("daily_streak", 0)), day)
+	data["daily_won"] = day
+	data["daily_streak"] = streak
+	var pay: int = SiegeDaily.daily_pay(streak)
+	data["gold"] = gold() + pay
+	flush()
+	return pay
+
+
+## The day's tasks, rolled on the first look each day.
+func tasks(day: int, has_tanks: bool, has_powers: bool) -> Array[String]:
+	if int(data.get("task_day", -1)) != day:
+		data["task_day"] = day
+		data["task_ids"] = SiegeDaily.tasks_for(day, has_tanks, has_powers)
+		data["task_progress"] = {}
+		data["task_paid"] = []
+		flush()
+	var out: Array[String] = []
+	for id: Variant in data.get("task_ids", []):
+		out.append(str(id))
+	return out
+
+
+func task_progress(id: String) -> int:
+	var p: Variant = data.get("task_progress", {})
+	return mini(int((p as Dictionary).get(id, 0)), int(SiegeDaily.TASKS.get(id, 1))) if p is Dictionary else 0
+
+
+## Adds a battle's gains to today's tasks and pays each one that just finished.
+## Returns the ids that finished.
+func add_task_gains(day: int, gains: Dictionary, has_tanks: bool, has_powers: bool) -> Array[String]:
+	var done: Array[String] = []
+	var ids: Array[String] = tasks(day, has_tanks, has_powers)
+	var p: Dictionary = data.get("task_progress", {})
+	var paid: Array = data.get("task_paid", [])
+	for id: String in ids:
+		p[id] = int(p.get(id, 0)) + int(gains.get(id, 0))
+		if not paid.has(id) and int(p[id]) >= int(SiegeDaily.TASKS[id]):
+			paid.append(id)
+			done.append(id)
+	data["task_progress"] = p
+	data["task_paid"] = paid
+	data["gold"] = gold() + SiegeDaily.TASK_PAY * done.size()
+	flush()
+	return done
+
+
+func chest_open(chapter: int, index: int) -> bool:
+	return (data.get("chests", []) as Array).has("%d:%d" % [chapter, index])
+
+
+## Opens every chest a chapter's stars have earned and pays them. Returns the Gold paid.
+func open_chests(chapter: int, stars: int) -> int:
+	var pay: int = 0
+	var opened: Array = data.get("chests", [])
+	for i: int in SiegeDaily.chests_earned(stars):
+		var key: String = "%d:%d" % [chapter, i]
+		if not opened.has(key):
+			opened.append(key)
+			pay += SiegeDaily.CHEST_PAY[i]
+	if pay > 0:
+		data["chests"] = opened
+		data["gold"] = gold() + pay
+		flush()
+	return pay
+
+
+## Stars won in one chapter.
+func chapter_stars(chapter: int, per: int) -> int:
+	var total: int = 0
+	for i: int in range(chapter * per, (chapter + 1) * per):
+		total += stars(i)
+	return total

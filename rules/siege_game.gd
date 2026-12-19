@@ -25,6 +25,8 @@ class Outcome:
 	var broken: int = 0
 	## Strikes high on a block's face, which shove harder.
 	var crits: int = 0
+	## Hit points the shield wall lost to this shot.
+	var wall: float = 0.0
 
 
 var bal: SiegeBalance
@@ -50,6 +52,19 @@ var loadout: Array[int] = []
 var chapter: int = 0
 ## The player's TankKind. Set before start().
 var tank: int = TankKind.FIELD
+## The boss twist (SiegeBoss), set before start().
+var boss: int = SiegeBoss.NONE
+var wall_hp: float = 0.0
+var rival_turns: int = 0
+## Set when the rival's keep rebuilt or drifted at the end of the last rival turn.
+var rebuilt: bool = false
+var drifted: float = 0.0
+var _barge_dir: float = 1.0
+var _barge_at: float = 0.0
+## Player stats for daily tasks.
+var crits_landed: int = 0
+var powers_fired: int = 0
+var blocks_built: int = 0
 ## True once the player has used the Repair Kit this turn.
 var repaired: bool = false
 
@@ -77,6 +92,15 @@ func start() -> void:
 	turn = PLAYER
 	turns = 0
 	player_blocks_lost = 0
+	wall_hp = SiegeBoss.WALL_HP if boss == SiegeBoss.WALL else 0.0
+	rival_turns = 0
+	rebuilt = false
+	drifted = 0.0
+	_barge_dir = 1.0
+	_barge_at = 0.0
+	crits_landed = 0
+	powers_fired = 0
+	blocks_built = 0
 	end_text = ""
 	built = false
 	shots = [level.player_shots.duplicate(), level.rival_shots.duplicate()]
@@ -184,6 +208,7 @@ func plan_shot(side: int, angle_deg: float, power: float, max_points: int = -1, 
 		rects.append(target.block_rect(i).grow(bal.shot_radius))
 	var keep: Rect2 = target.keep_rect().grow(bal.shot_radius)
 	_aim_x = target.cannon_pos().x
+	_wall = wall_rect().grow(bal.shot_radius) if side == PLAYER and wall_hp > 0.0 else Rect2()
 	if k == ShotKind.CHAIN:
 		s.points.append(pos)
 		_split(s, pos, vel, limit, rects, keep, ShotKind.CHAIN_PIECES, ShotKind.CHAIN_SPREAD)
@@ -194,6 +219,17 @@ func plan_shot(side: int, angle_deg: float, power: float, max_points: int = -1, 
 
 ## Where a Homing Missile steers: the rival's crown when the shot was planned.
 var _aim_x: float = 0.0
+var _wall: Rect2 = Rect2()
+
+
+## The boss's shield wall in front of the rival keep, or an empty rect once it is down.
+func wall_rect() -> Rect2:
+	if wall_hp <= 0.0:
+		return Rect2()
+	var k: Rect2 = towers[RIVAL].keep_rect()
+	var face: float = k.position.x if facing(RIVAL) < 0.0 else k.end.x
+	var cx: float = face + facing(RIVAL) * SiegeBoss.WALL_GAP
+	return Rect2(cx - SiegeBoss.WALL_WIDTH * 0.5, 0.0, SiegeBoss.WALL_WIDTH, bal.keep_height + SiegeBoss.WALL_RISE)
 
 
 func _fly(s: SiegeShot, pos: Vector2, vel: Vector2, limit: int, rects: Array[Rect2], keep: Rect2, split: bool) -> void:
@@ -218,6 +254,10 @@ func _fly(s: SiegeShot, pos: Vector2, vel: Vector2, limit: int, rects: Array[Rec
 		s.points.append(pos)
 		if split and rising and vel.y <= 0.0:
 			_split(s, pos, vel, limit - i - 1, rects, keep)
+			return
+		if _wall.has_area() and _wall.has_point(pos):
+			s.hit = SiegeShot.Hit.WALL
+			s.end = pos
 			return
 		var idx: int = _hit_rect(rects, pos)
 		if idx >= 0:
@@ -343,11 +383,17 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 	o.kind = s.kind
 	if s.kind != ShotKind.BALL and charges(s.shooter, s.kind) > 0:
 		shots[s.shooter][s.kind] -= 1
+		if s.shooter == PLAYER:
+			powers_fired += 1
 	# A Splitter that hits before it splits strikes as a plain Ball.
 	var stats: int = ShotKind.BALL if s.kind == ShotKind.SPLITTER and s.pieces.is_empty() else s.kind
 	var dmg: float = shot_damage(s.shooter, stats)
 	var shove: float = shot_push(s.shooter, stats)
 	var target: SiegeTower = towers[other(s.shooter)]
+	for h: SiegeShot in s.strikes():
+		if h.hit == SiegeShot.Hit.WALL and wall_hp > 0.0:
+			o.wall += minf(dmg, wall_hp)
+			wall_hp = maxf(0.0, wall_hp - dmg)
 	# Pieces were flown against the tower as it stood, so follow the blocks they struck, not indices.
 	var struck: Array[SiegeTower.Block] = []
 	for h: SiegeShot in s.strikes():
@@ -370,6 +416,8 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 		o.broken += strike(s.shooter, target, idx, stats, crit_at[n])
 		o.topples.append_array(target.settle())
 	o.broke = o.broken > 0
+	if s.shooter == PLAYER:
+		crits_landed += o.crits
 	if other(s.shooter) == PLAYER:
 		player_blocks_lost += o.broken
 	_count_losses(other(s.shooter), o.topples)
@@ -442,6 +490,8 @@ func build(kind: int, x: float) -> Outcome:
 		t.blocks[t.block_count() - 1].boost(Armory.block_hp_mult(gear_level(Armory.KEEP)))
 	o.built = true
 	built = true
+	if turn == PLAYER:
+		blocks_built += 1
 	return o
 
 
@@ -469,10 +519,35 @@ func _end_turn() -> void:
 			state = State.LOST
 			end_text = "Out of turns."
 			return
+	if turn == RIVAL:
+		rival_turns += 1
+		_boss_turn()
 	turn = other(turn)
 	built = false
 	repaired = false
 	_roll_wind()
+
+
+## The boss twist after each rival turn: a free block for the rebuilding keep, a drift for the barge.
+func _boss_turn() -> void:
+	rebuilt = false
+	drifted = 0.0
+	var t: SiegeTower = towers[RIVAL]
+	if boss == SiegeBoss.REBUILD and rival_turns % SiegeBoss.REBUILD_EVERY == 0 and t.block_count() < SiegeBoss.REBUILD_CAP:
+		var kinds_ok: PackedInt32Array = level.rival_kinds
+		for k: int in kinds_ok:
+			var def: BlockDef = bal.blocks[k]
+			var x: float = t.support_x()
+			if t.can_place(def, x):
+				t.insert_block(def, x)
+				rebuilt = true
+				break
+	elif boss == SiegeBoss.BARGE:
+		if absf(_barge_at + _barge_dir * SiegeBoss.BARGE_STEP) > SiegeBoss.BARGE_LIMIT + 0.001:
+			_barge_dir = -_barge_dir
+		drifted = _barge_dir * SiegeBoss.BARGE_STEP
+		_barge_at += drifted
+		t.shift(drifted)
 
 
 func _roll_wind() -> void:

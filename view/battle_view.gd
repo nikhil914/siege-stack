@@ -52,17 +52,22 @@ var _was_mine: bool = true
 var _acted: bool = false
 
 
-## Gold this battle paid, once it is over.
+## Gold this battle paid, once it is over, and the lines saying where it came from.
 var paid: int = 0
+var paid_lines: PackedStringArray = PackedStringArray()
+## True for the daily siege, which saves no stars.
+var is_daily: bool = false
 
 
-func setup(bal: SiegeBalance, level: int, with_coach: bool = false) -> void:
+func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: SiegeLevel = null) -> void:
 	balance = bal
 	level_index = level
-	game = SiegeGame.new(bal, bal.levels[level])
+	is_daily = daily != null
+	game = SiegeGame.new(bal, daily if daily != null else bal.levels[level])
 	game.gear = Save.gear()
 	game.chapter = bal.chapter_of(level)
 	game.tank = Save.tank()
+	game.boss = SiegeBoss.for_level(bal, level) if daily == null else SiegeBoss.NONE
 	if ShotKind.opened(game.chapter).size() > 0:
 		game.loadout = ShotKind.loadout(game.chapter, Save.loadout(), TankKind.LOADOUT[game.tank])
 	game.start()
@@ -84,7 +89,7 @@ func level_note() -> String:
 		for k: int in kinds:
 			words.append(balance.blocks[k].title)
 		parts.append(Str.NOTE_KINDS % Str.AND.join(words))
-	if level_index % maxi(balance.levels_per_chapter, 1) == 0:
+	if not is_daily and level_index % maxi(balance.levels_per_chapter, 1) == 0:
 		var chapter: int = balance.chapter_of(level_index)
 		for k: int in range(1, ShotKind.COUNT):
 			if ShotKind.unlock_chapter(k, SiegeGame.PLAYER) == chapter and game.has_powers(SiegeGame.PLAYER):
@@ -95,6 +100,13 @@ func level_note() -> String:
 		for k: int in range(1, ShotKind.COUNT):
 			if ShotKind.unlock_chapter(k, SiegeGame.RIVAL) == chapter and game.has_powers(SiegeGame.RIVAL):
 				parts.append(Str.NOTE_RIVAL_SHOT % Str.SHOTS[k])
+	match game.boss:
+		SiegeBoss.WALL:
+			parts.append(Str.NOTE_BOSS_WALL)
+		SiegeBoss.REBUILD:
+			parts.append(Str.NOTE_BOSS_REBUILD % SiegeBoss.REBUILD_EVERY)
+		SiegeBoss.BARGE:
+			parts.append(Str.NOTE_BOSS_BARGE)
 	if lv.rival_toughness > 1.0:
 		parts.append(Str.NOTE_FORTIFIED % roundi((lv.rival_toughness - 1.0) * 100.0))
 	match lv.ai_focus:
@@ -127,15 +139,43 @@ func result_info() -> Dictionary:
 		tip = Str.TIP_TURNS if out_of_turns else Str.TIP_TOPPLE
 		if not out_of_turns and game.towers[SiegeGame.RIVAL].block_count() >= game.towers[SiegeGame.PLAYER].block_count():
 			tip = Str.TIP_SHOT
-	return {"head": head, "rows": rows, "tip": tip, "reward": Str.GOLD_EARNED % paid if paid > 0 else ""}
+	var reward: String = Str.GOLD_EARNED % paid if paid > 0 else ""
+	if not paid_lines.is_empty():
+		reward += "\n" + "\n".join(paid_lines)
+	return {"head": head, "rows": rows, "tip": tip, "reward": reward}
 
 
-## Pays the battle's Gold once, before the result sheet saves the stars.
+## Pays the battle's Gold once, before the result sheet saves the stars: the battle itself, the
+## daily siege bonus, finished daily tasks and any chapter chest the new stars open.
 func _pay() -> void:
 	var won: bool = game.state == SiegeGame.State.WON
-	var before: int = Save.stars(level_index)
-	paid = Armory.pay(won, before == 0, game.stars(), maxi(0, game.stars() - before))
-	Save.add_gold(paid)
+	var day: int = SiegeDaily.today()
+	paid_lines = PackedStringArray()
+	if is_daily:
+		paid = Armory.pay(won, false, game.stars(), 0)
+		Save.add_gold(paid)
+		if won:
+			var bonus: int = Save.win_daily(day)
+			if bonus > 0:
+				paid += bonus
+				paid_lines.append(Str.DAILY_PAID % [bonus, Save.daily_streak(day)])
+	else:
+		var before: int = Save.stars(level_index)
+		paid = Armory.pay(won, before == 0, game.stars(), maxi(0, game.stars() - before))
+		Save.add_gold(paid)
+		if won and game.stars() > before:
+			var per: int = maxi(balance.levels_per_chapter, 1)
+			var chapter: int = balance.chapter_of(level_index)
+			var total: int = Save.chapter_stars(chapter, per) + game.stars() - before
+			var chest: int = Save.open_chests(chapter, total)
+			if chest > 0:
+				paid += chest
+				paid_lines.append(Str.CHEST_PAID % chest)
+	var has_powers: bool = not ShotKind.opened(game.chapter).is_empty()
+	var done: Array[String] = Save.add_task_gains(day, SiegeDaily.gains(game, is_daily), Save.owned_tank_count() > 1, has_powers)
+	for id: String in done:
+		paid += SiegeDaily.TASK_PAY
+		paid_lines.append(Str.TASK_PAID % [Str.TASK_NAMES[id] % SiegeDaily.TASKS[id], SiegeDaily.TASK_PAY])
 
 
 func _build_ui() -> void:
@@ -458,7 +498,7 @@ func _land(s: SiegeShot) -> void:
 	match s.hit:
 		SiegeShot.Hit.BLOCK:
 			Sfx.play(Sfx.block_hit(material))
-		SiegeShot.Hit.KEEP:
+		SiegeShot.Hit.KEEP, SiegeShot.Hit.WALL:
 			Sfx.play("hit_keep")
 		SiegeShot.Hit.GROUND:
 			Sfx.play("ground", -4.0)
@@ -491,6 +531,10 @@ func _next_turn() -> void:
 		_set_mode(Mode.BUSY)
 		_timer.start(RIVAL_DELAY)
 	else:
+		if game.rebuilt:
+			canvas.boss_note(Str.POP_REBUILT)
+		elif game.drifted != 0.0:
+			canvas.boss_note(Str.POP_DRIFT)
 		if coach == Coach.AIM and _coach_fired:
 			coach = Coach.BUILD
 		# After a build the turn goes on to the shot, so the new-turn chime waits.

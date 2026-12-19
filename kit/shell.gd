@@ -113,7 +113,7 @@ func go_back() -> void:
 	match _screen:
 		"game":
 			show_pause()
-		"levels", "settings", "armory":
+		"levels", "settings", "armory", "daily":
 			show_title()
 		_:
 			_ask_quit()

@@ -170,3 +170,7 @@ Win share of the scripted player over 40 battles after tuning, against the targe
 | 98 | High Tower | 4.75 | 1.30 | 55% | 57% | 4 |
 | 99 | King's Stair | 13.95 | 1.35 | 55% | 55% | 5 |
 | 100 | The Last Keep | 7.00 | 1.45 | 52% | 50% | 5 |
+
+## Boss twists
+
+The last level of chapters 2 to 10 adds a twist on top of its tuning (`rules/siege_boss.gd`): a shield wall in chapters 2, 5 and 8, a keep that rebuilds a block every 3 rival turns in chapters 3, 6 and 9, and a barge that drifts the rival tower in chapters 4, 7 and 10. Levels are tuned without the twist. Played by the tuning bot with no upgrades, 16 battles per boss, the twists moved the win count by at most 2 either way, so they change how a boss plays more than how hard it is.

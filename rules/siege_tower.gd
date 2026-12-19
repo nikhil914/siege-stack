@@ -106,6 +106,13 @@ func block_rect(index: int) -> Rect2:
 	return Rect2(b.x - b.def.width * 0.5, bottom_of(index), b.def.width, b.def.height)
 
 
+## Moves the keep and everything on it sideways, for a tower on a drifting barge.
+func shift(dx: float) -> void:
+	base_x += dx
+	for b: Block in blocks:
+		b.x += dx
+
+
 func keep_rect() -> Rect2:
 	return Rect2(base_x - bal.keep_width * 0.5, 0.0, bal.keep_width, bal.keep_height)
 

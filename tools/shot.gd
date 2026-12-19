@@ -177,6 +177,18 @@ func _run() -> void:
 	sv.data["tank"] = TankKind.MORTAR
 	_main.call("start_game", 63)
 	await _snap(out + "/24-mortar-tank.png", 40)
+	sv.data["tank"] = TankKind.FIELD
+	sv.data["daily_won"] = -1
+	sv.data["task_day"] = -1
+	_main.call("show_daily")
+	await _snap(out + "/25-daily.png")
+	var dscroll: Node = _main.find_children("*", "ScrollContainer", true, false)[0]
+	(dscroll as ScrollContainer).scroll_vertical = 2000
+	await _snap(out + "/26-daily-chests.png")
+	_main.call("start_game", 19)
+	await _snap(out + "/27-boss-wall.png", 40)
+	_main.call("start_game", 39)
+	await _snap(out + "/28-boss-barge.png", 40)
 	quit()
 
 
