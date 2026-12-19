@@ -145,7 +145,11 @@ func _process(delta: float) -> void:
 	_step_clock(delta)
 	var d: float = delta * fx_scale()
 	if _flying:
+		var was: float = _flight_t
 		_flight_t += d * _flight_rate
+		var split_at: float = float(_flight.size() - 1)
+		if not _branches.is_empty() and was < split_at and _flight_t >= split_at:
+			Sfx.play("split")
 		if _flight_t >= _flight_len:
 			_flying = false
 			var kept: PackedVector2Array = _flight.duplicate()
@@ -511,7 +515,10 @@ func crew_say(side: int, lines: Array[String], chance: float) -> void:
 				return
 			who.append(m)
 	if not who.is_empty():
-		who[randi() % who.size()].speak(lines[randi() % lines.size()])
+		var m: Crew.Member = who[randi() % who.size()]
+		var line: String = lines[randi() % lines.size()]
+		m.speak(line)
+		Sfx.chatter(Crew.voice(m.id), line)
 
 
 func crew_mood(side: int) -> Crew.Mood:

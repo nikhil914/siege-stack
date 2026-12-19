@@ -13,9 +13,18 @@ const ART_SIZE: Vector2 = Vector2(300, 320)
 const ART_FEET: Vector2 = Vector2(150, 300)
 ## Height of a crew member in world units (a keep is 1.0 tall).
 const HEIGHT: float = 1.6
+## Pitch of each crew member's chatter blips: big and old voices low, small and quick ones high.
+const VOICES: Dictionary = {
+	"pip": 1.25, "bruna": 0.8, "ember": 0.68, "wren": 1.4, "tock": 1.05,
+	"snag": 1.15, "grudge": 0.62, "cinder": 0.85, "gale": 1.3, "shard": 0.98,
+}
 const SAY_TIME: float = 1.8
 
 static var _textures: Dictionary = {}
+
+
+static func voice(id: String) -> float:
+	return float(VOICES.get(id, 1.0))
 
 
 static func texture(id: String) -> Texture2D:
