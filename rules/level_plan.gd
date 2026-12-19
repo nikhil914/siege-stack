@@ -70,10 +70,10 @@ static func target_win(index: int) -> float:
 	var c: int = index / PER_CHAPTER
 	var i: int = index % PER_CHAPTER
 	if c == 0:
-		# After Storm Peak (43%) the first chapter settles, then ends on a keep.
-		return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.56, 0.52, 0.48, 0.42][i]
-	var start: float = lerpf(0.68, 0.36, float(c - 1) / float(CHAPTERS.size() - 2))
-	var t: float = start - 0.16 * float(i) / float(PER_CHAPTER - 1)
+		# The first six levels keep their hand-made tuning; the rest of chapter 1 stays gentle.
+		return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 0.82, 0.78, 0.72][i]
+	var start: float = lerpf(0.86, 0.66, float(c - 1) / float(CHAPTERS.size() - 2))
+	var t: float = start - 0.12 * float(i) / float(PER_CHAPTER - 1)
 	if i == PER_CHAPTER - 1:
 		t -= 0.04
 	return t

@@ -50,12 +50,61 @@ func test_heavier_target_sways_more() -> void:
 	assert_gt(absf(g.shot_push(0)), before)
 
 
-func test_build_uses_turn() -> void:
+func test_build_then_fire_in_one_turn() -> void:
 	var g: SiegeGame = _game()
 	var o: SiegeGame.Outcome = g.build(0, g.towers[0].support_x())
 	assert_true(o.built)
+	assert_eq(g.turn, SiegeGame.PLAYER, "building doesn't end the turn")
+	assert_eq(g.turns, 0)
+	assert_false(g.build(0, g.towers[0].support_x()).built, "one block a turn")
+	g.fire(45.0, 0.5)
 	assert_eq(g.turn, SiegeGame.RIVAL)
 	assert_eq(g.turns, 1)
+	assert_false(g.built)
+	assert_true(g.build(0, g.towers[1].support_x()).built, "the rival may build on its turn")
+
+
+func test_sudden_death_hits_harder_and_calms_the_wind() -> void:
+	var g: SiegeGame = _game()
+	var calm: float = g.shot_damage(0)
+	assert_false(g.is_sudden())
+	g.turns = bal.sudden_turn
+	assert_true(g.is_sudden())
+	assert_almost_eq(g.shot_damage(0), calm * bal.sudden_damage, 0.0001)
+	g.level.wind = 2.0
+	g.level.gust = 0.0
+	g.turn = SiegeGame.RIVAL
+	g.fire(45.0, 0.5)
+	if g.state == SiegeGame.State.PLAYING:
+		assert_almost_eq(g.wind, 2.0 * bal.sudden_wind, 0.0001)
+
+
+func test_a_high_hit_shoves_further() -> void:
+	var g: SiegeGame = _game()
+	var t: SiegeTower = g.towers[1]
+	var r: Rect2 = t.block_rect(0)
+	assert_true(g.is_crit(t, 0, Vector2(r.position.x, r.end.y - 0.01)))
+	assert_false(g.is_crit(t, 0, Vector2(r.position.x, r.position.y + 0.01)))
+	var a: SiegeTower = t.duplicate_tower()
+	var b: SiegeTower = t.duplicate_tower()
+	var x0: float = a.blocks[0].x
+	g.strike(0, a, 0, ShotKind.BALL, false)
+	g.strike(0, b, 0, ShotKind.BALL, true)
+	assert_almost_eq(absf(b.blocks[0].x - x0), absf(a.blocks[0].x - x0) * bal.crit_push, 0.0001)
+
+
+func test_the_rival_builds_then_fires_in_one_turn() -> void:
+	var g: SiegeGame = _game()
+	g.fire(45.0, 0.5)
+	if g.state != SiegeGame.State.PLAYING:
+		return
+	var ai: SiegeAI = SiegeAI.new(g)
+	ai.build_bias = 1.0
+	ai.target_height = 99
+	var d: Dictionary = ai.decide()
+	if d["action"] == "build":
+		assert_true(g.build(int(d["kind"]), float(d["x"])).built)
+		assert_eq(ai.decide()["action"], "fire")
 
 
 func test_bad_build_keeps_turn() -> void:

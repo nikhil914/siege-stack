@@ -42,34 +42,34 @@ func test_select_and_cancel_place() -> void:
 	assert_eq(view.canvas.place_kind, -1)
 
 
-func test_building_ends_player_turn() -> void:
+func test_building_keeps_the_turn_for_a_shot() -> void:
 	var t: SiegeTower = view.game.towers[SiegeGame.PLAYER]
 	var before: int = t.block_count()
 	view.select_kind(0)
 	view.canvas.set_ghost(t.support_x())
 	assert_true(view.confirm_place())
 	assert_eq(t.block_count(), before + 1)
-	assert_eq(view.game.turn, SiegeGame.RIVAL)
-	assert_eq(view.mode, BattleView.Mode.BUSY)
-	assert_false(view.canvas.input_on)
+	assert_eq(view.game.turn, SiegeGame.PLAYER)
+	await wait_until(func() -> bool: return view.mode == BattleView.Mode.AIM, 10.0)
+	assert_eq(view.game.turn, SiegeGame.PLAYER)
+	view.select_kind(0)
+	assert_ne(view.mode, BattleView.Mode.PLACE, "one block a turn")
+	assert_true(view.fire(45.0, 0.5))
 
 
 func test_input_ignored_on_rival_turn() -> void:
-	view.select_kind(0)
-	view.canvas.set_ghost(view.game.towers[SiegeGame.PLAYER].support_x())
-	view.confirm_place()
+	assert_true(view.fire(45.0, 0.5))
 	assert_false(view.fire(45.0, 0.5))
 	view.select_kind(0)
 	assert_ne(view.mode, BattleView.Mode.PLACE)
 
 
 func test_rival_takes_its_turn() -> void:
-	view.select_kind(0)
-	view.canvas.set_ghost(view.game.towers[SiegeGame.PLAYER].support_x())
-	view.confirm_place()
-	await wait_until(func() -> bool: return view.mode == BattleView.Mode.AIM, 10.0)
-	assert_eq(view.game.turn, SiegeGame.PLAYER)
-	assert_eq(view.game.state, SiegeGame.State.PLAYING)
+	view.fire(45.0, 0.5)
+	await wait_until(func() -> bool: return view.mode == BattleView.Mode.AIM or view.game.state != SiegeGame.State.PLAYING, 15.0)
+	if view.game.state == SiegeGame.State.PLAYING:
+		assert_eq(view.game.turn, SiegeGame.PLAYER)
+		assert_eq(view.game.turns, 1)
 
 
 func test_finished_when_rival_crown_breaks() -> void:

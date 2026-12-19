@@ -29,6 +29,14 @@ extends Resource
 @export var max_blocks: int = 12
 ## Player turns before the battle is lost.
 @export var max_turns: int = 40
+## Player turn from which shots hit sudden_damage times harder and wind is scaled by
+## sudden_wind. 0 turns it off.
+@export var sudden_turn: int = 8
+@export var sudden_damage: float = 1.5
+@export var sudden_wind: float = 0.5
+## A strike in the top crit_band share of a block's height shoves crit_push times as far.
+@export var crit_band: float = 0.35
+@export var crit_push: float = 1.5
 @export var levels: Array[SiegeLevel] = []
 ## Chapter titles. Each chapter holds levels_per_chapter levels in order; the last one may hold fewer.
 @export var chapters: PackedStringArray = PackedStringArray()

@@ -16,6 +16,8 @@ const FIRE: Color = Color("#ff9a3c")
 const BAND: Color = Color(0.22, 0.24, 0.28, 0.9)
 ## Flight playback speed against real time, and the longest a flight may take on screen.
 const FLIGHT_SPEED: float = 1.6
+## The rival's shots play faster still, so its turn doesn't hold the player up.
+const RIVAL_FLIGHT: float = 1.5
 const MAX_FLIGHT_TIME: float = 3.5
 const GUIDE_POINTS: int = 45
 const MIN_DRAG: float = 30.0
@@ -359,6 +361,8 @@ func fly(s: SiegeShot, done: Callable) -> void:
 	_trails[clampi(s.shooter, 0, 1)] = PackedVector2Array()
 	var real_time: float = _flight_len * game.bal.step
 	_flight_rate = maxf(FLIGHT_SPEED, real_time / MAX_FLIGHT_TIME) / game.bal.step
+	if s.shooter != SiegeGame.PLAYER:
+		_flight_rate *= RIVAL_FLIGHT
 	_flying = true
 
 
@@ -447,6 +451,9 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 		_pop(Str.POP_TOPPLE, above, Color.WHITE)
 	elif o.broke:
 		_pop(Str.POP_SMASH, above, Ui.GOLD)
+	elif o.crits > 0:
+		_pop(Str.POP_HIGH, above, Ui.GOLD)
+		add_trauma(0.15)
 	elif o.damage > 0.0:
 		_pop(Str.POP_BOOM if o.kind == ShotKind.FIREPOT else Str.POP_CRACK, above, Ui.GOLD)
 	_impact_left = wait
