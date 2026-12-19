@@ -31,15 +31,190 @@ func levels_per_chapter() -> int:
 	return balance.levels_per_chapter
 
 
+## True while the game on screen is the daily siege.
+var _daily: bool = false
+
+
 func make_game(level: int) -> Control:
 	var view: BattleView = BattleView.new()
-	view.setup(balance, level, not Save.tutorial_done() and level == 0)
+	if _daily:
+		view.setup(balance, level, false, SiegeDaily.daily_level(balance, SiegeDaily.today(), level))
+	else:
+		view.setup(balance, level, not Save.tutorial_done() and level == 0)
 	return view
+
+
+func show_title() -> void:
+	_daily = false
+	super()
+
+
+func show_levels() -> void:
+	_daily = false
+	super()
 
 
 func title_buttons(box: VBoxContainer) -> void:
 	if Save.has_progress():
+		var day: int = SiegeDaily.today()
+		var sub: String = Str.DAILY_STREAK % Save.daily_streak(day) if Save.daily_won_today(day) else Str.DAILY_READY
+		box.add_child(Ui.button_secondary(Str.DAILY_BUTTON % sub, show_daily))
 		box.add_child(Ui.button_secondary("%s   %s" % [Str.ARMORY, Str.GOLD % Save.gold()], show_armory))
+
+
+func _daily_index() -> int:
+	return Save.daily_index(SiegeDaily.today(), Save.next_level(level_count()))
+
+
+func start_daily() -> void:
+	_close_overlay()
+	_start_daily_game(_daily_index())
+
+
+func _start_daily_game(index: int) -> void:
+	_daily = true
+	_set_screen("game", 0)
+	_level = index
+	_game = make_game(index)
+	_game.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_game.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_game.connect("finished", _on_finished)
+	_game.connect("pause_requested", show_pause)
+	_root.add_child(_game)
+	_art.visible = false
+
+
+func start_game(level: int) -> void:
+	if _daily:
+		_start_daily_game(level)
+		return
+	super(level)
+
+
+func _on_finished(won: bool, stars: int, text: String) -> void:
+	if not _daily:
+		super(won, stars, text)
+		return
+	Sfx.play("win" if won else "lose")
+	Sfx.pattern("win" if won else "lose")
+	var info: Dictionary = _game.call("result_info")
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(Ui.label(str(info.get("head", "")), Ui.FONT_BIG, Ui.GOLD if won else Ui.BAD))
+	box.add_child(Ui.label(Str.DAILY_HEAD, Ui.FONT, Ui.MUTED))
+	var reward: String = str(info.get("reward", ""))
+	if reward != "":
+		var r: Label = Ui.label(reward, Ui.FONT, Ui.GOLD)
+		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(r)
+	box.add_child(Ui.spacer())
+	var again: Button = Ui.button(Str.RETRY if not won else Str.DAILY_AGAIN, func() -> void:
+		_close_overlay()
+		_start_daily_game(_level))
+	if won:
+		Ui.style_secondary(again)
+	var back: Button = Ui.button(Str.DAILY, func() -> void:
+		_close_overlay()
+		show_daily())
+	if not won:
+		Ui.style_secondary(back)
+	box.add_child(back if won else again)
+	box.add_child(again if won else back)
+	_show_overlay(box, "daily_results", true)
+	(back if won else again).grab_focus.call_deferred()
+
+
+func _leave_game() -> void:
+	if _daily:
+		show_daily()
+		return
+	super()
+
+
+## The daily siege, today's three tasks and the chest progress of each chapter reached.
+func show_daily() -> void:
+	_daily = false
+	_set_screen("daily")
+	var day: int = SiegeDaily.today()
+	var box: VBoxContainer = Ui.vbox(Ui.S2)
+	box.add_child(_top_bar(Str.DAILY, show_title))
+	var per: int = maxi(balance.levels_per_chapter, 1)
+	var chapter: int = balance.chapter_of(Save.next_level(level_count()))
+	# Stars won before chests existed still count: open what they have earned.
+	var back_pay: int = 0
+	for c: int in range(0, chapter + 1):
+		back_pay += Save.open_chests(c, Save.chapter_stars(c, per))
+	if back_pay > 0:
+		box.add_child(Ui.label(Str.CHEST_PAID % back_pay, Ui.FONT, Ui.GOLD))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list: VBoxContainer = Ui.vbox(Ui.S2)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var siege: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
+	var sbox: VBoxContainer = Ui.vbox(Ui.S1)
+	var index: int = _daily_index()
+	sbox.add_child(Ui.label(Str.DAILY_TITLE % level_name(index), Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var won: bool = Save.daily_won_today(day)
+	var streak: int = Save.daily_streak(day)
+	var next_streak: int = SiegeDaily.streak_after(int(Save.get_value("daily_won", -1)), int(Save.get_value("daily_streak", 0)), day)
+	var note: Label = Ui.label(Str.DAILY_DONE if won else Str.DAILY_NOTE % SiegeDaily.daily_pay(next_streak), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sbox.add_child(note)
+	sbox.add_child(Ui.label(Str.DAILY_STREAK % streak, Ui.FONT_SMALL, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT))
+	var play: Button = Ui.button(Str.DAILY_AGAIN if won else Str.DAILY_PLAY, start_daily)
+	if won:
+		Ui.style_secondary(play)
+	sbox.add_child(play)
+	siege.add_child(Ui.margin(sbox, Ui.S2))
+	list.add_child(siege)
+
+	var tasks: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
+	var tbox: VBoxContainer = Ui.vbox(Ui.S1)
+	tbox.add_child(Ui.label(Str.TASKS_HEAD, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	tbox.add_child(Ui.label(Str.TASKS_NOTE % SiegeDaily.TASK_PAY, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	for id: String in Save.tasks(day, Save.owned_tank_count() > 1, not ShotKind.opened(chapter).is_empty()):
+		var need: int = int(SiegeDaily.TASKS[id])
+		var have: int = Save.task_progress(id)
+		var row: HBoxContainer = Ui.hbox(Ui.S2)
+		var name: Label = Ui.label(str(Str.TASK_NAMES[id]) % need, Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name)
+		var count: Label = Ui.label(Str.TASK_DONE if have >= need else Str.TASK_COUNT % [have, need], Ui.FONT_SMALL, Ui.GOOD if have >= need else Ui.GOLD)
+		count.autowrap_mode = TextServer.AUTOWRAP_OFF
+		row.add_child(count)
+		tbox.add_child(row)
+	tasks.add_child(Ui.margin(tbox, Ui.S2))
+	list.add_child(tasks)
+
+	var chests: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
+	var cbox: VBoxContainer = Ui.vbox(Ui.S1)
+	cbox.add_child(Ui.label(Str.CHEST_HEAD, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var cnote: Label = Ui.label(Str.CHEST_NOTE, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	cnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cbox.add_child(cnote)
+	for c: int in range(0, chapter + 1):
+		var got: int = Save.chapter_stars(c, per)
+		var row: HBoxContainer = Ui.hbox(Ui.S2)
+		var name: Label = Ui.label(Str.CHEST_ROW % [balance.chapters[c], got], Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name)
+		for i: int in SiegeDaily.CHEST_STARS.size():
+			var open: bool = Save.chest_open(c, i)
+			var chest: Label = Ui.label("%d" % SiegeDaily.CHEST_PAY[i], Ui.FONT_SMALL, Ui.GOOD if open else Ui.MUTED)
+			chest.autowrap_mode = TextServer.AUTOWRAP_OFF
+			chest.custom_minimum_size = Vector2(90, 0)
+			row.add_child(chest)
+		cbox.add_child(row)
+	chests.add_child(Ui.margin(cbox, Ui.S2))
+	list.add_child(chests)
+
+	scroll.add_child(list)
+	box.add_child(scroll)
+	_root.add_child(box)
+	_fade_in(box)
+	play.grab_focus.call_deferred()
 
 
 ## Upgrades for shots, cannon and keep, bought with Gold.

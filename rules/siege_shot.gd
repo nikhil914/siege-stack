@@ -2,7 +2,7 @@ class_name SiegeShot
 extends RefCounted
 ## A planned cannon shot: the flight path and what it ends on. Planning changes nothing.
 
-enum Hit { MISS, GROUND, KEEP, BLOCK }
+enum Hit { MISS, GROUND, KEEP, BLOCK, WALL }
 
 var shooter: int = 0
 var points: PackedVector2Array = PackedVector2Array()

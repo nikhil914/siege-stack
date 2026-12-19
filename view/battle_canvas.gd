@@ -14,6 +14,8 @@ const SHOT_COLOURS: Array[Color] = [Color(0.1, 0.1, 0.12), Color("#7a6a5c"), Col
 		Color("#c94f4f"), Color("#8a8f99"), Color("#3d4a5c"), Color("#b0863c"), Color("#2b2b30"), Color("#5fa06a")]
 const SHOT_SIZES: Array[float] = [1.0, 1.45, 1.15, 1.2, 1.0, 1.1, 1.05, 1.15, 0.9, 0.8, 1.2]
 const FIRE: Color = Color("#ff9a3c")
+const WALL: Color = Color("#8f8f9c")
+const WATER: Color = Color("#3d6f9c")
 const BAND: Color = Color(0.22, 0.24, 0.28, 0.9)
 ## Flight playback speed against real time, and the longest a flight may take on screen.
 const FLIGHT_SPEED: float = 1.6
@@ -399,6 +401,11 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 		SiegeShot.Hit.BLOCK:
 			_burst(s.end, hit_colour, 6, 3.0)
 			_chips(s.end, hit_colour, 5, 3.5)
+		SiegeShot.Hit.WALL:
+			_burst(s.end, WALL, 8, 3.0)
+			_chips(s.end, WALL, 6, 3.5)
+			add_trauma(0.25)
+			_pop(Str.POP_WALL_DOWN if game.wall_hp <= 0.0 else Str.POP_WALL, s.end + Vector2(0.0, 0.8), Ui.GOLD)
 	if s.hit != SiegeShot.Hit.MISS:
 		_flashes.append({"pos": s.end, "t": 0.0, "big": s.hit == SiegeShot.Hit.BLOCK})
 	# The Splitter's other pieces land too.
@@ -908,6 +915,7 @@ func _draw() -> void:
 	Backdrop.draw(self, Rect2(Vector2.ZERO, size), _ground_y(), _pal, float(level_index))
 	_draw_clouds()
 	_draw_trails()
+	_draw_boss()
 	_draw_keeps()
 	_draw_crew()
 	for side: int in 2:
@@ -934,6 +942,43 @@ func _draw_clouds() -> void:
 		draw_circle(Vector2(x + r * 1.1, y + r * 0.25), r * 0.8, col)
 		draw_circle(Vector2(x - r * 1.0, y + r * 0.3), r * 0.7, col)
 		draw_rect(Rect2(x - r * 1.6, y + r * 0.3, r * 3.4, r * 0.6), col)
+
+
+## The boss twist: a stone shield wall in front of the rival keep, or a raft under a drifting keep.
+func _draw_boss() -> void:
+	var ink_w: float = maxf(_px * 0.06, 2.5)
+	if game.wall_hp > 0.0:
+		var w: Rect2 = game.wall_rect()
+		var r: Rect2 = _screen_rect(w)
+		draw_rect(r.grow(ink_w), BlockArt.INK)
+		draw_rect(r, WALL)
+		var rows: int = 4
+		for row: int in range(1, rows):
+			var y: float = r.position.y + r.size.y * float(row) / float(rows)
+			draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), WALL.darkened(0.3), maxf(ink_w * 0.5, 1.5))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, maxf(r.size.y * 0.06, 3.0))), WALL.lightened(0.25))
+		var lost: float = 1.0 - game.wall_hp / SiegeBoss.WALL_HP
+		if lost > 0.0:
+			_draw_cracks(w, lost, WALL.darkened(0.7))
+	if game.boss == SiegeBoss.BARGE:
+		var k: Rect2 = game.towers[SiegeGame.RIVAL].keep_rect()
+		var raft: Rect2 = _screen_rect(Rect2(k.position.x - 0.5, 0.0, k.size.x + 1.0, 0.5))
+		var water: Rect2 = _screen_rect(Rect2(k.position.x - 1.6, 0.0, k.size.x + 3.2, 0.22))
+		draw_rect(water, WATER)
+		for i: int in 6:
+			var x: float = water.position.x + water.size.x * (float(i) + 0.5 + 0.2 * sin(_t * 2.0 + float(i))) / 6.0
+			draw_line(Vector2(x - 8.0, water.position.y), Vector2(x + 8.0, water.position.y), WATER.lightened(0.4), 2.0)
+		draw_rect(raft.grow(ink_w), BlockArt.INK)
+		draw_rect(raft, Color("#8a5a32"))
+		for i: int in range(1, 6):
+			var x: float = raft.position.x + raft.size.x * float(i) / 6.0
+			draw_line(Vector2(x, raft.position.y), Vector2(x, raft.end.y), Color("#5e3b1f"), maxf(ink_w * 0.6, 1.5))
+
+
+## A short word over the rival keep when its boss twist acts.
+func boss_note(text: String) -> void:
+	var t: SiegeTower = game.towers[SiegeGame.RIVAL]
+	_pop(text, Vector2(t.base_x, t.top_y() + 1.2), Ui.GOLD)
 
 
 func _draw_keeps() -> void:
