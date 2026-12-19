@@ -6,6 +6,7 @@ Small offline Android artillery game in Godot 4. Build your tower block by block
 - A heavier tower hits harder, but every hit on it shoves it further. When the weight above a block slides past that block's edge, everything above falls, crown included.
 - Wood is light and wide, iron is heavy and narrow, stone sits between. Later chapters add beam (very wide and light) and lead (narrow and very heavy).
 - 100 levels in ten chapters against a computer rival, with wind that shifts every turn. Each chapter brings one new twist: a new block, a fortified rival keep, strong coastal wind, long range, a rival that aims at your crown or at your base, or a turn limit. Stars for winning, finishing under par, and losing no blocks.
+- From chapter 2 a crew member joins your cannon in each chapter with a power shot: Bruna's Boulder shoves hard, Ember's Firepot cracks the blocks around the one it hits, Wren's Kite rides the wind, and Tock's Splitter breaks into three at the top of its arc. Each power has one or two charges per battle; the rival gets each one a chapter later.
 
 ## Layout
 

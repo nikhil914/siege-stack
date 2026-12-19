@@ -12,6 +12,7 @@ const RIVAL_DELAY: float = 0.6
 const BAR_H: int = 132
 const HUD_H: int = 124
 const KIND_W: int = 300
+const SHOT_W: int = 112
 ## Delay before the result sheet, so the last fall stays on screen.
 const END_DELAY: float = 0.5
 
@@ -39,6 +40,10 @@ var _kind_buttons: Array[Button] = []
 var _kind_ids: PackedInt32Array = PackedInt32Array()
 var _kind_pulse: Tween
 var _place_button: Button
+## ShotKind the player will fire next. Goes back to the Ball after every shot.
+var shot_kind: int = ShotKind.BALL
+var _shots: HBoxContainer
+var _shot_buttons: Array[Button] = []
 var _cancel_button: Button
 var _was_mine: bool = true
 ## True once the player has fired or built, which hides the level note.
@@ -68,6 +73,14 @@ func level_note() -> String:
 		for k: int in kinds:
 			words.append(balance.blocks[k].title)
 		parts.append(Str.NOTE_KINDS % Str.AND.join(words))
+	if level_index % maxi(balance.levels_per_chapter, 1) == 0:
+		var chapter: int = balance.chapter_of(level_index)
+		for k: int in range(1, ShotKind.COUNT):
+			if ShotKind.unlock_chapter(k, SiegeGame.PLAYER) == chapter and game.has_powers(SiegeGame.PLAYER):
+				parts.append(Str.NOTE_NEW_SHOT[k])
+		for k: int in range(1, ShotKind.COUNT):
+			if ShotKind.unlock_chapter(k, SiegeGame.RIVAL) == chapter and game.has_powers(SiegeGame.RIVAL):
+				parts.append(Str.NOTE_RIVAL_SHOT % Str.SHOTS[k])
 	if lv.rival_toughness > 1.0:
 		parts.append(Str.NOTE_FORTIFIED % roundi((lv.rival_toughness - 1.0) * 100.0))
 	match lv.ai_focus:
@@ -257,6 +270,24 @@ func _build_bar() -> HBoxContainer:
 		_kind_ids.append(k)
 	var gap: Control = Ui.spacer()
 	bar.add_child(gap)
+	_shots = Ui.hbox(Ui.S1)
+	_shots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shots.visible = game.has_powers(SiegeGame.PLAYER)
+	for k: int in ShotKind.COUNT:
+		var kind: int = k
+		var b: Button = Button.new()
+		b.custom_minimum_size = Vector2(SHOT_W, BAR_H)
+		var face: ShotFace = ShotFace.new()
+		face.kind = k
+		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		b.add_child(face)
+		b.pressed.connect(func() -> void:
+			Sfx.play("tap")
+			Sfx.buzz(Sfx.TICK_MS)
+			select_shot(kind))
+		_shots.add_child(b)
+		_shot_buttons.append(b)
+	bar.add_child(_shots)
 	_cancel_button = Ui.button_secondary(Str.CANCEL, cancel_place, 240)
 	_place_button = Ui.button(Str.PLACE, confirm_place, 280)
 	bar.add_child(_cancel_button)
@@ -276,6 +307,15 @@ func select_kind(kind: int) -> void:
 	if coach == Coach.BUILD:
 		coach = Coach.PLACE
 	_set_mode(Mode.PLACE)
+
+
+## Picks the shot to fire next. Ignored outside the player's aiming turn or without a charge.
+func select_shot(kind: int) -> void:
+	if mode != Mode.AIM or not _player_free() or not game.can_use(SiegeGame.PLAYER, kind):
+		return
+	shot_kind = ShotKind.BALL if shot_kind == kind else kind
+	canvas.aim_kind = shot_kind
+	_refresh()
 
 
 func cancel_place() -> void:
@@ -315,7 +355,10 @@ func fire(angle: float, power: float) -> bool:
 	if coach == Coach.AIM:
 		_coach_fired = true
 	_acted = true
-	play_shot(game.plan_shot(SiegeGame.PLAYER, canvas.aim_angle, canvas.aim_power))
+	var kind: int = shot_kind if game.can_use(SiegeGame.PLAYER, shot_kind) else ShotKind.BALL
+	shot_kind = ShotKind.BALL
+	canvas.aim_kind = ShotKind.BALL
+	play_shot(game.plan_shot(SiegeGame.PLAYER, canvas.aim_angle, canvas.aim_power, -1, kind))
 	return true
 
 
@@ -409,7 +452,7 @@ func _rival_turn() -> void:
 	var angle: float = clampf(float(d.get("angle", 45.0)), balance.min_angle, balance.max_angle)
 	var power: float = clampf(float(d.get("power", 0.6)), 0.0, 1.0)
 	canvas.rival_angle = angle
-	play_shot(game.plan_shot(SiegeGame.RIVAL, angle, power))
+	play_shot(game.plan_shot(SiegeGame.RIVAL, angle, power, -1, int(d.get("shot", ShotKind.BALL))))
 
 
 func _check_end() -> bool:
@@ -438,6 +481,7 @@ func _set_mode(m: Mode) -> void:
 	var placing: bool = m == Mode.PLACE
 	_place_button.visible = placing
 	_cancel_button.visible = placing
+	_shots.visible = not placing and game.has_powers(SiegeGame.PLAYER)
 	if placing:
 		_place_button.disabled = not canvas.ghost_ok()
 	_refresh()
@@ -448,7 +492,7 @@ func _refresh() -> void:
 		return
 	var you: SiegeTower = game.towers[SiegeGame.PLAYER]
 	var them: SiegeTower = game.towers[SiegeGame.RIVAL]
-	_you_weight.text = "%s   %s" % [Str.WEIGHT % _num(you.weight()), Str.HIT % _num(game.shot_damage(SiegeGame.PLAYER))]
+	_you_weight.text = "%s   %s" % [Str.WEIGHT % _num(you.weight()), Str.HIT % _num(game.shot_damage(SiegeGame.PLAYER, shot_kind))]
 	_you_blocks.text = Str.BLOCKS_LEFT % [you.block_count(), balance.max_blocks]
 	_rival_weight.text = Str.WEIGHT % _num(them.weight())
 	var playing: bool = game.state == SiegeGame.State.PLAYING
@@ -482,6 +526,22 @@ func _refresh() -> void:
 		sw.dim = off
 		sw.queue_redraw()
 		_style_kind(b, mode == Mode.PLACE and place_kind == k)
+	var chapter: int = balance.chapter_of(level_index)
+	for k: int in _shot_buttons.size():
+		var b: Button = _shot_buttons[k]
+		var face: ShotFace = b.get_child(0)
+		var left: int = game.charges(SiegeGame.PLAYER, k)
+		face.locked = ShotKind.unlock_chapter(k, SiegeGame.PLAYER) > chapter
+		face.unlock = ShotKind.unlock_chapter(k, SiegeGame.PLAYER) + 1
+		face.left = left
+		b.disabled = mode != Mode.AIM or not mine or not game.can_use(SiegeGame.PLAYER, k)
+		face.dim = b.disabled
+		face.queue_redraw()
+		_style_kind(b, k == shot_kind and k != ShotKind.BALL)
+		var state: String = Str.A11Y_SHOT_ALWAYS if left < 0 else Str.A11Y_SHOT_LEFT % left
+		if face.locked:
+			state = Str.A11Y_SHOT_LOCKED % face.unlock
+		b.accessibility_name = Str.A11Y_SHOT % [Str.SHOTS[k], state]
 	_refresh_coach()
 	canvas.accessibility_name = Str.A11Y_FIELD % [_num(you.weight()), _num(them.weight()), _turn_label.text]
 
@@ -555,3 +615,51 @@ class FlagSwatch:
 		var top: float = size.y * 0.5 - 34.0
 		draw_line(Vector2(x, top), Vector2(x, top + 68.0), Ui.MUTED, 4.0)
 		Banner.draw_flag(self, Vector2(x, top + 2.0), 40.0, 30.0, colour, forked, 0.0, -1.0 if forked else 1.0)
+
+
+## A shot chip's face: the crew member who fires it, the shot, and the charges left.
+class ShotFace:
+	extends Control
+	static var _heads: Dictionary = {}
+	var kind: int = ShotKind.BALL
+	var left: int = -1
+	var locked: bool = false
+	var unlock: int = 1
+	var dim: bool = false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var tint: Color = Color(1, 1, 1, 0.35) if dim else Color.WHITE
+		var tex: Texture2D = Crew.texture(Crew.PLAYER_IDS[kind])
+		var region: Rect2 = _head(tex)
+		var tall: float = size.y * 0.6
+		var wide: float = tall * region.size.x / region.size.y
+		draw_texture_rect_region(tex, Rect2(Vector2((size.x - wide) * 0.5, 10.0), Vector2(wide, tall)), region, tint)
+		var at: Vector2 = Vector2(size.x * 0.5, size.y - 26.0)
+		if locked:
+			_say(Str.SHOT_LOCKED % unlock, at, Ui.MUTED)
+			return
+		if left < 0:
+			BattleCanvas.draw_shot(self, at, kind, 12.0, 0.0, 0.0)
+			return
+		# The Kite tilts nose up so its tail stays on the chip.
+		var kite: bool = kind == ShotKind.KITE
+		BattleCanvas.draw_shot(self, at + Vector2(-18.0 if kite else -22.0, 0.0), kind, 9.0 if kite else 12.0, -0.7 if kite else 0.0, 0.0)
+		_say(Str.SHOT_LEFT % left, at + Vector2(18.0, 0.0), Ui.TEXT if left > 0 else Ui.MUTED)
+
+	## The top of the drawn figure, as wide as it is and a little taller, where the face is.
+	static func _head(tex: Texture2D) -> Rect2:
+		if _heads.has(tex):
+			return _heads[tex]
+		var used: Rect2 = Rect2(tex.get_image().get_used_rect())
+		var r: Rect2 = Rect2(used.position, Vector2(used.size.x, minf(used.size.y, used.size.x * 1.1)))
+		_heads[tex] = r
+		return r
+
+	func _say(text: String, centre: Vector2, col: Color) -> void:
+		var font: Font = get_theme_default_font()
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT_SMALL).x
+		var base: Vector2 = Vector2(centre.x - w * 0.5, centre.y + Ui.FONT_SMALL * 0.35)
+		draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT_SMALL, col)

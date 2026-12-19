@@ -136,6 +136,23 @@ func _run() -> void:
 	v.call("play_shot", s)
 	await _until(func() -> bool: return float(c.call("slow_left")) > 0.0)
 	await _snap_frozen(c, out + "/17-crown-down.png", 14)
+
+	# Shot powers: the chips with the Splitter picked, then its pieces fanning out.
+	_main.call("start_game", 40)
+	v = _view()
+	c = v.get("canvas")
+	g = v.get("game")
+	await _snap(out + "/tmp.png", 20)
+	v.call("select_shot", ShotKind.SPLITTER)
+	var ai: SiegeAI = SiegeAI.new(g)
+	var found: Dictionary = ai.aim_at(SiegeGame.PLAYER, 1, ShotKind.SPLITTER)
+	if not found.is_empty():
+		c.set("aim_angle", (found["aim"] as Vector2).x)
+		c.set("aim_power", (found["aim"] as Vector2).y)
+	await _snap(out + "/18-shot-chips.png", 10)
+	v.call("fire", c.get("aim_angle"), c.get("aim_power"))
+	await _until(func() -> bool: return float(c.get("_flight_t")) > float((c.get("_flight") as PackedVector2Array).size() + 12))
+	await _snap_frozen(c, out + "/19-splitter.png", 4)
 	DirAccess.remove_absolute(out + "/tmp.png")
 
 	_main.call("show_settings")

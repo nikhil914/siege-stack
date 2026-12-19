@@ -3,7 +3,8 @@ extends SceneTree
 ##
 ## Tuning takes a while. To spread it over several cores, run `-- part K N` for K in 0..N-1 at the
 ## same time, each with its output in a file, then `-- apply FILE...` with those files to write
-## the data from what they found.
+## the data from what they found. `-- part K N FILE...` skips the levels those files already hold,
+## to retune only some levels.
 ##
 ## Levels come from SiegeLevelPlan. For every generated level the rival's aim noise is tuned
 ## until SiegeBot wins about SiegeLevelPlan.target_win() of its battles, then par is set from
@@ -33,12 +34,14 @@ const BATTLES: int = 40
 ## Range searched for the rival's aim noise, in degrees.
 const AIM_MIN: float = 2.0
 const AIM_MAX: float = 14.0
+## When even that sloppy a rival wins too often, the search goes on up to this.
+const AIM_WIDE: float = 24.0
 const AIM_STEPS: int = 7
 ## Share of the scripted wins that should come in at or under par.
 const PAR_SHARE: float = 0.6
 ## When even the sharpest rival loses too often, its keep is fortified in these steps, up to TOUGH_MAX.
 const TOUGH_STEP: float = 0.1
-const TOUGH_MAX: float = 2.0
+const TOUGH_MAX: float = 3.0
 ## How far above the target win share a level may stay before it is fortified.
 const SLACK: float = 0.04
 
@@ -61,21 +64,27 @@ func _init() -> void:
 	var part: int = 0
 	var parts: int = 1
 	var found: Dictionary = {}
+	var files: PackedStringArray = PackedStringArray()
 	if args.size() >= 3 and args[0] == "part":
+		# Files after K N hold levels already tuned, which this part skips.
 		part = int(args[1])
 		parts = maxi(int(args[2]), 1)
+		files = args.slice(3)
 	elif args.size() >= 2 and args[0] == "apply":
-		for path: String in args.slice(1):
-			for line: String in FileAccess.get_file_as_string(path).split("\n"):
-				if line.begins_with("TUNE "):
-					var d: Variant = JSON.parse_string(line.substr(5))
-					if d is Dictionary:
-						found[int(d["i"])] = d
+		files = args.slice(1)
+	for path: String in files:
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			if line.begins_with("TUNE "):
+				var d: Variant = JSON.parse_string(line.substr(5))
+				if d is Dictionary:
+					found[int(d["i"])] = d
 	var levels: Array[SiegeLevel] = SiegeLevelPlan.build()
 	bal.levels = levels
 	for i: int in levels.size():
 		var lv: SiegeLevel = levels[i]
 		if SiegeLevelPlan.is_original(i):
+			continue
+		if found.has(i) and parts > 1:
 			continue
 		if found.has(i):
 			var d: Dictionary = found[i]
@@ -117,6 +126,8 @@ func _tune(bal: SiegeBalance, lv: SiegeLevel, bot: SiegeBot, target: float) -> v
 	while lv.ai_aim_error <= AIM_MIN + 0.1 and share > target + SLACK and lv.rival_toughness < TOUGH_MAX - 0.001:
 		lv.rival_toughness = snappedf(lv.rival_toughness + TOUGH_STEP, 0.05)
 		share = _search_aim(bal, lv, bot, target)
+	if lv.ai_aim_error >= AIM_MAX - 0.1 and share < target - SLACK:
+		share = _search_aim(bal, lv, bot, target, AIM_MAX, AIM_WIDE)
 	var turns: PackedInt32Array = bot.run(bal, lv, BATTLES)["won_turns"]
 	turns.sort()
 	var par: int = 8
@@ -127,9 +138,7 @@ func _tune(bal: SiegeBalance, lv: SiegeLevel, bot: SiegeBot, target: float) -> v
 
 
 ## Binary search on the rival's aim noise. Returns the win share at the value it settles on.
-func _search_aim(bal: SiegeBalance, lv: SiegeLevel, bot: SiegeBot, target: float) -> float:
-	var lo: float = AIM_MIN
-	var hi: float = AIM_MAX
+func _search_aim(bal: SiegeBalance, lv: SiegeLevel, bot: SiegeBot, target: float, lo: float = AIM_MIN, hi: float = AIM_MAX) -> float:
 	for step: int in AIM_STEPS:
 		var mid: float = (lo + hi) * 0.5
 		_set_aim(lv, mid)

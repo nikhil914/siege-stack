@@ -193,6 +193,8 @@ static func _generated(index: int) -> SiegeLevel:
 
 	lv.player_kinds = PackedInt32Array(mine)
 	lv.rival_kinds = PackedInt32Array(theirs)
+	lv.player_shots = ShotKind.charges_for(SiegeGame.PLAYER, c)
+	lv.rival_shots = ShotKind.charges_for(SiegeGame.RIVAL, c)
 	lv.player_start = _stack(rng, mine, 2)
 	lv.rival_start = _stack(rng, theirs, rival_height)
 	lv.ai_target_height = maxi(lv.ai_target_height, rival_height)

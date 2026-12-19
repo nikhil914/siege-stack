@@ -57,6 +57,22 @@ const NOTE_NEW_KIND: Dictionary = {
 	3: "New block: Beam. Wide and light, it steadies a leaning tower.",
 	4: "New block: Lead. Narrow and very heavy, it makes every shot hit harder.",
 }
+## A power shot that joins the player's cannon or the rival's in this chapter, by ShotKind.
+const NOTE_NEW_SHOT: Dictionary = {
+	1: "New shot: Bruna's Boulder. Heavy and short-ranged, it shoves blocks almost twice as far.",
+	2: "New shot: Ember's Firepot. It also cracks the blocks just above and below the one it hits.",
+	3: "New shot: Wren's Kite. It floats and rides the wind, and lands with a hard shove.",
+	4: "New shot: Tock's Splitter. It splits into three at the top of its arc.",
+}
+const NOTE_RIVAL_SHOT: String = "The rival now fires the %s too."
+## Shot names by ShotKind, and the chip's charge and lock labels.
+const SHOTS: Array[String] = ["Ball", "Boulder", "Firepot", "Kite", "Splitter"]
+const SHOT_LEFT: String = "x%d"
+const SHOT_LOCKED: String = "Ch %d"
+const A11Y_SHOT: String = "%s shot, %s"
+const A11Y_SHOT_LEFT: String = "%d left"
+const A11Y_SHOT_ALWAYS: String = "always ready"
+const A11Y_SHOT_LOCKED: String = "unlocks in chapter %d"
 const NOTE_KINDS: String = "You can only build %s here."
 const NOTE_FORTIFIED: String = "The rival's tower is fortified: its first blocks are %d%% tougher and slide less when hit."
 const NOTE_TURN_LIMIT: String = "Win within %d turns."
@@ -116,6 +132,7 @@ const POP_CRACK: String = "Crack!"
 const POP_SMASH: String = "Smash!"
 const POP_TOPPLE: String = "Topple!"
 const POP_CROWN: String = "Crown down!"
+const POP_BOOM: String = "Boom!"
 
 # What the crews say. Short, so a bubble stays small.
 const SAY_FIRE: Array[String] = ["Fire!", "Steady...", "Up and over!", "Mind the wind!"]
