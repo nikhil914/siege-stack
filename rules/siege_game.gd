@@ -44,6 +44,12 @@ var shots: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
 var built: bool = false
 ## The player's Armory levels by item id (see Armory). Set before start(); missing items are level 1.
 var gear: Dictionary = {}
+## Powers the player brings (ShotKind values) and the chapter index of the level. Set before
+## start(). With no loadout the player gets the level's own power charges, as the tuning bot does.
+var loadout: Array[int] = []
+var chapter: int = 0
+## True once the player has used the Repair Kit this turn.
+var repaired: bool = false
 
 
 func _init(balance: SiegeBalance, lvl: SiegeLevel) -> void:
@@ -72,6 +78,9 @@ func start() -> void:
 	end_text = ""
 	built = false
 	shots = [level.player_shots.duplicate(), level.rival_shots.duplicate()]
+	repaired = false
+	if not loadout.is_empty():
+		shots[PLAYER] = ShotKind.loadout_charges(chapter, loadout)
 	var mine: PackedInt32Array = shots[PLAYER]
 	for k: int in range(1, mine.size()):
 		if mine[k] > 0:
@@ -147,15 +156,19 @@ func can_use(side: int, kind: int) -> bool:
 	return kind == ShotKind.BALL or charges(side, kind) > 0
 
 
-## True when the level gives this side any power shots at all.
+## True when this side has any power shots this battle.
 func has_powers(side: int) -> bool:
-	return not (level.player_shots if side == PLAYER else level.rival_shots).is_empty()
+	var c: PackedInt32Array = shots[side]
+	for k: int in range(1, c.size()):
+		if c[k] > 0:
+			return true
+	return false
 
 
 ## Flies the shot through the current wind. Only the opposing tower can be hit.
 ## A kind the side has no charge for flies as a Ball.
 func plan_shot(side: int, angle_deg: float, power: float, max_points: int = -1, kind: int = ShotKind.BALL) -> SiegeShot:
-	var k: int = kind if can_use(side, kind) else ShotKind.BALL
+	var k: int = kind if can_use(side, kind) and not ShotKind.is_kit(kind) else ShotKind.BALL
 	var s: SiegeShot = SiegeShot.new()
 	s.shooter = side
 	s.kind = k
@@ -168,19 +181,37 @@ func plan_shot(side: int, angle_deg: float, power: float, max_points: int = -1, 
 	for i: int in target.blocks.size():
 		rects.append(target.block_rect(i).grow(bal.shot_radius))
 	var keep: Rect2 = target.keep_rect().grow(bal.shot_radius)
+	_aim_x = target.cannon_pos().x
+	if k == ShotKind.CHAIN:
+		s.points.append(pos)
+		_split(s, pos, vel, limit, rects, keep, ShotKind.CHAIN_PIECES, ShotKind.CHAIN_SPREAD)
+		return s
 	_fly(s, pos, vel, limit, rects, keep, k == ShotKind.SPLITTER)
 	return s
+
+
+## Where a Homing Missile steers: the rival's crown when the shot was planned.
+var _aim_x: float = 0.0
 
 
 func _fly(s: SiegeShot, pos: Vector2, vel: Vector2, limit: int, rects: Array[Rect2], keep: Rect2, split: bool) -> void:
 	var bound: float = level.distance * 1.5 + 6.0
 	var g: float = shot_gravity(s.kind)
 	var w: float = shot_wind(s.kind)
+	var dropping: bool = false
 	s.points.append(pos)
 	for i: int in limit:
 		var rising: bool = vel.y > 0.0
 		vel.x += w * bal.step
 		vel.y -= g * bal.step
+		if s.kind == ShotKind.HOMING and vel.y < 0.0:
+			vel.x += clampf(_aim_x - pos.x, -1.0, 1.0) * ShotKind.HOMING_PULL * bal.step
+		if s.kind == ShotKind.AIRSTRIKE and rising and vel.y <= 0.0:
+			# From the top of its arc an Airstrike drops straight down, out of the wind.
+			dropping = true
+		if dropping:
+			vel.x = 0.0
+			w = 0.0
 		pos += vel * bal.step
 		s.points.append(pos)
 		if split and rising and vel.y <= 0.0:
@@ -188,6 +219,9 @@ func _fly(s: SiegeShot, pos: Vector2, vel: Vector2, limit: int, rects: Array[Rec
 			return
 		var idx: int = _hit_rect(rects, pos)
 		if idx >= 0:
+			if s.kind == ShotKind.DRILL and s.pieces.is_empty() and not s.has_meta("bore"):
+				_bore(s, pos, vel, limit - i - 1, rects, keep, idx)
+				return
 			s.hit = SiegeShot.Hit.BLOCK
 			s.index = idx
 			s.end = pos
@@ -207,20 +241,56 @@ func _fly(s: SiegeShot, pos: Vector2, vel: Vector2, limit: int, rects: Array[Rec
 
 
 ## Breaks a Splitter into its fan of pieces at the top of its arc. The middle piece flies on
-## exactly as the whole shot would have, so aiming a Splitter is aiming its middle piece.
-func _split(s: SiegeShot, pos: Vector2, vel: Vector2, left: int, rects: Array[Rect2], keep: Rect2) -> void:
-	var mid: int = ShotKind.PIECES / 2
-	for j: int in ShotKind.PIECES:
+## exactly as the whole shot would have, so aiming a Splitter is aiming its middle piece. A Chain
+## Shot splits the same way as it leaves the cannon.
+func _split(s: SiegeShot, pos: Vector2, vel: Vector2, left: int, rects: Array[Rect2], keep: Rect2,
+		count: int = ShotKind.PIECES, spread: float = ShotKind.SPREAD) -> void:
+	var mid: int = floori(float(count) / 2.0)
+	for j: int in count:
 		var p: SiegeShot = SiegeShot.new()
 		p.shooter = s.shooter
 		p.kind = s.kind
-		p.velocity = vel.rotated(deg_to_rad(float(j - mid) * ShotKind.SPREAD))
+		var off: float = float(j - mid) if count % 2 == 1 else float(j) - 0.5
+		p.velocity = vel.rotated(deg_to_rad(off * spread))
 		_fly(p, pos, p.velocity, left, rects, keep, false)
 		s.pieces.append(p)
 	var lead: SiegeShot = s.pieces[mid]
 	s.hit = lead.hit
 	s.index = lead.index
 	s.end = lead.end
+
+
+## A Drill bores through the first block it meets and flies on, slower, at what lies behind.
+## Its two strikes become pieces: the block it bored through, then where it ends.
+func _bore(s: SiegeShot, pos: Vector2, vel: Vector2, left: int, rects: Array[Rect2], keep: Rect2, idx: int) -> void:
+	var first: SiegeShot = SiegeShot.new()
+	first.shooter = s.shooter
+	first.kind = s.kind
+	first.hit = SiegeShot.Hit.BLOCK
+	first.index = idx
+	first.end = pos
+	first.points = PackedVector2Array([pos])
+	var rest: Array[Rect2] = rects.duplicate()
+	rest[idx] = Rect2()
+	var on: SiegeShot = SiegeShot.new()
+	on.shooter = s.shooter
+	on.kind = s.kind
+	on.set_meta("bore", true)
+	on.velocity = vel * ShotKind.DRILL_KEEP
+	# Step past the block it bored through before looking for the next.
+	var exit: Vector2 = pos
+	var r: Rect2 = rects[idx]
+	var guard: int = 0
+	while r.has_point(exit) and guard < 120:
+		exit += on.velocity * bal.step
+		guard += 1
+	_fly(on, exit, on.velocity, maxi(left - guard, 1), rest, keep, false)
+	on.points.insert(0, pos)
+	s.pieces.append(first)
+	s.pieces.append(on)
+	s.hit = first.hit
+	s.index = first.index
+	s.end = pos
 
 
 func _hit_rect(rects: Array[Rect2], p: Vector2) -> int:
@@ -323,6 +393,37 @@ func strike(side: int, target: SiegeTower, idx: int, kind: int, crit: bool = fal
 	return broken
 
 
+## Uses a Repair Kit charge on the player's most battered block: back to full hit points and
+## half way back over the block beneath it. Doesn't end the turn; once a turn.
+func repair() -> Outcome:
+	var o: Outcome = Outcome.new()
+	o.side = turn
+	if state != State.PLAYING or turn != PLAYER or repaired or charges(PLAYER, ShotKind.REPAIR) <= 0:
+		return o
+	var t: SiegeTower = towers[PLAYER]
+	var worst: int = -1
+	var worst_score: float = 0.0
+	for i: int in t.block_count():
+		var b: SiegeTower.Block = t.blocks[i]
+		var under: float = t.base_x if i == 0 else t.blocks[i - 1].x
+		var score: float = (1.0 - b.hp / b.full_hp()) + absf(b.x - under) / maxf(b.def.width, 0.01)
+		if score > worst_score:
+			worst_score = score
+			worst = i
+	if worst < 0:
+		return o
+	var blk: SiegeTower.Block = t.blocks[worst]
+	blk.hp = blk.full_hp()
+	var below: float = t.base_x if worst == 0 else t.blocks[worst - 1].x
+	t.push(worst, (below - blk.x) * 0.5)
+	o.topples.append_array(t.settle())
+	_count_losses(PLAYER, o.topples)
+	shots[PLAYER][ShotKind.REPAIR] -= 1
+	repaired = true
+	o.built = true
+	return o
+
+
 ## Builds one block for the side whose turn it is. The turn goes on until that side fires.
 ## Fails if the side already built this turn or the spot is not allowed.
 func build(kind: int, x: float) -> Outcome:
@@ -368,6 +469,7 @@ func _end_turn() -> void:
 			return
 	turn = other(turn)
 	built = false
+	repaired = false
 	_roll_wind()
 
 

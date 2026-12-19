@@ -56,6 +56,8 @@ func show_armory() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var chapter: int = balance.chapter_of(Save.next_level(level_count()))
 	var first: Button
+	if not ShotKind.opened(chapter).is_empty():
+		list.add_child(_loadout_panel(chapter))
 	for id: String in Armory.items():
 		var row: Control = _armory_row(id, chapter)
 		list.add_child(row)
@@ -101,4 +103,44 @@ func _armory_row(id: String, chapter: int) -> PanelContainer:
 	row.add_child(buy)
 	panel.add_child(Ui.margin(row, Ui.S2))
 	panel.set_meta("button", buy)
+	return panel
+
+
+## Toggles for the powers to bring, at most ShotKind.LOADOUT.
+func _loadout_panel(chapter: int) -> PanelContainer:
+	var bring: Array[int] = ShotKind.loadout(chapter, Save.loadout())
+	var panel: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
+	var box: VBoxContainer = Ui.vbox(Ui.S1)
+	box.add_child(Ui.label(Str.LOADOUT_HEAD, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var note: Label = Ui.label(Str.LOADOUT_NOTE, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(note)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", Ui.S1)
+	grid.add_theme_constant_override("v_separation", Ui.S1)
+	for k: int in ShotKind.opened(chapter):
+		var kind: int = k
+		var on: bool = bring.has(k)
+		var b: Button
+		var text: String = "%s  %s" % [Str.SHOTS[k], "*" if on else ""]
+		if on:
+			b = Ui.button(Str.SHOTS[k], func() -> void: pass)
+		else:
+			b = Ui.button_secondary(Str.SHOTS[k], func() -> void:
+				var now: Array[int] = ShotKind.loadout(chapter, Save.loadout())
+				if now.size() >= ShotKind.LOADOUT:
+					now.remove_at(0)
+				now.append(kind)
+				Save.set_loadout(now)
+				show_armory())
+		b.toggle_mode = true
+		b.button_pressed = on
+		b.accessibility_name = Str.LOADOUT_A11Y % [Str.SHOTS[k], Str.LOADOUT_ON if on else Str.LOADOUT_OFF]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = text
+		grid.add_child(b)
+	box.add_child(grid)
+	panel.add_child(Ui.margin(box, Ui.S2))
+	panel.set_meta("button", grid.get_child(0))
 	return panel

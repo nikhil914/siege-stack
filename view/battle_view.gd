@@ -44,6 +44,8 @@ var _place_button: Button
 var shot_kind: int = ShotKind.BALL
 var _shots: HBoxContainer
 var _shot_buttons: Array[Button] = []
+## ShotKind on each chip: the Ball, then the powers brought.
+var _shot_ids: Array[int] = []
 var _cancel_button: Button
 var _was_mine: bool = true
 ## True once the player has fired or built, which hides the level note.
@@ -59,6 +61,9 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false) -> void:
 	level_index = level
 	game = SiegeGame.new(bal, bal.levels[level])
 	game.gear = Save.gear()
+	game.chapter = bal.chapter_of(level)
+	if ShotKind.opened(game.chapter).size() > 0:
+		game.loadout = ShotKind.loadout(game.chapter, Save.loadout())
 	game.start()
 	_rival = SiegeAI.new(game)
 	coach = Coach.AIM if with_coach else Coach.OFF
@@ -286,7 +291,9 @@ func _build_bar() -> HBoxContainer:
 	_shots = Ui.hbox(Ui.S1)
 	_shots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shots.visible = game.has_powers(SiegeGame.PLAYER)
-	for k: int in ShotKind.COUNT:
+	_shot_ids = [ShotKind.BALL]
+	_shot_ids.append_array(game.loadout)
+	for k: int in _shot_ids:
 		var kind: int = k
 		var b: Button = Button.new()
 		b.custom_minimum_size = Vector2(SHOT_W, BAR_H)
@@ -326,8 +333,27 @@ func select_kind(kind: int) -> void:
 func select_shot(kind: int) -> void:
 	if mode != Mode.AIM or not _player_free() or not game.can_use(SiegeGame.PLAYER, kind):
 		return
+	if ShotKind.is_kit(kind):
+		_repair()
+		return
 	shot_kind = ShotKind.BALL if shot_kind == kind else kind
 	canvas.aim_kind = shot_kind
+	_refresh()
+
+
+## Uses the Repair Kit at once; it needs no aim and the turn goes on.
+func _repair() -> void:
+	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
+	var o: SiegeGame.Outcome = game.repair()
+	if not o.built:
+		Sfx.play("invalid")
+		return
+	Sfx.play("place")
+	Sfx.pattern("tick")
+	canvas.repair_fx(SiegeGame.PLAYER)
+	canvas.crew_say(SiegeGame.PLAYER, Str.SAY_REPAIR, 1.0)
+	if not t.has_crown():
+		_check_end()
 	_refresh()
 
 
@@ -560,8 +586,9 @@ func _refresh() -> void:
 		sw.queue_redraw()
 		_style_kind(b, mode == Mode.PLACE and place_kind == k)
 	var chapter: int = balance.chapter_of(level_index)
-	for k: int in _shot_buttons.size():
-		var b: Button = _shot_buttons[k]
+	for n: int in _shot_buttons.size():
+		var k: int = _shot_ids[n]
+		var b: Button = _shot_buttons[n]
 		var face: ShotFace = b.get_child(0)
 		var left: int = game.charges(SiegeGame.PLAYER, k)
 		face.locked = ShotKind.unlock_chapter(k, SiegeGame.PLAYER) > chapter
@@ -665,7 +692,7 @@ class ShotFace:
 
 	func _draw() -> void:
 		var tint: Color = Color(1, 1, 1, 0.35) if dim else Color.WHITE
-		var tex: Texture2D = Crew.texture(Crew.PLAYER_IDS[kind])
+		var tex: Texture2D = Crew.texture(Crew.PLAYER_IDS[ShotKind.CREW[kind]])
 		var region: Rect2 = _head(tex)
 		var tall: float = size.y * 0.6
 		var wide: float = tall * region.size.x / region.size.y
