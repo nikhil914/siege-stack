@@ -121,6 +121,8 @@ func _run() -> void:
 	c.set("aim_angle", 40.0)
 	v.call("play_shot", s)
 	await _until(func() -> bool: return int(c.call("chunk_count")) > 0)
+	var crew: Array = c.get("crews")
+	crew[2].call("speak", "Brace!")
 	await _snap_frozen(c, out + "/16-hit.png", 9)
 
 	_main.call("start_game", 5)

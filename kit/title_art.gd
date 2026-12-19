@@ -24,6 +24,11 @@ func _draw() -> void:
 	Backdrop.draw(self, Rect2(Vector2.ZERO, size), g, Backdrop.palette(Backdrop.TITLE), 0.4)
 	_tower(size.x * 0.14, g, Ui.PLAYER, false, [0, 1, 2])
 	_tower(size.x * 0.86, g, Ui.RIVAL, true, [1, 0, 1])
+	var u: float = size.y * 0.1
+	_member("pip", Vector2(size.x * 0.14 + u * 1.85, g), u * 1.3, 1.0)
+	_member("bruna", Vector2(size.x * 0.14 - u * 1.85, g), u * 1.3, 1.0)
+	_member("snag", Vector2(size.x * 0.86 - u * 1.85, g), u * 1.3, 1.0)
+	_member("grudge", Vector2(size.x * 0.86 + u * 1.85, g), u * 1.3, 1.0)
 	var shade: Color = Ui.BG
 	shade.a = 0.35
 	draw_rect(Rect2(Vector2.ZERO, size), shade)
@@ -57,3 +62,15 @@ func _tower(x: float, g: float, banner: Color, forked: bool, kinds: Array) -> vo
 	var pole_base: Vector2 = Vector2(pole_top.x, y + ch)
 	draw_line(pole_base, pole_top, BlockArt.INK, 5.0)
 	Banner.draw_flag(self, pole_top, u * 0.75, u * 0.45, banner, forked, _t)
+
+
+## A crew member standing at feet, h pixels tall, gently bobbing unless motion is reduced.
+func _member(id: String, feet: Vector2, h: float, flip: float) -> void:
+	var tex: Texture2D = Crew.texture(id)
+	if tex == null:
+		return
+	var bob: float = 0.0 if Ui.reduce_motion() else 0.02 * sin(_t * 2.2 + feet.x)
+	var s: float = h / (Crew.ART_SIZE.y * 0.92)
+	draw_set_transform(feet, 0.0, Vector2(s * flip * (1.0 - bob * 0.5), s * (1.0 + bob)))
+	draw_texture(tex, -Crew.ART_FEET)
+	draw_set_transform(Vector2.ZERO)

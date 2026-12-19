@@ -86,6 +86,7 @@ const TIP_SHOT: String = "Tip: wind pushes every shot. Watch the chevrons and th
 const SOUND: String = "Sound"
 const VIBRATION: String = "Vibration"
 const SCREEN_SHAKE: String = "Screen shake"
+const CREW_SPEECH: String = "Crew speech"
 const REDUCE_MOTION: String = "Reduce motion"
 const REPLAY_TUTORIAL: String = "Replay tutorial"
 const TUTORIAL_RESET: String = "The tutorial will play on level 1."
@@ -115,3 +116,11 @@ const POP_CRACK: String = "Crack!"
 const POP_SMASH: String = "Smash!"
 const POP_TOPPLE: String = "Topple!"
 const POP_CROWN: String = "Crown down!"
+
+# What the crews say. Short, so a bubble stays small.
+const SAY_FIRE: Array[String] = ["Fire!", "Steady...", "Up and over!", "Mind the wind!"]
+const SAY_RIVAL_FIRE: Array[String] = ["Take that!", "Here it comes!", "Duck!", "Hah!"]
+const SAY_HIT: Array[String] = ["Ow!", "Hold together!", "Not the crown!", "Brace!"]
+const SAY_MISS: Array[String] = ["Phew!", "Too close!", "Missed us!"]
+const SAY_CROWN_WON: Array[String] = ["Hooray!", "Down it goes!"]
+const SAY_CROWN_LOST: Array[String] = ["Oh no!", "The crown!"]
