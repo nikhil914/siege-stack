@@ -58,7 +58,8 @@ func show_armory() -> void:
 	var first: Button
 	var tanks: PanelContainer = _tank_panel(chapter)
 	list.add_child(tanks)
-	first = tanks.get_meta("button", null) as Button
+	if tanks.has_meta("button"):
+		first = tanks.get_meta("button") as Button
 	if not ShotKind.opened(chapter).is_empty():
 		list.add_child(_loadout_panel(chapter))
 	for id: String in Armory.items():
