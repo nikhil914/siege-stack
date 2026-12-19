@@ -1,0 +1,71 @@
+# Store listing text
+
+Paste these into Play Console > Grow users > Store presence > Main store listing.
+
+## App name (max 30)
+
+Siege Stack: Tower Cannon
+
+(25 characters. The launcher label on the phone stays "Siege Stack".)
+
+## Short description (max 80)
+
+Stack your tower, fire at theirs, keep your crown up. Offline, no ads.
+
+## Full description (max 4000)
+
+Stack your tower, fire at theirs, keep your crown up.
+
+Siege Stack is a small turn-based artillery game. Each turn you may place one block under your crown, then you fire one shot at the rival's tower. A taller, heavier tower hits harder, but every hit shoves it further. When too much weight slides past a block's edge, everything above it falls, crown included.
+
+HOW IT PLAYS
+- Drag a block onto your tower: wood is light and wide, iron is heavy and narrow, stone sits between.
+- Drag to aim, watch the wind, and fire.
+- A shot that strikes high on a block shoves it further.
+- Knock the rival's crown down before they knock down yours.
+
+WHAT'S INSIDE
+- 100 levels in 10 chapters, each with a new twist: new blocks, fortified keeps, coastal wind, long range and smarter rivals.
+- Boss levels with a shield wall, a keep that rebuilds, or a tower on a drifting barge.
+- A crew of four with their own power shots: Boulder, Firepot, Kite and Splitter.
+- Six more powers of your own, from the Homing Missile and the Drill to the Airstrike and the Repair Kit.
+- The Armory: spend the Gold you win on upgrades and five tanks, from the Mortar to the Rocket Tank.
+- A daily siege with a streak, three daily tasks and chapter chests.
+- Three stars to earn on every level.
+
+PLAY YOUR WAY
+- No ads and no in-app purchases.
+- Works offline. No account needed.
+- Settings for sound, vibration, screen shake, reduced motion and crew speech.
+
+Build smart, aim high, and keep your crown up.
+
+## Category and tags
+
+- App or game: Game
+- Category: Strategy
+- Tags (pick up to 5 in the console): Artillery, Turn-based strategy, Physics, Offline, Single player
+
+## Contact details
+
+- Email: your developer contact email (required, shown publicly)
+- Website: https://github.com/nikhil914/siege-stack
+- Privacy policy URL: https://nikhil914.github.io/siege-stack/privacy/
+
+## Graphics (in graphics/)
+
+| Asset | File | Play spec |
+| --- | --- | --- |
+| App icon | icon-512.png | 512 x 512 PNG |
+| Feature graphic | feature-graphic.png | 1024 x 500, no alpha |
+| Phone screenshots | screenshot-1 to 6 | 1920 x 1080, 16:9 landscape (2 to 8 needed) |
+
+Screenshot 1 shows the aim arc mid-battle; keep it first. The screenshots come from `tools/shot.gd` with the 1.9.0 look and can be redrawn with:
+
+```sh
+godot --headless --path . --import
+xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 --resolution 1920x1080 \
+  -s res://tools/shot.gd -- /tmp/shots
+```
+
+It overwrites the local save with sample progress, so run it on a copy if you play on this machine.
