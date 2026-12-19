@@ -21,6 +21,7 @@ static func defaults() -> Dictionary:
 		"haptics": true,
 		"reduce_motion": DisplayServer.accessibility_should_reduce_animation(),
 		"shake": true,
+		"crew_speech": true,
 		"tutorial_done": false,
 		"last_level": 0,
 	}
@@ -119,6 +120,10 @@ func sound_on() -> bool:
 
 func haptics_on() -> bool:
 	return bool(data.get("haptics", true))
+
+
+func crew_speech_on() -> bool:
+	return bool(data.get("crew_speech", true))
 
 
 func shake_on() -> bool:

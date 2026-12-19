@@ -97,6 +97,11 @@ var _dust: Array[Dictionary] = []
 var _pops: Array[Dictionary] = []
 ## Flight path of each side's last shot, kept on screen until that side fires again.
 var _trails: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+## Crew members standing beside the keeps, two a side.
+var crews: Array[Crew.Member] = []
+var _crew_final: bool = false
+## Transform of the whole drawing this frame (the punch zoom), so crew sprites can stack theirs on it.
+var _base_xform: Transform2D = Transform2D.IDENTITY
 ## Stops every animation where it is. Used by tools/shot.gd to catch the moment of a hit.
 var freeze: bool = false
 var _nudge: float = 0.0
@@ -146,6 +151,7 @@ func _process(delta: float) -> void:
 			c.x = fposmod(c.x + delta * (0.004 + absf(game.wind) * 0.012) * signf(game.wind if game.wind != 0.0 else 1.0) * c.z, 1.2)
 			_clouds[i] = c
 	_step_effects(d)
+	_step_crew(d)
 	if _impact_left >= 0.0:
 		_impact_left -= d
 		if _impact_left < 0.0:
@@ -343,6 +349,8 @@ func fire_flash(side: int) -> void:
 	_muzzle.append({"pos": at, "t": 0.0})
 	_burst(at, Color(0.85, 0.85, 0.9), 4, 1.5)
 	_recoil[side] = 1.0
+	crew_react(side, Crew.Mood.CHEER, 0.5)
+	crew_say(side, Str.SAY_FIRE if side == SiegeGame.PLAYER else Str.SAY_RIVAL_FIRE, 0.4)
 	_puff(at + Vector2(0.3 * game.facing(side), 0.2), Vector2(0.4 * game.facing(side), 0.5), 0.35)
 
 
@@ -377,11 +385,24 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 	for t: SiegeTower.Topple in o.topples:
 		_add_fall(t)
 		wait = TOPPLE_TIME
+	# Crews react: the side that was hit ducks, the shooter cheers a good hit, a near miss is a relief.
+	var hit_side: int = game.other(s.shooter)
+	if o.damage > 0.0:
+		crew_react(hit_side, Crew.Mood.DUCK, 0.6)
+		crew_say(hit_side, Str.SAY_HIT, 0.35)
+	if o.broke or not o.topples.is_empty():
+		crew_react(s.shooter, Crew.Mood.CHEER, 0.9)
+	if (s.hit == SiegeShot.Hit.GROUND or s.hit == SiegeShot.Hit.MISS) and absf(s.end.x - game.towers[hit_side].base_x) < 3.0:
+		crew_say(hit_side, Str.SAY_MISS, 0.6)
 	# One word per hit, the biggest thing that happened.
 	var target: SiegeTower = game.towers[game.other(s.shooter)]
 	var above: Vector2 = s.end + Vector2(0.0, 0.8)
 	if (not o.topples.is_empty() or o.broke) and not target.has_crown():
 		_pop(Str.POP_CROWN, above, Ui.GOLD)
+		crew_react(hit_side, Crew.Mood.PANIC, 0.0)
+		crew_react(s.shooter, Crew.Mood.CHEER, 0.0)
+		crew_say(s.shooter, Str.SAY_CROWN_WON, 1.0)
+		crew_say(hit_side, Str.SAY_CROWN_LOST, 1.0)
 		add_trauma(0.3)
 		slow_motion(SLOW_TIME)
 		punch(s.end, PUNCH)
@@ -423,6 +444,120 @@ func squash(side: int) -> float:
 		return 0.0
 	var k: float = clampf(_squash_t / SQUASH_TIME, 0.0, 1.0)
 	return 0.15 * sin(k * PI) * (1.0 - k * 0.5)
+
+
+# --- Crews ---
+
+
+func _setup_crew() -> void:
+	crews.clear()
+	for side: int in 2:
+		var t: SiegeTower = game.towers[side]
+		var ids: Array[String] = Crew.pick(side, level_index, game.bal.levels_per_chapter)
+		var inner: float = t.base_x + game.facing(side) * (game.bal.keep_width * 0.5 + 0.55)
+		var outer: float = t.base_x - game.facing(side) * (game.bal.keep_width * 0.5 + 0.55)
+		crews.append(Crew.Member.new(ids[0], side, inner, float(side) * 1.7))
+		crews.append(Crew.Member.new(ids[1], side, outer, 0.9 + float(side)))
+
+
+## Sets the mood of a side's crew. seconds 0 holds it until something else changes it.
+func crew_react(side: int, mood: Crew.Mood, seconds: float) -> void:
+	for m: Crew.Member in crews:
+		if m.side == side and (m.hold > 0.0 or m.mood == Crew.Mood.IDLE or m.mood == Crew.Mood.WORRY or seconds <= 0.0):
+			m.set_mood(mood, seconds)
+
+
+## One of the side's crew says a line, if speech is on and nobody on that side is talking.
+func crew_say(side: int, lines: Array[String], chance: float) -> void:
+	if not Save.crew_speech_on() or lines.is_empty() or randf() > chance:
+		return
+	var who: Array[Crew.Member] = []
+	for m: Crew.Member in crews:
+		if m.side == side:
+			if m.say != "":
+				return
+			who.append(m)
+	if not who.is_empty():
+		who[randi() % who.size()].speak(lines[randi() % lines.size()])
+
+
+func crew_mood(side: int) -> Crew.Mood:
+	for m: Crew.Member in crews:
+		if m.side == side:
+			return m.mood
+	return Crew.Mood.IDLE
+
+
+func _step_crew(delta: float) -> void:
+	if crews.is_empty():
+		_setup_crew()
+	for m: Crew.Member in crews:
+		m.step(delta)
+		if m.mood == Crew.Mood.IDLE or m.mood == Crew.Mood.WORRY:
+			var leaning: bool = game.towers[m.side].has_crown() and game.towers[m.side].lean_ratio() > 0.6
+			if leaning and m.mood == Crew.Mood.IDLE:
+				m.set_mood(Crew.Mood.WORRY, 0.0)
+			elif not leaning and m.mood == Crew.Mood.WORRY:
+				m.set_mood(Crew.Mood.IDLE, 0.0)
+	if not _crew_final and game.state != SiegeGame.State.PLAYING and not is_animating():
+		_crew_final = true
+		var won: int = SiegeGame.PLAYER if game.state == SiegeGame.State.WON else SiegeGame.RIVAL
+		crew_react(won, Crew.Mood.CHEER, 0.0)
+		crew_react(game.other(won), Crew.Mood.SLUMP, 0.0)
+
+
+func _draw_crew() -> void:
+	if crews.is_empty():
+		return
+	var still: bool = Ui.reduce_motion()
+	for m: Crew.Member in crews:
+		var tex: Texture2D = Crew.texture(m.id)
+		if tex == null:
+			continue
+		var h: float = Crew.HEIGHT * _px
+		var p: Dictionary = m.pose(_t, still)
+		var feet: Vector2 = _to_screen(Vector2(m.x, 0.0)) + (p["off"] as Vector2) * h
+		draw_set_transform_matrix(_base_xform)
+		var shadow: PackedVector2Array = PackedVector2Array()
+		for k: int in 16:
+			shadow.append(_to_screen(Vector2(m.x, 0.0)) + Vector2(cos(TAU * float(k) / 16.0) * h * 0.28, sin(TAU * float(k) / 16.0) * h * 0.05))
+		draw_colored_polygon(shadow, Color(0, 0, 0, 0.22))
+		var s: float = h / (Crew.ART_SIZE.y * 0.92)
+		var sc: Vector2 = (p["scale"] as Vector2) * s
+		draw_set_transform_matrix(_base_xform * Transform2D(float(p["rot"]), sc, 0.0, feet))
+		draw_texture(tex, -Crew.ART_FEET)
+	draw_set_transform_matrix(_base_xform)
+
+
+## Speech bubbles over the crew's heads.
+func _draw_speech() -> void:
+	var font: Font = get_theme_default_font()
+	var fs: int = Ui.FONT_SMALL
+	for m: Crew.Member in crews:
+		if m.say == "":
+			continue
+		var head: Vector2 = _to_screen(Vector2(m.x, Crew.HEIGHT * 1.02))
+		var w: float = font.get_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var pad: Vector2 = Vector2(18.0, 10.0)
+		var box: Rect2 = Rect2(head.x - w * 0.5 - pad.x, head.y - fs - pad.y * 2.0 - 14.0, w + pad.x * 2.0, fs + pad.y * 2.0)
+		box.position.x = clampf(box.position.x, 8.0, size.x - box.size.x - 8.0)
+		box.position.y = maxf(box.position.y, top_inset)
+		var a: float = 1.0 - clampf((m.say_t - (Crew.SAY_TIME - 0.3)) / 0.3, 0.0, 1.0)
+		var body: PackedVector2Array = BlockArt.rounded(box, 16.0)
+		var tail: PackedVector2Array = PackedVector2Array([
+			Vector2(clampf(head.x, box.position.x + 20.0, box.end.x - 20.0) - 10.0, box.end.y - 1.0),
+			Vector2(clampf(head.x, box.position.x + 20.0, box.end.x - 20.0) + 10.0, box.end.y - 1.0),
+			Vector2(head.x, box.end.y + 14.0)])
+		var ink: Color = BlockArt.INK
+		ink.a = a
+		var paper: Color = Color(1, 1, 1, a)
+		var outline: PackedVector2Array = body.duplicate()
+		outline.append(body[0])
+		draw_colored_polygon(tail, paper)
+		draw_polyline(PackedVector2Array([tail[0], tail[2], tail[1]]), ink, 3.0, true)
+		draw_colored_polygon(body, paper)
+		draw_polyline(outline, ink, 3.0, true)
+		draw_string(font, Vector2(box.position.x + pad.x, box.end.y - pad.y - 6.0), m.say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 
 ## Ring that stays on the field to show where a crown fell.
@@ -709,13 +844,16 @@ func _draw() -> void:
 		return
 	if _px <= 0.0:
 		_fit(1.0)
+	_base_xform = Transform2D.IDENTITY
 	if _zoom > 0.0:
 		# Scale every draw about the focus point: p' = focus + (p - focus) * (1 + zoom).
-		draw_set_transform(-_zoom_focus * _zoom, 0.0, Vector2.ONE * (1.0 + _zoom))
+		_base_xform = Transform2D(0.0, Vector2.ONE * (1.0 + _zoom), 0.0, -_zoom_focus * _zoom)
+	draw_set_transform_matrix(_base_xform)
 	Backdrop.draw(self, Rect2(Vector2.ZERO, size), _ground_y(), _pal, float(level_index))
 	_draw_clouds()
 	_draw_trails()
 	_draw_keeps()
+	_draw_crew()
 	for side: int in 2:
 		_draw_tower(side)
 	_draw_plumb()
@@ -724,6 +862,7 @@ func _draw() -> void:
 	_draw_falls()
 	_draw_ball()
 	_draw_effects()
+	_draw_speech()
 	_draw_marks()
 	_draw_coach()
 

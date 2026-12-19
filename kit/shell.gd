@@ -208,12 +208,19 @@ func show_settings() -> void:
 	var box: VBoxContainer = Ui.vbox(Ui.S2)
 	box.add_child(_top_bar(Str.SETTINGS, show_title))
 	var list: VBoxContainer = Ui.vbox(Ui.S2)
-	list.custom_minimum_size = Vector2(TITLE_WIDTH + 200, 0)
+	list.custom_minimum_size = Vector2(TITLE_WIDTH + 500, 0)
 	list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	list.add_child(_toggle(Str.SOUND, "sound"))
-	list.add_child(_toggle(Str.VIBRATION, "haptics"))
-	list.add_child(_toggle(Str.SCREEN_SHAKE, "shake"))
-	list.add_child(_toggle(Str.REDUCE_MOTION, "reduce_motion"))
+	# Two columns of switches, so the screen still fits a phone in landscape.
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", Ui.S2)
+	grid.add_theme_constant_override("v_separation", Ui.S2)
+	for pair: Array in [[Str.SOUND, "sound"], [Str.VIBRATION, "haptics"], [Str.SCREEN_SHAKE, "shake"],
+			[Str.REDUCE_MOTION, "reduce_motion"], [Str.CREW_SPEECH, "crew_speech"]]:
+		var tg: Button = _toggle(pair[0], pair[1])
+		tg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(tg)
+	list.add_child(grid)
 	var note: Label = Ui.label("", Ui.FONT_SMALL, Ui.GOOD)
 	var row: HBoxContainer = Ui.hbox(Ui.S2)
 	var replay: Button = Ui.button_secondary(Str.REPLAY_TUTORIAL, func() -> void:
@@ -232,7 +239,7 @@ func show_settings() -> void:
 	box.add_child(Ui.label("%s  %s" % [app_title(), Str.VERSION % version], Ui.FONT_SMALL, Ui.MUTED))
 	_root.add_child(box)
 	_fade_in(box)
-	(list.get_child(0) as Control).grab_focus.call_deferred()
+	(grid.get_child(0) as Control).grab_focus.call_deferred()
 
 
 func show_credits() -> void:
