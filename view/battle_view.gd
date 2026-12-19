@@ -391,7 +391,7 @@ func _finish_coach() -> void:
 ## Flies a planned shot, applies it and moves on to the next turn.
 func play_shot(s: SiegeShot) -> void:
 	_set_mode(Mode.BUSY)
-	Sfx.play("fire")
+	Sfx.play(Sfx.fire_sound(s.kind))
 	if s.shooter == SiegeGame.PLAYER:
 		Sfx.buzz(Sfx.TICK_MS)
 	canvas.fire_flash(s.shooter)
@@ -405,15 +405,30 @@ func _land(s: SiegeShot) -> void:
 	var crown_at: Vector2 = Vector2.ZERO
 	if target.has_crown():
 		crown_at = target.block_rect(target.blocks.size() - 1).get_center()
+	var material: int = -2
 	if s.hit == SiegeShot.Hit.BLOCK and s.index >= 0 and s.index < target.blocks.size():
 		hit_rect = target.block_rect(s.index)
 		hit_colour = target.blocks[s.index].def.colour
+		material = balance.blocks.find(target.blocks[s.index].def)
+	var had_crown: bool = target.has_crown()
 	var o: SiegeGame.Outcome = game.resolve_shot(s)
+	match s.hit:
+		SiegeShot.Hit.BLOCK:
+			Sfx.play(Sfx.block_hit(material))
+		SiegeShot.Hit.KEEP:
+			Sfx.play("hit_keep")
+		SiegeShot.Hit.GROUND:
+			Sfx.play("ground", -4.0)
+	if o.kind == ShotKind.FIREPOT and s.hit != SiegeShot.Hit.MISS:
+		Sfx.play("boom", 2.0)
 	if o.damage > 0.0:
-		Sfx.play("crack")
 		Sfx.pattern("hit")
+	if o.broke:
+		Sfx.play(Sfx.block_break(material))
 	if not o.topples.is_empty():
-		Sfx.play("topple")
+		Sfx.play("topple", 2.0)
+	if had_crown and not target.has_crown():
+		Sfx.play("crown_down", 4.0)
 	if not target.has_crown() and crown_at != Vector2.ZERO:
 		canvas.mark(crown_at, Ui.BAD if target == game.towers[SiegeGame.PLAYER] else Ui.GOLD)
 	_refresh()
