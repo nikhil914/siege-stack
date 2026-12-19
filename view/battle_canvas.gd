@@ -9,6 +9,10 @@ signal place_requested
 const KEEP: Color = Color("#6b6b76")
 const BARREL: Color = Color(0.16, 0.17, 0.2)
 const BALL: Color = Color(0.1, 0.1, 0.12)
+## Shot looks by ShotKind: body colour and size against the Ball.
+const SHOT_COLOURS: Array[Color] = [Color(0.1, 0.1, 0.12), Color("#7a6a5c"), Color("#d9622b"), Color("#e8e2d0"), Color("#5c6a8a")]
+const SHOT_SIZES: Array[float] = [1.0, 1.45, 1.15, 1.2, 1.0]
+const FIRE: Color = Color("#ff9a3c")
 const BAND: Color = Color(0.22, 0.24, 0.28, 0.9)
 ## Flight playback speed against real time, and the longest a flight may take on screen.
 const FLIGHT_SPEED: float = 1.6
@@ -53,6 +57,8 @@ var ghost_x: float = 0.0
 var aim_angle: float = 45.0
 var aim_power: float = 0.6
 var rival_angle: float = 45.0
+## ShotKind the player has picked; the aim guide flies it.
+var aim_kind: int = ShotKind.BALL
 ## Space the HUD and build bar cover, so the towers stay clear of them.
 var top_inset: float = 0.0
 var bottom_inset: float = 0.0
@@ -74,6 +80,10 @@ var _flight: PackedVector2Array = PackedVector2Array()
 var _flight_rate: float = 0.0
 var _flight_side: int = 0
 var _flight_t: float = 0.0
+var _flight_kind: int = ShotKind.BALL
+## Paths of a Splitter's pieces, flown after the main path ends.
+var _branches: Array[PackedVector2Array] = []
+var _flight_len: float = 0.0
 var _impact_left: float = -1.0
 var _drop_side: int = -1
 var _drop_index: int = 0
@@ -136,9 +146,12 @@ func _process(delta: float) -> void:
 	var d: float = delta * fx_scale()
 	if _flying:
 		_flight_t += d * _flight_rate
-		if _flight_t >= float(_flight.size() - 1):
+		if _flight_t >= _flight_len:
 			_flying = false
-			_trails[clampi(_flight_side, 0, 1)] = _flight
+			var kept: PackedVector2Array = _flight.duplicate()
+			if not _branches.is_empty():
+				kept.append_array(_branches[_branches.size() / 2])
+			_trails[clampi(_flight_side, 0, 1)] = kept
 			_finish(_on_flight)
 	if _drop_side >= 0:
 		_drop_t += d
@@ -331,9 +344,16 @@ func fly(s: SiegeShot, done: Callable) -> void:
 	_on_flight = done
 	_flight = s.points
 	_flight_side = s.shooter
+	_flight_kind = s.kind
 	_flight_t = 0.0
+	_branches.clear()
+	var longest: int = 0
+	for p: SiegeShot in s.pieces:
+		_branches.append(p.points)
+		longest = maxi(longest, p.points.size() - 1)
+	_flight_len = float(maxi(_flight.size() - 1, 1) + longest)
 	_trails[clampi(s.shooter, 0, 1)] = PackedVector2Array()
-	var real_time: float = float(maxi(_flight.size() - 1, 1)) * game.bal.step
+	var real_time: float = _flight_len * game.bal.step
 	_flight_rate = maxf(FLIGHT_SPEED, real_time / MAX_FLIGHT_TIME) / game.bal.step
 	_flying = true
 
@@ -372,6 +392,19 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 			_chips(s.end, hit_colour, 5, 3.5)
 	if s.hit != SiegeShot.Hit.MISS:
 		_flashes.append({"pos": s.end, "t": 0.0, "big": s.hit == SiegeShot.Hit.BLOCK})
+	# The Splitter's other pieces land too.
+	for n: int in s.pieces.size():
+		var p: SiegeShot = s.pieces[n]
+		if n == s.pieces.size() / 2 or p.hit == SiegeShot.Hit.MISS:
+			continue
+		_burst(p.end, KEEP if p.hit != SiegeShot.Hit.GROUND else (_pal["ground_top"] as Color).darkened(0.3), 5, 2.5)
+		_flashes.append({"pos": p.end, "t": 0.0, "big": p.hit == SiegeShot.Hit.BLOCK})
+	if o.kind == ShotKind.FIREPOT and s.hit != SiegeShot.Hit.MISS:
+		_burst(s.end, FIRE, 12, 4.0)
+		_puff(s.end, Vector2(0.0, 0.8), 0.6)
+		add_trauma(0.2)
+	if o.kind == ShotKind.BOULDER and o.damage > 0.0:
+		add_trauma(0.25)
 	if o.damage > 0.0:
 		add_trauma(0.35)
 		hit_stop(STOP_HIT)
@@ -411,7 +444,7 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 	elif o.broke:
 		_pop(Str.POP_SMASH, above, Ui.GOLD)
 	elif o.damage > 0.0:
-		_pop(Str.POP_CRACK, above, Ui.GOLD)
+		_pop(Str.POP_BOOM if o.kind == ShotKind.FIREPOT else Str.POP_CRACK, above, Ui.GOLD)
 	_impact_left = wait
 
 
@@ -1089,7 +1122,7 @@ func _draw_aim() -> void:
 		draw_line(_drag_from, _drag_to, pull_col, 4.0, true)
 		draw_arc(_drag_from, 16.0, 0.0, TAU, 24, pull_col, 3.0, true)
 		draw_circle(_drag_to, 12.0, pull_col)
-	var s: SiegeShot = game.plan_shot(SiegeGame.PLAYER, aim_angle, aim_power, GUIDE_POINTS)
+	var s: SiegeShot = game.plan_shot(SiegeGame.PLAYER, aim_angle, aim_power, GUIDE_POINTS, aim_kind)
 	var n: int = s.points.size()
 	for i: int in range(2, n, 3):
 		var fade: float = 1.0 - float(i) / float(GUIDE_POINTS + 1)
@@ -1129,19 +1162,86 @@ func _draw_falls() -> void:
 func _draw_ball() -> void:
 	if not _flying or _flight.size() == 0:
 		return
-	var i: int = clampi(int(_flight_t), 0, _flight.size() - 1)
-	var j: int = mini(i + 1, _flight.size() - 1)
-	var p: Vector2 = _flight[i].lerp(_flight[j], _flight_t - float(i))
-	_draw_trail(_flight, i, _flight_side, 1.0)
+	var main: int = _flight.size() - 1
+	if _flight_t < float(main) or _branches.is_empty():
+		_draw_flying(_flight, _flight_t, true, 1.0)
+		return
+	_draw_trail(_flight, main, _flight_side, 1.0)
+	for b: PackedVector2Array in _branches:
+		var t: float = _flight_t - float(main)
+		if t < float(b.size() - 1):
+			_draw_flying(b, t, false, 0.7)
+
+
+## The shot at point `t` of a path, with its trail and an arrow when it is above the view.
+func _draw_flying(path: PackedVector2Array, t: float, arrow: bool, scale_by: float) -> void:
+	var i: int = clampi(int(t), 0, path.size() - 1)
+	var j: int = mini(i + 1, path.size() - 1)
+	var p: Vector2 = path[i].lerp(path[j], t - float(i))
+	_draw_trail(path, i, _flight_side, 1.0)
 	var sp: Vector2 = _to_screen(p)
 	if sp.y < top_inset:
-		var x: float = clampf(sp.x, 16.0, size.x - 16.0)
-		var y: float = top_inset + 4.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + 14.0, y + 22.0), Vector2(x - 14.0, y + 22.0)]), Color.WHITE)
+		if arrow:
+			var x: float = clampf(sp.x, 16.0, size.x - 16.0)
+			var y: float = top_inset + 4.0
+			draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + 14.0, y + 22.0), Vector2(x - 14.0, y + 22.0)]), Color.WHITE)
 		if sp.y < 0.0:
 			return
-	draw_circle(sp, maxf(game.bal.shot_radius * _px, 5.0), BALL)
-	draw_circle(sp + Vector2(-2, -2), maxf(game.bal.shot_radius * _px * 0.35, 2.0), Color(1, 1, 1, 0.35))
+	var dir: Vector2 = (path[j] - path[i]) if j > i else Vector2(game.facing(_flight_side), 0.0)
+	draw_shot(self, sp, _flight_kind, maxf(game.bal.shot_radius * _px, 5.0) * scale_by, Vector2(dir.x, -dir.y).angle(), _t)
+
+
+## Draws one shot of a kind at screen point `at`, `r` pixels across the Ball's radius, flying
+## along screen angle `heading`. Also used by the shot chips in the bar.
+static func draw_shot(ci: CanvasItem, at: Vector2, kind: int, r: float, heading: float, time: float) -> void:
+	var col: Color = SHOT_COLOURS[clampi(kind, 0, ShotKind.COUNT - 1)]
+	var rr: float = r * SHOT_SIZES[clampi(kind, 0, ShotKind.COUNT - 1)]
+	var ink: Color = BlockArt.INK
+	match kind:
+		ShotKind.BOULDER:
+			# A lumpy rock that tumbles as it flies.
+			var pts: PackedVector2Array = PackedVector2Array()
+			for k: int in 9:
+				var a: float = TAU * float(k) / 9.0 + time * 6.0
+				pts.append(at + Vector2(cos(a), sin(a)) * rr * (0.86 + 0.14 * sin(float(k) * 2.7)))
+			ci.draw_colored_polygon(pts, col)
+			pts.append(pts[0])
+			ci.draw_polyline(pts, ink, maxf(rr * 0.16, 1.5), true)
+			ci.draw_circle(at + Vector2(-rr * 0.3, -rr * 0.3), rr * 0.22, col.lightened(0.3))
+		ShotKind.FIREPOT:
+			# A clay pot with a lit fuse.
+			ci.draw_circle(at, rr, col)
+			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
+			ci.draw_rect(Rect2(at + Vector2(-rr * 0.45, -rr * 1.15), Vector2(rr * 0.9, rr * 0.35)), col.darkened(0.3))
+			var spark: Vector2 = at + Vector2(rr * 0.2, -rr * 1.5)
+			ci.draw_line(at + Vector2(0.0, -rr * 1.1), spark, ink, maxf(rr * 0.12, 1.2), true)
+			ci.draw_circle(spark, rr * (0.28 + 0.08 * sin(time * 30.0)), FIRE)
+			ci.draw_circle(spark, rr * 0.12, Color(1, 0.95, 0.7))
+		ShotKind.KITE:
+			# A diamond kite, nose first, with a fluttering tail.
+			var fwd: Vector2 = Vector2.from_angle(heading)
+			var side: Vector2 = fwd.orthogonal()
+			var nose: Vector2 = at + fwd * rr * 1.3
+			var back: Vector2 = at - fwd * rr * 1.1
+			var poly: PackedVector2Array = PackedVector2Array([nose, at + side * rr * 0.8, back, at - side * rr * 0.8])
+			ci.draw_colored_polygon(poly, col)
+			ci.draw_colored_polygon(PackedVector2Array([nose, at + side * rr * 0.8, back]), Color("#3f8ed8"))
+			poly.append(nose)
+			ci.draw_polyline(poly, ink, maxf(rr * 0.14, 1.5), true)
+			var tail: PackedVector2Array = PackedVector2Array()
+			for k: int in 5:
+				tail.append(back - fwd * rr * 0.4 * float(k) + side * rr * 0.3 * sin(time * 14.0 + float(k)))
+			ci.draw_polyline(tail, ink, maxf(rr * 0.1, 1.2), true)
+		ShotKind.SPLITTER:
+			# A banded shell that shows the three pieces it will become.
+			ci.draw_circle(at, rr, col)
+			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
+			for k: int in 3:
+				var a: float = TAU * float(k) / 3.0 + time * 4.0
+				ci.draw_line(at, at + Vector2(cos(a), sin(a)) * rr, ink, maxf(rr * 0.12, 1.2), true)
+		_:
+			ci.draw_circle(at, rr, col)
+			ci.draw_circle(at + Vector2(-rr * 0.3, -rr * 0.3), maxf(rr * 0.35, 2.0), Color(1, 1, 1, 0.35))
 
 
 ## Lingering trails of each side's last shot, so the next aim can be judged against it.

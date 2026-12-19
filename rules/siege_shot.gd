@@ -11,3 +11,15 @@ var hit: Hit = Hit.MISS
 var index: int = -1
 var end: Vector2 = Vector2.ZERO
 var velocity: Vector2 = Vector2.ZERO
+## ShotKind of the shot. A kind the shooter has no charge for flies as a Ball.
+var kind: int = ShotKind.BALL
+## A Splitter's pieces, each flown from the top of the arc. Then `points` ends at the split, and
+## hit, index and end copy the middle piece. Empty for every other shot.
+var pieces: Array[SiegeShot] = []
+
+
+## The shots that can hit something: the pieces of a split shot, or the shot itself.
+func strikes() -> Array[SiegeShot]:
+	if pieces.is_empty():
+		return [self]
+	return pieces

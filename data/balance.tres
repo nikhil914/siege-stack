@@ -63,6 +63,8 @@ ai_power_error = 0.15
 ai_target_height = 3
 par_turns = 10
 seed = 101
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_4d5og"]
 script = ExtResource("2_75r0e")
@@ -79,6 +81,8 @@ ai_power_error = 0.08
 ai_build_bias = 0.35
 par_turns = 7
 seed = 404
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_wc6uy"]
 script = ExtResource("2_75r0e")
@@ -94,6 +98,8 @@ ai_power_error = 0.085
 ai_build_bias = 0.4
 par_turns = 9
 seed = 202
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_tg4km"]
 script = ExtResource("2_75r0e")
@@ -110,6 +116,8 @@ ai_power_error = 0.09
 ai_build_bias = 0.35
 par_turns = 10
 seed = 303
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_iptrd"]
 script = ExtResource("2_75r0e")
@@ -125,6 +133,8 @@ ai_power_error = 0.05
 ai_build_bias = 0.25
 par_turns = 10
 seed = 505
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_mcp0g"]
 script = ExtResource("2_75r0e")
@@ -140,6 +150,8 @@ ai_aim_error = 4.0
 ai_power_error = 0.04
 ai_build_bias = 0.2
 seed = 606
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_e1y4e"]
 script = ExtResource("2_75r0e")
@@ -156,6 +168,8 @@ ai_power_error = 0.067
 ai_build_bias = 0.34
 par_turns = 10
 seed = 1222
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_qm5k3"]
 script = ExtResource("2_75r0e")
@@ -173,6 +187,8 @@ ai_build_bias = 0.33
 ai_target_height = 5
 par_turns = 11
 seed = 1259
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_vucmg"]
 script = ExtResource("2_75r0e")
@@ -190,6 +206,8 @@ ai_build_bias = 0.31
 ai_target_height = 5
 par_turns = 7
 seed = 1296
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_5odho"]
 script = ExtResource("2_75r0e")
@@ -206,6 +224,8 @@ ai_power_error = 0.02
 ai_build_bias = 0.3
 ai_target_height = 5
 seed = 1333
+player_shots = PackedInt32Array()
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_gnkvf"]
 script = ExtResource("2_75r0e")
@@ -217,12 +237,14 @@ player_start = PackedInt32Array(2, 0)
 rival_start = PackedInt32Array(2, 2)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2)
-ai_aim_error = 9.15
-ai_power_error = 0.092
+ai_aim_error = 9.0
+ai_power_error = 0.09
 ai_build_bias = 0.45
 ai_target_height = 3
 seed = 1370
 new_kind = 3
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_sft51"]
 script = ExtResource("2_75r0e")
@@ -234,12 +256,14 @@ player_start = PackedInt32Array(1, 0)
 rival_start = PackedInt32Array(0, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2)
-ai_aim_error = 10.4
-ai_power_error = 0.104
+ai_aim_error = 9.55
+ai_power_error = 0.095
 ai_build_bias = 0.45
 ai_target_height = 3
-par_turns = 12
+par_turns = 10
 seed = 1407
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_2tlrb"]
 script = ExtResource("2_75r0e")
@@ -250,11 +274,14 @@ player_start = PackedInt32Array(1, 1)
 rival_start = PackedInt32Array(2, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2)
-ai_aim_error = 8.4
-ai_power_error = 0.084
+ai_aim_error = 9.15
+ai_power_error = 0.092
 ai_build_bias = 0.44
 ai_target_height = 3
+par_turns = 7
 seed = 1444
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_sp8i8"]
 script = ExtResource("2_75r0e")
@@ -265,12 +292,14 @@ player_start = PackedInt32Array(3, 3)
 rival_start = PackedInt32Array(2, 1)
 player_kinds = PackedInt32Array(0, 3)
 rival_kinds = PackedInt32Array(0, 1, 2)
-ai_aim_error = 6.55
-ai_power_error = 0.065
+ai_aim_error = 7.2
+ai_power_error = 0.072
 ai_build_bias = 0.44
 ai_target_height = 3
-par_turns = 12
+par_turns = 10
 seed = 1481
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_xp6tl"]
 script = ExtResource("2_75r0e")
@@ -286,8 +315,10 @@ ai_aim_error = 6.45
 ai_power_error = 0.065
 ai_build_bias = 0.44
 ai_target_height = 3
-par_turns = 7
+par_turns = 5
 seed = 1518
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_lkle1"]
 script = ExtResource("2_75r0e")
@@ -299,12 +330,14 @@ player_start = PackedInt32Array(1, 3)
 rival_start = PackedInt32Array(0, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 8.8
-ai_power_error = 0.088
+ai_aim_error = 7.75
+ai_power_error = 0.078
 ai_build_bias = 0.44
 ai_target_height = 3
-par_turns = 13
+par_turns = 10
 seed = 1555
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_e7016"]
 script = ExtResource("2_75r0e")
@@ -316,12 +349,14 @@ player_start = PackedInt32Array(3, 3)
 rival_start = PackedInt32Array(2, 2)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 5.5
-ai_power_error = 0.055
+ai_aim_error = 4.6
+ai_power_error = 0.046
 ai_build_bias = 0.43
 ai_target_height = 3
-par_turns = 9
+par_turns = 7
 seed = 1592
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_fs3q7"]
 script = ExtResource("2_75r0e")
@@ -332,12 +367,14 @@ player_start = PackedInt32Array(3, 3)
 rival_start = PackedInt32Array(0, 3)
 player_kinds = PackedInt32Array(0, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 5.25
-ai_power_error = 0.052
+ai_aim_error = 5.9
+ai_power_error = 0.059
 ai_build_bias = 0.43
 ai_target_height = 3
-par_turns = 15
+par_turns = 17
 seed = 1629
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_ytu0k"]
 script = ExtResource("2_75r0e")
@@ -349,12 +386,13 @@ player_start = PackedInt32Array(1, 0)
 rival_start = PackedInt32Array(2, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 7.0
-ai_power_error = 0.07
+ai_aim_error = 6.85
+ai_power_error = 0.068
 ai_build_bias = 0.43
 ai_target_height = 3
-par_turns = 7
 seed = 1666
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_0ydja"]
 script = ExtResource("2_75r0e")
@@ -365,12 +403,14 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(2, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 4.95
-ai_power_error = 0.05
+ai_aim_error = 5.7
+ai_power_error = 0.057
 ai_build_bias = 0.42
 ai_target_height = 3
-par_turns = 11
+par_turns = 10
 seed = 1703
+player_shots = PackedInt32Array(0, 1, 0, 0, 0)
+rival_shots = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_dghem"]
 script = ExtResource("2_75r0e")
@@ -382,13 +422,14 @@ player_start = PackedInt32Array(1, 0)
 rival_start = PackedInt32Array(1, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 10.1
-ai_power_error = 0.101
+ai_aim_error = 7.95
+ai_power_error = 0.08
 ai_build_bias = 0.42
 ai_target_height = 3
-par_turns = 11
 seed = 1740
 rival_toughness = 1.2
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_shhw1"]
 script = ExtResource("2_75r0e")
@@ -400,13 +441,15 @@ player_start = PackedInt32Array(1, 3)
 rival_start = PackedInt32Array(2, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 6.35
-ai_power_error = 0.064
+ai_aim_error = 6.1
+ai_power_error = 0.061
 ai_build_bias = 0.42
 ai_target_height = 3
 par_turns = 10
 seed = 1777
 rival_toughness = 1.25
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_b2qhg"]
 script = ExtResource("2_75r0e")
@@ -417,13 +460,15 @@ player_start = PackedInt32Array(0, 3)
 rival_start = PackedInt32Array(0, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 6.65
-ai_power_error = 0.066
+ai_aim_error = 7.3
+ai_power_error = 0.073
 ai_build_bias = 0.42
 ai_target_height = 3
-par_turns = 13
+par_turns = 12
 seed = 1814
 rival_toughness = 1.25
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_qfl1m"]
 script = ExtResource("2_75r0e")
@@ -434,13 +479,14 @@ player_start = PackedInt32Array(2, 3)
 rival_start = PackedInt32Array(3, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 12.85
-ai_power_error = 0.128
+ai_aim_error = 8.25
+ai_power_error = 0.082
 ai_build_bias = 0.41000000000000003
 ai_target_height = 3
-par_turns = 11
 seed = 1851
 rival_toughness = 1.3
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_63wt5"]
 script = ExtResource("2_75r0e")
@@ -452,13 +498,15 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(0, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 5.8
-ai_power_error = 0.058
+ai_aim_error = 5.05
+ai_power_error = 0.05
 ai_build_bias = 0.41000000000000003
 ai_target_height = 3
-par_turns = 13
+par_turns = 10
 seed = 1888
 rival_toughness = 1.35
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_pukkv"]
 script = ExtResource("2_75r0e")
@@ -470,12 +518,13 @@ player_start = PackedInt32Array(2, 1)
 rival_start = PackedInt32Array(2, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 6.1
-ai_power_error = 0.061
+ai_aim_error = 4.85
+ai_power_error = 0.049
 ai_build_bias = 0.41000000000000003
-par_turns = 9
 seed = 1925
 rival_toughness = 1.35
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_2nv52"]
 script = ExtResource("2_75r0e")
@@ -487,12 +536,13 @@ player_start = PackedInt32Array(1, 1)
 rival_start = PackedInt32Array(2, 1)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 4.95
-ai_power_error = 0.05
+ai_aim_error = 5.5
+ai_power_error = 0.055
 ai_build_bias = 0.41000000000000003
-par_turns = 10
 seed = 1962
 rival_toughness = 1.4
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_q01di"]
 script = ExtResource("2_75r0e")
@@ -504,12 +554,13 @@ player_start = PackedInt32Array(2, 1)
 rival_start = PackedInt32Array(2, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 7.1
-ai_power_error = 0.071
+ai_aim_error = 6.35
+ai_power_error = 0.064
 ai_build_bias = 0.4
-par_turns = 9
 seed = 1999
 rival_toughness = 1.45
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_grays"]
 script = ExtResource("2_75r0e")
@@ -521,12 +572,14 @@ player_start = PackedInt32Array(3, 3)
 rival_start = PackedInt32Array(2, 1)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 4.5
-ai_power_error = 0.045
+ai_aim_error = 4.1
+ai_power_error = 0.041
 ai_build_bias = 0.4
-par_turns = 11
+par_turns = 6
 seed = 2036
 rival_toughness = 1.45
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_rn3gu"]
 script = ExtResource("2_75r0e")
@@ -538,12 +591,14 @@ player_start = PackedInt32Array(1, 3)
 rival_start = PackedInt32Array(2, 1)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 4.75
-ai_power_error = 0.048
+ai_aim_error = 3.15
+ai_power_error = 0.032
 ai_build_bias = 0.4
 par_turns = 10
 seed = 2073
 rival_toughness = 1.6
+player_shots = PackedInt32Array(0, 2, 1, 0, 0)
+rival_shots = PackedInt32Array(0, 1, 0, 0, 0)
 
 [sub_resource type="Resource" id="Resource_pd4pg"]
 script = ExtResource("2_75r0e")
@@ -555,11 +610,13 @@ player_start = PackedInt32Array(1, 3)
 rival_start = PackedInt32Array(1, 1)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 6.35
-ai_power_error = 0.064
+ai_aim_error = 8.05
+ai_power_error = 0.08
 ai_build_bias = 0.39
-par_turns = 11
+par_turns = 6
 seed = 2110
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_34ppr"]
 script = ExtResource("2_75r0e")
@@ -571,11 +628,13 @@ player_start = PackedInt32Array(2, 1)
 rival_start = PackedInt32Array(2, 2)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 7.2
-ai_power_error = 0.072
+ai_aim_error = 5.8
+ai_power_error = 0.058
 ai_build_bias = 0.39
-par_turns = 9
+par_turns = 6
 seed = 2147
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_wvd8g"]
 script = ExtResource("2_75r0e")
@@ -587,11 +646,13 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(2, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 4.1
-ai_power_error = 0.041
+ai_aim_error = 4.2
+ai_power_error = 0.042
 ai_build_bias = 0.39
 par_turns = 10
 seed = 2184
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_f03vj"]
 script = ExtResource("2_75r0e")
@@ -603,11 +664,13 @@ player_start = PackedInt32Array(2, 1)
 rival_start = PackedInt32Array(2, 3, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 3.25
-ai_power_error = 0.033
+ai_aim_error = 3.55
+ai_power_error = 0.035
 ai_build_bias = 0.39
-par_turns = 6
+par_turns = 7
 seed = 2221
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_28gh0"]
 script = ExtResource("2_75r0e")
@@ -619,11 +682,12 @@ player_start = PackedInt32Array(1, 3)
 rival_start = PackedInt32Array(0, 3, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 6.75
-ai_power_error = 0.067
+ai_aim_error = 4.95
+ai_power_error = 0.05
 ai_build_bias = 0.38
-par_turns = 11
 seed = 2258
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_7o6i6"]
 script = ExtResource("2_75r0e")
@@ -635,11 +699,13 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(2, 1, 1)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 4.4
-ai_power_error = 0.044
+ai_aim_error = 4.2
+ai_power_error = 0.042
 ai_build_bias = 0.38
-par_turns = 10
+par_turns = 4
 seed = 2295
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_css3k"]
 script = ExtResource("2_75r0e")
@@ -651,11 +717,13 @@ player_start = PackedInt32Array(2, 3)
 rival_start = PackedInt32Array(2, 1, 1)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 5.5
-ai_power_error = 0.055
+ai_aim_error = 6.45
+ai_power_error = 0.065
 ai_build_bias = 0.38
-par_turns = 7
+par_turns = 5
 seed = 2332
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_t5x4u"]
 script = ExtResource("2_75r0e")
@@ -667,10 +735,12 @@ player_start = PackedInt32Array(2, 0)
 rival_start = PackedInt32Array(2, 0, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 5.6
-ai_power_error = 0.056
+ai_aim_error = 7.0
+ai_power_error = 0.07
 ai_build_bias = 0.37
 seed = 2369
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_bwo6x"]
 script = ExtResource("2_75r0e")
@@ -682,11 +752,13 @@ player_start = PackedInt32Array(2, 0)
 rival_start = PackedInt32Array(2, 2, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 2.15
-ai_power_error = 0.021
+ai_aim_error = 6.25
+ai_power_error = 0.063
 ai_build_bias = 0.37
-par_turns = 7
+par_turns = 4
 seed = 2406
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_ojlbn"]
 script = ExtResource("2_75r0e")
@@ -698,11 +770,12 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(2, 0, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 3)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 3.55
-ai_power_error = 0.035
+ai_aim_error = 4.4
+ai_power_error = 0.044
 ai_build_bias = 0.37
-par_turns = 10
 seed = 2443
+player_shots = PackedInt32Array(0, 2, 2, 1, 0)
+rival_shots = PackedInt32Array(0, 2, 1, 0, 0)
 
 [sub_resource type="Resource" id="Resource_etaqy"]
 script = ExtResource("2_75r0e")
@@ -714,12 +787,14 @@ player_start = PackedInt32Array(4, 4)
 rival_start = PackedInt32Array(0, 0, 3)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 11.4
-ai_power_error = 0.114
+ai_aim_error = 13.95
+ai_power_error = 0.14
 ai_build_bias = 0.37
 par_turns = 10
 seed = 2480
 new_kind = 4
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_6jjmw"]
 script = ExtResource("2_75r0e")
@@ -731,11 +806,13 @@ player_start = PackedInt32Array(4, 4)
 rival_start = PackedInt32Array(1, 1, 0)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 8.05
-ai_power_error = 0.08
+ai_aim_error = 20.05
+ai_power_error = 0.201
 ai_build_bias = 0.36
-par_turns = 7
+par_turns = 6
 seed = 2517
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_rn4lo"]
 script = ExtResource("2_75r0e")
@@ -747,11 +824,13 @@ player_start = PackedInt32Array(2, 3)
 rival_start = PackedInt32Array(1, 0, 0)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 8.15
-ai_power_error = 0.081
+ai_aim_error = 7.95
+ai_power_error = 0.08
 ai_build_bias = 0.36
-par_turns = 10
+par_turns = 9
 seed = 2554
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_i8ie3"]
 script = ExtResource("2_75r0e")
@@ -763,11 +842,12 @@ player_start = PackedInt32Array(4, 4)
 rival_start = PackedInt32Array(1, 1, 1)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 6.25
-ai_power_error = 0.063
+ai_aim_error = 6.75
+ai_power_error = 0.067
 ai_build_bias = 0.36
-par_turns = 7
 seed = 2591
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_3ow0s"]
 script = ExtResource("2_75r0e")
@@ -779,10 +859,13 @@ player_start = PackedInt32Array(4, 3)
 rival_start = PackedInt32Array(1, 1, 0)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3)
-ai_aim_error = 9.25
-ai_power_error = 0.093
+ai_aim_error = 8.9
+ai_power_error = 0.089
 ai_build_bias = 0.35000000000000003
+par_turns = 9
 seed = 2628
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_xcjca"]
 script = ExtResource("2_75r0e")
@@ -794,11 +877,13 @@ player_start = PackedInt32Array(4, 1)
 rival_start = PackedInt32Array(4, 2, 0)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.35
-ai_power_error = 0.023
+ai_aim_error = 6.15
+ai_power_error = 0.062
 ai_build_bias = 0.35000000000000003
-par_turns = 5
+par_turns = 6
 seed = 2665
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_i2yjf"]
 script = ExtResource("2_75r0e")
@@ -810,10 +895,12 @@ player_start = PackedInt32Array(4, 1)
 rival_start = PackedInt32Array(2, 0, 3)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 4.85
-ai_power_error = 0.049
+ai_aim_error = 5.05
+ai_power_error = 0.05
 ai_build_bias = 0.35000000000000003
 seed = 2702
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_wgr8e"]
 script = ExtResource("2_75r0e")
@@ -825,11 +912,13 @@ player_start = PackedInt32Array(2, 3)
 rival_start = PackedInt32Array(2, 1, 0)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 5.25
-ai_power_error = 0.052
+ai_aim_error = 7.6
+ai_power_error = 0.076
 ai_build_bias = 0.35000000000000003
-par_turns = 6
+par_turns = 10
 seed = 2739
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_12kuc"]
 script = ExtResource("2_75r0e")
@@ -841,11 +930,13 @@ player_start = PackedInt32Array(4, 4)
 rival_start = PackedInt32Array(4, 2, 2)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 3.15
-ai_power_error = 0.032
+ai_aim_error = 2.6
+ai_power_error = 0.026
 ai_build_bias = 0.34
-par_turns = 5
+par_turns = 4
 seed = 2776
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_r4w47"]
 script = ExtResource("2_75r0e")
@@ -857,10 +948,13 @@ player_start = PackedInt32Array(4, 4)
 rival_start = PackedInt32Array(4, 2, 0)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.9
-ai_power_error = 0.029
+ai_aim_error = 3.65
+ai_power_error = 0.036
 ai_build_bias = 0.34
+par_turns = 5
 seed = 2813
+player_shots = PackedInt32Array(0, 2, 2, 2, 1)
+rival_shots = PackedInt32Array(0, 2, 2, 1, 0)
 
 [sub_resource type="Resource" id="Resource_abuji"]
 script = ExtResource("2_75r0e")
@@ -872,11 +966,14 @@ player_start = PackedInt32Array(1, 3)
 rival_start = PackedInt32Array(2, 1, 1)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 4.1
-ai_power_error = 0.041
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.34
+par_turns = 4
 seed = 2850
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_wmilb"]
 script = ExtResource("2_75r0e")
@@ -888,11 +985,14 @@ player_start = PackedInt32Array(4, 3)
 rival_start = PackedInt32Array(2, 1, 0)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 3.45
-ai_power_error = 0.035
+ai_aim_error = 6.9
+ai_power_error = 0.069
 ai_build_bias = 0.33
+par_turns = 4
 seed = 2887
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_vk77y"]
 script = ExtResource("2_75r0e")
@@ -904,11 +1004,14 @@ player_start = PackedInt32Array(2, 3)
 rival_start = PackedInt32Array(2, 1, 3)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 4.5
-ai_power_error = 0.045
+ai_aim_error = 7.65
+ai_power_error = 0.077
 ai_build_bias = 0.33
+par_turns = 4
 seed = 2924
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_ftu0u"]
 script = ExtResource("2_75r0e")
@@ -920,12 +1023,14 @@ player_start = PackedInt32Array(1, 0)
 rival_start = PackedInt32Array(2, 3, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 4.5
-ai_power_error = 0.045
+ai_aim_error = 4.65
+ai_power_error = 0.047
 ai_build_bias = 0.33
-par_turns = 7
+par_turns = 6
 seed = 2961
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_syo4q"]
 script = ExtResource("2_75r0e")
@@ -937,13 +1042,15 @@ player_start = PackedInt32Array(4, 0)
 rival_start = PackedInt32Array(4, 4, 2)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.15
-ai_power_error = 0.021
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.33
 par_turns = 4
 seed = 2998
-rival_toughness = 1.1
+rival_toughness = 1.2
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_8cc8f"]
 script = ExtResource("2_75r0e")
@@ -955,13 +1062,15 @@ player_start = PackedInt32Array(4, 4)
 rival_start = PackedInt32Array(0, 3, 3)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 3.75
-ai_power_error = 0.037
+ai_aim_error = 7.95
+ai_power_error = 0.08
 ai_build_bias = 0.32
 ai_target_height = 5
-par_turns = 7
+par_turns = 5
 seed = 3035
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_pdoei"]
 script = ExtResource("2_75r0e")
@@ -973,14 +1082,16 @@ player_start = PackedInt32Array(2, 1)
 rival_start = PackedInt32Array(4, 0, 3)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.8
-ai_power_error = 0.028
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.32
 ai_target_height = 5
-par_turns = 7
+par_turns = 4
 seed = 3072
 rival_toughness = 1.1
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_6kwjj"]
 script = ExtResource("2_75r0e")
@@ -996,10 +1107,11 @@ ai_aim_error = 2.05
 ai_power_error = 0.02
 ai_build_bias = 0.32
 ai_target_height = 5
-par_turns = 6
+par_turns = 4
 seed = 3109
-rival_toughness = 1.2
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_op4ww"]
 script = ExtResource("2_75r0e")
@@ -1011,13 +1123,15 @@ player_start = PackedInt32Array(4, 0)
 rival_start = PackedInt32Array(2, 0, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.4
-ai_power_error = 0.024
+ai_aim_error = 5.6
+ai_power_error = 0.056
 ai_build_bias = 0.32
 ai_target_height = 5
-par_turns = 6
+par_turns = 4
 seed = 3146
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_okg1b"]
 script = ExtResource("2_75r0e")
@@ -1029,13 +1143,16 @@ player_start = PackedInt32Array(4, 3)
 rival_start = PackedInt32Array(2, 2, 1)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.05
-ai_power_error = 0.02
+ai_aim_error = 3.35
+ai_power_error = 0.034
 ai_build_bias = 0.31
 ai_target_height = 5
-par_turns = 7
+par_turns = 4
 seed = 3183
+rival_toughness = 1.5
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 1)
 
 [sub_resource type="Resource" id="Resource_1j3r3"]
 script = ExtResource("2_75r0e")
@@ -1047,14 +1164,16 @@ player_start = PackedInt32Array(4, 1)
 rival_start = PackedInt32Array(4, 1, 1)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.05
-ai_power_error = 0.02
+ai_aim_error = 5.05
+ai_power_error = 0.05
 ai_build_bias = 0.31
 ai_target_height = 5
-par_turns = 6
+par_turns = 4
 seed = 3220
 rival_toughness = 1.1
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_67o05"]
 script = ExtResource("2_75r0e")
@@ -1066,13 +1185,15 @@ player_start = PackedInt32Array(2, 3)
 rival_start = PackedInt32Array(4, 0, 3)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.05
-ai_power_error = 0.02
+ai_aim_error = 3.0
+ai_power_error = 0.03
 ai_build_bias = 0.31
 ai_target_height = 5
-par_turns = 6
+par_turns = 4
 seed = 3257
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_r220g"]
 script = ExtResource("2_75r0e")
@@ -1084,13 +1205,15 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(1, 1, 3)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.7
-ai_power_error = 0.027
+ai_aim_error = 5.35
+ai_power_error = 0.053
 ai_build_bias = 0.3
 ai_target_height = 5
-par_turns = 9
+par_turns = 7
 seed = 3294
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_p5ln3"]
 script = ExtResource("2_75r0e")
@@ -1102,13 +1225,15 @@ player_start = PackedInt32Array(2, 1)
 rival_start = PackedInt32Array(4, 0, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.15
-ai_power_error = 0.021
+ai_aim_error = 3.65
+ai_power_error = 0.036
 ai_build_bias = 0.3
 ai_target_height = 5
-par_turns = 7
+par_turns = 4
 seed = 3331
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_7m7uf"]
 script = ExtResource("2_75r0e")
@@ -1120,12 +1245,16 @@ player_start = PackedInt32Array(1, 3)
 rival_start = PackedInt32Array(2, 2, 0)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 3.75
-ai_power_error = 0.037
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.3
 ai_target_height = 5
+par_turns = 4
 seed = 3368
+rival_toughness = 1.2
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_0emhc"]
 script = ExtResource("2_75r0e")
@@ -1137,13 +1266,15 @@ player_start = PackedInt32Array(4, 0)
 rival_start = PackedInt32Array(4, 0, 3)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 3.25
-ai_power_error = 0.033
+ai_aim_error = 3.55
+ai_power_error = 0.035
 ai_build_bias = 0.3
 ai_target_height = 5
-par_turns = 7
+par_turns = 4
 seed = 3405
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_iyfrw"]
 script = ExtResource("2_75r0e")
@@ -1159,9 +1290,12 @@ ai_aim_error = 2.25
 ai_power_error = 0.022
 ai_build_bias = 0.29
 ai_target_height = 5
-par_turns = 6
+par_turns = 4
 seed = 3442
+rival_toughness = 2.1
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_m253g"]
 script = ExtResource("2_75r0e")
@@ -1173,13 +1307,16 @@ player_start = PackedInt32Array(4, 4)
 rival_start = PackedInt32Array(2, 0, 3)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 4.85
-ai_power_error = 0.049
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.29
 ai_target_height = 5
-par_turns = 7
+par_turns = 4
 seed = 3479
+rival_toughness = 1.4
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_xj1y6"]
 script = ExtResource("2_75r0e")
@@ -1195,10 +1332,12 @@ ai_aim_error = 2.05
 ai_power_error = 0.02
 ai_build_bias = 0.29
 ai_target_height = 5
-par_turns = 7
+par_turns = 4
 seed = 3516
-rival_toughness = 1.1
+rival_toughness = 2.0
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_q2kna"]
 script = ExtResource("2_75r0e")
@@ -1210,14 +1349,16 @@ player_start = PackedInt32Array(4, 1)
 rival_start = PackedInt32Array(4, 3, 3)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.4
-ai_power_error = 0.024
+ai_aim_error = 3.0
+ai_power_error = 0.03
 ai_build_bias = 0.28
 ai_target_height = 5
-par_turns = 6
+par_turns = 5
 seed = 3553
 rival_toughness = 1.7
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_xvuhg"]
 script = ExtResource("2_75r0e")
@@ -1229,13 +1370,15 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(2, 1, 0)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.35
-ai_power_error = 0.023
+ai_aim_error = 3.55
+ai_power_error = 0.035
 ai_build_bias = 0.28
 ai_target_height = 5
-par_turns = 7
+par_turns = 5
 seed = 3590
 turn_limit = 22
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_mcfy4"]
 script = ExtResource("2_75r0e")
@@ -1251,9 +1394,12 @@ ai_aim_error = 2.05
 ai_power_error = 0.02
 ai_build_bias = 0.28
 ai_target_height = 5
-par_turns = 6
+par_turns = 4
 seed = 3627
+rival_toughness = 1.4
 turn_limit = 21
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_kk70l"]
 script = ExtResource("2_75r0e")
@@ -1265,13 +1411,16 @@ player_start = PackedInt32Array(2, 3)
 rival_start = PackedInt32Array(4, 3, 3)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.05
-ai_power_error = 0.02
+ai_aim_error = 2.25
+ai_power_error = 0.022
 ai_build_bias = 0.28
 ai_target_height = 5
-par_turns = 6
+par_turns = 5
 seed = 3664
+rival_toughness = 1.1
 turn_limit = 20
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_fwpkb"]
 script = ExtResource("2_75r0e")
@@ -1283,13 +1432,15 @@ player_start = PackedInt32Array(2, 1)
 rival_start = PackedInt32Array(4, 1, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.5
-ai_power_error = 0.025
+ai_aim_error = 2.25
+ai_power_error = 0.022
 ai_build_bias = 0.27
 ai_target_height = 5
-par_turns = 6
+par_turns = 4
 seed = 3701
 turn_limit = 19
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_rbt8e"]
 script = ExtResource("2_75r0e")
@@ -1301,14 +1452,16 @@ player_start = PackedInt32Array(1, 0)
 rival_start = PackedInt32Array(4, 3, 3)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.05
-ai_power_error = 0.02
+ai_aim_error = 2.4
+ai_power_error = 0.024
 ai_build_bias = 0.27
 ai_target_height = 5
-par_turns = 7
+par_turns = 5
 seed = 3738
-rival_toughness = 1.1
+rival_toughness = 1.3
 turn_limit = 18
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_1tvmb"]
 script = ExtResource("2_75r0e")
@@ -1320,12 +1473,16 @@ player_start = PackedInt32Array(1, 0)
 rival_start = PackedInt32Array(2, 1, 3)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.35
-ai_power_error = 0.023
+ai_aim_error = 3.55
+ai_power_error = 0.035
 ai_build_bias = 0.27
 ai_target_height = 5
+par_turns = 5
 seed = 3775
+rival_toughness = 1.5
 turn_limit = 17
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_uxb1q"]
 script = ExtResource("2_75r0e")
@@ -1337,13 +1494,16 @@ player_start = PackedInt32Array(4, 2)
 rival_start = PackedInt32Array(4, 0, 3)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.15
-ai_power_error = 0.021
+ai_aim_error = 2.8
+ai_power_error = 0.028
 ai_build_bias = 0.26
 ai_target_height = 5
-par_turns = 7
+par_turns = 4
 seed = 3812
+rival_toughness = 1.1
 turn_limit = 16
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_121kx"]
 script = ExtResource("2_75r0e")
@@ -1355,14 +1515,15 @@ player_start = PackedInt32Array(4, 3)
 rival_start = PackedInt32Array(4, 4, 4, 2)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.5
-ai_power_error = 0.025
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.26
 ai_target_height = 5
-par_turns = 5
+par_turns = 4
 seed = 3849
-rival_toughness = 1.4
 turn_limit = 15
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_dsc6s"]
 script = ExtResource("2_75r0e")
@@ -1374,14 +1535,16 @@ player_start = PackedInt32Array(4, 2)
 rival_start = PackedInt32Array(4, 4, 2, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 3.1
-ai_power_error = 0.031
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.26
 ai_target_height = 5
-par_turns = 5
+par_turns = 4
 seed = 3886
-rival_toughness = 1.2
+rival_toughness = 2.0
 turn_limit = 14
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_548p3"]
 script = ExtResource("2_75r0e")
@@ -1393,14 +1556,16 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(4, 2, 1, 1)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.15
-ai_power_error = 0.021
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.26
 ai_target_height = 5
-par_turns = 6
+par_turns = 4
 seed = 3923
 rival_toughness = 1.5
 turn_limit = 13
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_uyy4u"]
 script = ExtResource("2_75r0e")
@@ -1412,12 +1577,15 @@ player_start = PackedInt32Array(0, 3)
 rival_start = PackedInt32Array(4, 1, 0, 0)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.35
-ai_power_error = 0.023
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.25
 ai_target_height = 5
-par_turns = 6
+par_turns = 5
 seed = 3960
+rival_toughness = 1.8
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_omnpk"]
 script = ExtResource("2_75r0e")
@@ -1429,13 +1597,16 @@ player_start = PackedInt32Array(4, 1)
 rival_start = PackedInt32Array(4, 4, 0, 3)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 4.65
-ai_power_error = 0.047
+ai_aim_error = 2.35
+ai_power_error = 0.023
 ai_build_bias = 0.25
 ai_target_height = 5
+par_turns = 4
 seed = 3997
-rival_toughness = 1.2
+rival_toughness = 1.5
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_36pe1"]
 script = ExtResource("2_75r0e")
@@ -1447,12 +1618,15 @@ player_start = PackedInt32Array(2, 2)
 rival_start = PackedInt32Array(1, 0, 3, 3)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 3.15
-ai_power_error = 0.032
+ai_aim_error = 4.95
+ai_power_error = 0.05
 ai_build_bias = 0.25
 ai_target_height = 5
+par_turns = 7
 seed = 4034
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_gcdnm"]
 script = ExtResource("2_75r0e")
@@ -1464,13 +1638,15 @@ player_start = PackedInt32Array(0, 0)
 rival_start = PackedInt32Array(2, 0, 0, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 3.45
-ai_power_error = 0.035
+ai_aim_error = 2.25
+ai_power_error = 0.022
 ai_build_bias = 0.24
 ai_target_height = 5
-par_turns = 7
+par_turns = 5
 seed = 4071
 rival_toughness = 1.2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_6n67h"]
 script = ExtResource("2_75r0e")
@@ -1482,13 +1658,16 @@ player_start = PackedInt32Array(0, 3)
 rival_start = PackedInt32Array(1, 0, 0, 0)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.5
-ai_power_error = 0.025
+ai_aim_error = 2.15
+ai_power_error = 0.021
 ai_build_bias = 0.24
 ai_target_height = 5
-par_turns = 10
+par_turns = 4
 seed = 4108
+rival_toughness = 1.1
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_brh2d"]
 script = ExtResource("2_75r0e")
@@ -1500,13 +1679,16 @@ player_start = PackedInt32Array(3, 3)
 rival_start = PackedInt32Array(2, 2, 2, 1)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.05
-ai_power_error = 0.02
+ai_aim_error = 2.15
+ai_power_error = 0.021
 ai_build_bias = 0.24
 ai_target_height = 6
+par_turns = 6
 seed = 4145
-rival_toughness = 1.4
+rival_toughness = 1.3
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_f4n4d"]
 script = ExtResource("2_75r0e")
@@ -1522,9 +1704,11 @@ ai_aim_error = 2.05
 ai_power_error = 0.02
 ai_build_bias = 0.24
 ai_target_height = 6
-par_turns = 7
+par_turns = 5
 seed = 4182
 rival_toughness = 2.0
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_p4y0a"]
 script = ExtResource("2_75r0e")
@@ -1536,13 +1720,16 @@ player_start = PackedInt32Array(0, 3)
 rival_start = PackedInt32Array(2, 1, 1, 3)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.7
-ai_power_error = 0.027
+ai_aim_error = 3.9
+ai_power_error = 0.039
 ai_build_bias = 0.23
 ai_target_height = 6
+par_turns = 5
 seed = 4219
 rival_toughness = 1.2
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_6xree"]
 script = ExtResource("2_75r0e")
@@ -1558,10 +1745,12 @@ ai_aim_error = 2.05
 ai_power_error = 0.02
 ai_build_bias = 0.23
 ai_target_height = 6
-par_turns = 6
+par_turns = 4
 seed = 4256
-rival_toughness = 1.4
+rival_toughness = 3.0
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_m6cva"]
 script = ExtResource("2_75r0e")
@@ -1577,9 +1766,11 @@ ai_aim_error = 2.05
 ai_power_error = 0.02
 ai_build_bias = 0.23
 ai_target_height = 6
-par_turns = 7
+par_turns = 5
 seed = 4293
-rival_toughness = 1.5
+rival_toughness = 1.8
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_g83oo"]
 script = ExtResource("2_75r0e")
@@ -1591,13 +1782,15 @@ player_start = PackedInt32Array(4, 3)
 rival_start = PackedInt32Array(4, 2, 2, 0)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.4
-ai_power_error = 0.024
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.23
 ai_target_height = 6
-par_turns = 6
+par_turns = 4
 seed = 4330
-rival_toughness = 1.1
+rival_toughness = 1.3
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_7j04b"]
 script = ExtResource("2_75r0e")
@@ -1609,14 +1802,16 @@ player_start = PackedInt32Array(3, 3)
 rival_start = PackedInt32Array(4, 2, 1, 3)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.05
-ai_power_error = 0.02
+ai_aim_error = 4.95
+ai_power_error = 0.05
 ai_build_bias = 0.22
 ai_target_height = 6
-par_turns = 7
+par_turns = 9
 seed = 4367
 rival_toughness = 1.15
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_my5ga"]
 script = ExtResource("2_75r0e")
@@ -1628,14 +1823,16 @@ player_start = PackedInt32Array(2, 0)
 rival_start = PackedInt32Array(2, 1, 3, 3)
 player_kinds = PackedInt32Array(0, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 4.1
-ai_power_error = 0.041
+ai_aim_error = 8.15
+ai_power_error = 0.081
 ai_build_bias = 0.22
 ai_target_height = 6
 seed = 4404
 rival_toughness = 1.15
 turn_limit = 20
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_1rcrc"]
 script = ExtResource("2_75r0e")
@@ -1647,13 +1844,15 @@ player_start = PackedInt32Array(2, 0)
 rival_start = PackedInt32Array(2, 2, 0, 0)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.9
-ai_power_error = 0.029
+ai_aim_error = 3.9
+ai_power_error = 0.039
 ai_build_bias = 0.22
 ai_target_height = 6
-par_turns = 7
+par_turns = 4
 seed = 4441
 rival_toughness = 1.2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_q2l88"]
 script = ExtResource("2_75r0e")
@@ -1665,13 +1864,16 @@ player_start = PackedInt32Array(4, 1)
 rival_start = PackedInt32Array(2, 0, 3, 3)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.5
-ai_power_error = 0.025
+ai_aim_error = 2.05
+ai_power_error = 0.02
 ai_build_bias = 0.21
 ai_target_height = 6
+par_turns = 6
 seed = 4478
-rival_toughness = 1.2
+rival_toughness = 1.5
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_6v0lt"]
 script = ExtResource("2_75r0e")
@@ -1687,10 +1889,13 @@ ai_aim_error = 2.05
 ai_power_error = 0.02
 ai_build_bias = 0.21
 ai_target_height = 6
+par_turns = 6
 seed = 4515
-rival_toughness = 1.25
+rival_toughness = 1.85
 turn_limit = 20
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_ikdy8"]
 script = ExtResource("2_75r0e")
@@ -1702,13 +1907,15 @@ player_start = PackedInt32Array(2, 3)
 rival_start = PackedInt32Array(4, 4, 4, 0)
 player_kinds = PackedInt32Array(1, 2, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.05
-ai_power_error = 0.02
+ai_aim_error = 5.05
+ai_power_error = 0.05
 ai_build_bias = 0.21
 ai_target_height = 6
 par_turns = 5
 seed = 4552
-rival_toughness = 1.3
+rival_toughness = 2.1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_sw2sa"]
 script = ExtResource("2_75r0e")
@@ -1724,10 +1931,12 @@ ai_aim_error = 2.05
 ai_power_error = 0.02
 ai_build_bias = 0.21
 ai_target_height = 6
-par_turns = 9
+par_turns = 4
 seed = 4589
-rival_toughness = 1.4
+rival_toughness = 2.0
 ai_focus = 1
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_eop0e"]
 script = ExtResource("2_75r0e")
@@ -1739,15 +1948,17 @@ player_start = PackedInt32Array(2, 1)
 rival_start = PackedInt32Array(4, 1, 3, 3)
 player_kinds = PackedInt32Array(0, 1, 2, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.25
-ai_power_error = 0.022
+ai_aim_error = 5.7
+ai_power_error = 0.057
 ai_build_bias = 0.2
 ai_target_height = 6
-par_turns = 7
+par_turns = 6
 seed = 4626
 rival_toughness = 1.35
 turn_limit = 20
 ai_focus = 2
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [sub_resource type="Resource" id="Resource_win11"]
 script = ExtResource("2_75r0e")
@@ -1759,13 +1970,16 @@ player_start = PackedInt32Array(3, 3)
 rival_start = PackedInt32Array(4, 2, 1, 3)
 player_kinds = PackedInt32Array(0, 1, 3, 4)
 rival_kinds = PackedInt32Array(0, 1, 2, 3, 4)
-ai_aim_error = 2.5
-ai_power_error = 0.025
+ai_aim_error = 2.4
+ai_power_error = 0.024
 ai_build_bias = 0.2
 ai_target_height = 6
+par_turns = 10
 seed = 4663
-rival_toughness = 1.85
+rival_toughness = 1.65
 turn_limit = 24
+player_shots = PackedInt32Array(0, 2, 2, 2, 2)
+rival_shots = PackedInt32Array(0, 2, 2, 2, 2)
 
 [resource]
 script = ExtResource("3_njojm")

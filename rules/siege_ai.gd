@@ -24,6 +24,10 @@ const TARGET_TRIES: int = 3
 const FLIGHT_BUDGET: int = 3
 ## How much a focused rival favours the top or the bottom of the other tower when ranking targets.
 const FOCUS_PULL: float = 6.0
+## A power shot is only worth a charge when its best hit beats the Ball's by this much.
+const POWER_MARGIN: float = 0.5
+## Fields at least this long get the Splitter, whose fan of pieces forgives long-range aim.
+const SPLIT_RANGE: float = 18.0
 
 enum Focus { HARM, CROWN, BASE }
 
@@ -38,6 +42,8 @@ var focus: Focus = Focus.HARM
 ## Lean above which the rival builds a counterweight.
 var danger_lean: float = DANGER_LEAN
 var _flights: int = 0
+## Kind of shot being aimed; flights are solved with its speed, gravity and wind.
+var _kind: int = ShotKind.BALL
 var _rects: Array[Rect2] = []
 var _keep: Rect2 = Rect2()
 var _span: Vector2 = Vector2.ZERO
@@ -58,7 +64,8 @@ func skill() -> float:
 	return clampf((9.0 - aim_error) / 6.0, 0.0, 1.0)
 
 
-## Returns {"action": "build", "kind": int, "x": float} or {"action": "fire", "angle": float, "power": float}.
+## Returns {"action": "build", "kind": int, "x": float} or
+## {"action": "fire", "angle": float, "power": float, "shot": int} where shot is a ShotKind.
 func decide() -> Dictionary:
 	var side: int = game.turn
 	rng.seed = _seed_for(side)
@@ -71,12 +78,39 @@ func decide() -> Dictionary:
 			var steadier: bool = float(b["lean"]) < lean - 0.05
 			if want_height or steadier:
 				return {"action": "build", "kind": int(b["kind"]), "x": float(b["x"])}
-	var aim: Vector2 = best_shot(side)
+	var shot: int = pick_shot(side)
+	var aim: Vector2 = best_shot(side, shot)
 	var angle: float = aim.x + rng.randfn(0.0, aim_error)
 	var power: float = aim.y + rng.randfn(0.0, power_error)
 	angle = clampf(angle, game.bal.min_angle, game.bal.max_angle)
 	power = clampf(power, 0.0, 1.0)
-	return {"action": "fire", "angle": angle, "power": power}
+	return {"action": "fire", "angle": angle, "power": power, "shot": shot}
+
+
+## Which shot to fire: the Splitter on a long field, otherwise a Boulder, Firepot or Kite when
+## its best hit clearly beats the Ball's, otherwise the Ball.
+func pick_shot(side: int) -> int:
+	if not game.has_powers(side):
+		return ShotKind.BALL
+	if game.can_use(side, ShotKind.SPLITTER) and game.level.distance >= SPLIT_RANGE:
+		return ShotKind.SPLITTER
+	var best: int = ShotKind.BALL
+	var bar: float = _best_value(side, ShotKind.BALL) + POWER_MARGIN
+	for k: int in [ShotKind.BOULDER, ShotKind.FIREPOT, ShotKind.KITE]:
+		if not game.can_use(side, k):
+			continue
+		var v: float = _best_value(side, k)
+		if v > bar:
+			bar = v
+			best = k
+	return best
+
+
+func _best_value(side: int, kind: int) -> float:
+	var best: float = 0.0
+	for i: int in game.towers[game.other(side)].blocks.size():
+		best = maxf(best, hit_value(side, i, kind))
+	return best
 
 
 func _seed_for(side: int) -> int:
@@ -140,10 +174,9 @@ func _best_spot(side: int, kind: int) -> Dictionary:
 
 
 ## How much a clean hit on block `index` of the other tower would hurt it.
-func hit_value(side: int, index: int) -> float:
+func hit_value(side: int, index: int, kind: int = ShotKind.BALL) -> float:
 	var foe: SiegeTower = game.towers[game.other(side)].duplicate_tower()
-	foe.push(index, game.shot_push(side))
-	var broke: bool = foe.damage(index, game.shot_damage(side))
+	var broke: bool = game.strike(side, foe, index, kind) > 0
 	var fell: Array[SiegeTower.Topple] = foe.settle()
 	if not foe.has_crown():
 		return 100.0
@@ -153,6 +186,9 @@ func hit_value(side: int, index: int) -> float:
 	var v: float = float(lost) * 4.0 + foe.lean_ratio() * 3.0
 	if broke:
 		v += 1.5
+	if kind == ShotKind.FIREPOT:
+		# The blast wears down the neighbours too, which pays off on later turns.
+		v += 0.6 * float(mini(index, 1) + mini(foe.blocks.size() - 1 - index, 1))
 	# With nothing else to choose between, lower blocks move more of the stack.
 	v += 0.3 * (1.0 - float(index) / float(maxi(1, foe.blocks.size())))
 	return v
@@ -166,13 +202,13 @@ func focus_bonus(index: int, count: int) -> float:
 	return FOCUS_PULL * (height if focus == Focus.CROWN else 1.0 - height)
 
 
-## Angle and power (before noise) for the best shot at the other tower.
-func best_shot(side: int) -> Vector2:
-	_begin_aiming(side)
+## Angle and power (before noise) for the best shot of this kind at the other tower.
+func best_shot(side: int, kind: int = ShotKind.BALL) -> Vector2:
+	_begin_aiming(side, kind)
 	var foe: SiegeTower = game.towers[game.other(side)]
 	var ranked: Array = []
 	for i: int in foe.blocks.size():
-		ranked.append([hit_value(side, i) + focus_bonus(i, foe.blocks.size()), i])
+		ranked.append([hit_value(side, i, kind) + focus_bonus(i, foe.blocks.size()), i])
 	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var fallback: Vector2 = Vector2(-1.0, -1.0)
 	for n: int in mini(TARGET_TRIES, ranked.size()):
@@ -193,13 +229,14 @@ func best_shot(side: int) -> Vector2:
 ## Returns {"aim": Vector2(angle, power), "exact": bool} where exact means the planned
 ## shot hits that very block; otherwise it hits some other block. Empty if no angle works.
 ## Angles are tried in an order shuffled by the rival's generator, so its arcs vary.
-func aim_at(side: int, index: int) -> Dictionary:
-	_begin_aiming(side)
+func aim_at(side: int, index: int, kind: int = ShotKind.BALL) -> Dictionary:
+	_begin_aiming(side, kind)
 	return _aim_at(side, index)
 
 
 ## Caches the target tower's outline so candidate flights can be checked without plan_shot.
-func _begin_aiming(side: int) -> void:
+func _begin_aiming(side: int, kind: int) -> void:
+	_kind = kind if game.can_use(side, kind) else ShotKind.BALL
 	_flights = FLIGHT_BUDGET
 	var foe: SiegeTower = game.towers[game.other(side)]
 	var grow: float = game.bal.shot_radius
@@ -234,7 +271,7 @@ func _aim_at(side: int, index: int) -> Dictionary:
 		if hit == index and _flights > 0:
 			# Confirm with the real flight before trusting it.
 			_flights -= 1
-			var s: SiegeShot = game.plan_shot(side, angle, p)
+			var s: SiegeShot = game.plan_shot(side, angle, p, -1, _kind)
 			if s.hit == SiegeShot.Hit.BLOCK and s.index == index:
 				return {"aim": Vector2(angle, p), "exact": true}
 		if near.x < 0.0:
@@ -249,11 +286,13 @@ func _aim_at(side: int, index: int) -> Dictionary:
 func _quick_hit(side: int, angle: float, power: float) -> int:
 	var bal: SiegeBalance = game.bal
 	var pos: Vector2 = game.towers[side].cannon_pos()
-	var vel: Vector2 = game.launch_velocity(side, angle, power)
+	var vel: Vector2 = game.launch_velocity(side, angle, power, _kind)
 	var bound: float = game.level.distance * 1.5 + 6.0
+	var w: float = game.shot_wind(_kind)
+	var g: float = game.shot_gravity(_kind)
 	for i: int in bal.max_steps:
-		vel.x += game.wind * bal.step
-		vel.y -= bal.gravity * bal.step
+		vel.x += w * bal.step
+		vel.y -= g * bal.step
 		pos += vel * bal.step
 		if pos.x >= _span.x and pos.x <= _span.y:
 			for k: int in range(_rects.size() - 1, -1, -1):
@@ -289,10 +328,10 @@ func _solve_power(side: int, angle: float, target: Vector2) -> float:
 func _height_at(side: int, angle: float, power: float, x: float) -> float:
 	var bal: SiegeBalance = game.bal
 	var start: Vector2 = game.towers[side].cannon_pos()
-	var vel: Vector2 = game.launch_velocity(side, angle, power)
+	var vel: Vector2 = game.launch_velocity(side, angle, power, _kind)
 	var dt: float = bal.step
 	var dist: float = x - start.x
-	var qa: float = game.wind * dt * dt * 0.5
+	var qa: float = game.shot_wind(_kind) * dt * dt * 0.5
 	var qb: float = vel.x * dt + qa
 	var n: float = -1.0
 	if absf(qa) < 0.0000001:
@@ -308,4 +347,4 @@ func _height_at(side: int, angle: float, power: float, x: float) -> float:
 		n = n1 if n1 >= 0.0 and (n2 < 0.0 or n1 < n2) else n2
 	if n < 0.0 or n > float(bal.max_steps):
 		return -1000.0
-	return start.y + n * dt * vel.y - bal.gravity * dt * dt * n * (n + 1.0) * 0.5
+	return start.y + n * dt * vel.y - game.shot_gravity(_kind) * dt * dt * n * (n + 1.0) * 0.5

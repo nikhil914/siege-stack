@@ -42,6 +42,7 @@ func _assert_valid(g: SiegeGame, d: Dictionary) -> void:
 		var p: float = d["power"]
 		assert_between(a, bal.min_angle, bal.max_angle)
 		assert_between(p, 0.0, 1.0)
+		assert_true(g.can_use(g.turn, d["shot"]), "shot has a charge")
 
 
 func test_decide_is_valid_on_every_level() -> void:
@@ -63,7 +64,7 @@ func test_decide_stays_valid_through_a_battle() -> void:
 			if d["action"] == "build":
 				assert_true(g.build(d["kind"], d["x"]).built)
 			else:
-				g.fire(d["angle"], d["power"])
+				g.fire(d["angle"], d["power"], d["shot"])
 		assert_ne(g.state, SiegeGame.State.PLAYING, "level %d ends" % i)
 
 
@@ -80,7 +81,7 @@ func test_perfect_rival_hits_on_calm_level() -> void:
 			var d: Dictionary = SiegeAI.new(g).decide()
 			assert_eq(d["action"], "fire")
 			shots += 1
-			var shot: SiegeShot = g.plan_shot(SiegeGame.RIVAL, d["angle"], d["power"])
+			var shot: SiegeShot = g.plan_shot(SiegeGame.RIVAL, d["angle"], d["power"], -1, d["shot"])
 			if shot.hit == SiegeShot.Hit.BLOCK:
 				hits += 1
 	assert_gt(float(hits) / float(shots), 0.85, "hit %d of %d" % [hits, shots])

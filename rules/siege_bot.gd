@@ -60,7 +60,7 @@ func rival_turn(g: SiegeGame, rival: SiegeAI) -> SiegeGame.Outcome:
 			return o
 		push_error("rival made an illegal build")
 		return g.fire(45.0, 0.6)
-	return g.fire(float(d["angle"]), float(d["power"]))
+	return g.fire(float(d["angle"]), float(d["power"]), int(d.get("shot", ShotKind.BALL)))
 
 
 ## The bot's move: sometimes builds while short, otherwise fires at a chosen block.
@@ -73,24 +73,26 @@ func turn(g: SiegeGame, ai: SiegeAI, rng: RandomNumberGenerator) -> SiegeGame.Ou
 			var o: SiegeGame.Outcome = g.build(int(b["kind"]), float(b["x"]))
 			if o.built:
 				return o
-	# Half the time the block whose hit looks most harmful, otherwise the crown or any block.
+	# Fires the same shot the rival would pick. Half the time at the block whose hit looks most
+	# harmful, otherwise at the crown or any block.
+	var shot: int = ai.pick_shot(SiegeGame.PLAYER)
 	var foe: SiegeTower = g.towers[SiegeGame.RIVAL]
 	var idx: int = foe.blocks.size() - 1
 	var roll: float = rng.randf()
 	if roll < 0.5:
 		var best: float = -1.0
 		for i: int in foe.blocks.size():
-			var v: float = ai.hit_value(SiegeGame.PLAYER, i)
+			var v: float = ai.hit_value(SiegeGame.PLAYER, i, shot)
 			if v > best:
 				best = v
 				idx = i
 	elif roll < 0.75:
 		idx = rng.randi_range(0, foe.blocks.size() - 1)
-	var found: Dictionary = ai.aim_at(SiegeGame.PLAYER, idx)
-	var aim: Vector2 = found["aim"] if not found.is_empty() else ai.best_shot(SiegeGame.PLAYER)
+	var found: Dictionary = ai.aim_at(SiegeGame.PLAYER, idx, shot)
+	var aim: Vector2 = found["aim"] if not found.is_empty() else ai.best_shot(SiegeGame.PLAYER, shot)
 	var angle: float = clampf(aim.x + rng.randfn(0.0, aim_error), g.bal.min_angle, g.bal.max_angle)
 	var power: float = clampf(aim.y + rng.randfn(0.0, power_error), 0.0, 1.0)
-	return g.fire(angle, power)
+	return g.fire(angle, power, shot)
 
 
 ## Plays battles 0..count-1 of a level. Returns {"wins": int, "won_turns": PackedInt32Array}.

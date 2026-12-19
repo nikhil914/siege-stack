@@ -34,3 +34,6 @@ extends Resource
 @export var ai_focus: int = 0
 ## Block kind this level introduces to the player, or -1.
 @export var new_kind: int = -1
+## Power shot charges per ShotKind for each battle, the Ball's slot unused. Empty means Ball only.
+@export var player_shots: PackedInt32Array = PackedInt32Array()
+@export var rival_shots: PackedInt32Array = PackedInt32Array()
