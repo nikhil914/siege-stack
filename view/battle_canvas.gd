@@ -893,6 +893,13 @@ func _to_world(p: Vector2) -> Vector2:
 	return Vector2((q.x - size.x * 0.5) / _px, (_ground_y() - q.y) / _px)
 
 
+## Vanishing point of the battlefield: high over the middle, so each tower shows its top and
+## the side that faces the other tower.
+func _vp() -> Vector2:
+	var g: float = _ground_y()
+	return Vector2(size.x * 0.5, g - (g - top_inset) * 0.92) + _shake_off
+
+
 ## Screen rect of a world rect whose position is its bottom-left corner.
 func _screen_rect(r: Rect2) -> Rect2:
 	var top_left: Vector2 = _to_screen(Vector2(r.position.x, r.end.y))
@@ -914,6 +921,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(_base_xform)
 	Backdrop.draw(self, Rect2(Vector2.ZERO, size), _ground_y(), _pal, float(level_index))
 	_draw_clouds()
+	_draw_shadows()
 	_draw_trails()
 	_draw_boss()
 	_draw_keeps()
@@ -944,12 +952,37 @@ func _draw_clouds() -> void:
 		draw_rect(Rect2(x - r * 1.6, y + r * 0.3, r * 3.4, r * 0.6), col)
 
 
+## Soft shadows on the ground under the keeps and under a shot in flight, which shrink and
+## fade as the shot climbs.
+func _draw_shadows() -> void:
+	# Lifted a little, so the shadows show above the bar that covers the lower ground.
+	var g: float = _ground_y() + _shake_off.y - maxf(_px * 0.08, 3.0)
+	for side: int in 2:
+		var k: Rect2 = _screen_rect(game.towers[side].keep_rect())
+		var lean: float = (_vp().x - k.get_center().x) * BlockArt.DEPTH * 0.5
+		BlockArt.draw_shadow(self, Vector2(k.get_center().x + lean, g), Vector2(k.size.x * 0.72, maxf(_px * 0.22, 6.0)))
+	if not _flying or _flight.is_empty():
+		return
+	var path: PackedVector2Array = _flight
+	var t: float = _flight_t
+	var main: int = _flight.size() - 1
+	if _flight_t >= float(main) and not _branches.is_empty():
+		path = _branches[0]
+		t = _flight_t - float(main)
+	var i: int = clampi(int(t), 0, path.size() - 1)
+	var p: Vector2 = path[i].lerp(path[mini(i + 1, path.size() - 1)], t - float(i))
+	var r: float = maxf(game.bal.shot_radius * _px, 5.0)
+	var fade: float = clampf(1.0 - p.y / 14.0, 0.2, 1.0)
+	BlockArt.draw_shadow(self, Vector2(_to_screen(p).x, g), Vector2(r * (0.6 + 0.9 * fade), r * 0.35 * (0.6 + 0.6 * fade)), 0.3 * fade)
+
+
 ## The boss twist: a stone shield wall in front of the rival keep, or a raft under a drifting keep.
 func _draw_boss() -> void:
 	var ink_w: float = maxf(_px * 0.06, 2.5)
 	if game.wall_hp > 0.0:
 		var w: Rect2 = game.wall_rect()
 		var r: Rect2 = _screen_rect(w)
+		BlockArt.draw_depth(self, _rect_points(r.grow(ink_w * 0.5)), WALL, _vp(), 1.0, ink_w * 0.8)
 		draw_rect(r.grow(ink_w), BlockArt.INK)
 		draw_rect(r, WALL)
 		var rows: int = 4
@@ -964,10 +997,12 @@ func _draw_boss() -> void:
 		var k: Rect2 = game.towers[SiegeGame.RIVAL].keep_rect()
 		var raft: Rect2 = _screen_rect(Rect2(k.position.x - 0.5, 0.0, k.size.x + 1.0, 0.5))
 		var water: Rect2 = _screen_rect(Rect2(k.position.x - 1.6, 0.0, k.size.x + 3.2, 0.22))
+		BlockArt.draw_depth(self, _rect_points(water), WATER, _vp(), 1.0, 0.0)
 		draw_rect(water, WATER)
 		for i: int in 6:
 			var x: float = water.position.x + water.size.x * (float(i) + 0.5 + 0.2 * sin(_t * 2.0 + float(i))) / 6.0
 			draw_line(Vector2(x - 8.0, water.position.y), Vector2(x + 8.0, water.position.y), WATER.lightened(0.4), 2.0)
+		BlockArt.draw_depth(self, _rect_points(raft.grow(ink_w * 0.5)), Color("#8a5a32"), _vp(), 1.0, ink_w * 0.8)
 		draw_rect(raft.grow(ink_w), BlockArt.INK)
 		draw_rect(raft, Color("#8a5a32"))
 		for i: int in range(1, 6):
@@ -987,8 +1022,10 @@ func _draw_keeps() -> void:
 		var t: SiegeTower = game.towers[side]
 		var k: Rect2 = _screen_rect(t.keep_rect())
 		var merlon: float = k.size.x / 7.0
+		BlockArt.draw_depth(self, _rect_points(k), KEEP, _vp(), 1.0, ink_w * 0.8)
 		for m: int in 4:
 			var mr: Rect2 = Rect2(k.position.x + merlon * float(m) * 2.0, k.position.y - merlon * 0.55, merlon, merlon * 0.6)
+			BlockArt.draw_depth(self, _rect_points(mr), KEEP.lightened(0.08), _vp(), 1.0, ink_w * 0.6)
 			draw_rect(mr, KEEP.lightened(0.08))
 			draw_rect(mr, BlockArt.INK, false, ink_w * 0.8)
 		draw_rect(k, KEEP)
@@ -1036,8 +1073,7 @@ func _draw_tower(side: int) -> void:
 	var sq_drop: float = 0.0
 	if sq > 0.0 and _squash_index < t.blocks.size():
 		sq_drop = t.block_rect(_squash_index).size.y * sq
-	if t.has_crown():
-		_draw_barrel(side, lift - (sq_drop if _squash_index < t.blocks.size() - 1 else 0.0))
+	var vp: Vector2 = _vp()
 	for i: int in t.blocks.size():
 		var r: Rect2 = t.block_rect(i)
 		if _drop_side == side and i >= _drop_index:
@@ -1049,9 +1085,13 @@ func _draw_tower(side: int) -> void:
 				r.position.y -= sq_drop
 		var b: SiegeTower.Block = t.blocks[i]
 		if b.def == game.bal.crown:
+			# Crown sides, then the cannon sitting on it, then the crown's face in front.
+			BlockArt.draw_depth(self, _screen_poly(_shape(b.def, r)), b.def.colour, vp, 1.0, maxf(_px * 0.05, 2.0))
+			if t.has_crown() and i == t.blocks.size() - 1:
+				_draw_barrel(side, lift - (sq_drop if _squash_index < t.blocks.size() - 1 else 0.0))
 			_draw_crown(r, b.def.colour)
 		else:
-			BlockArt.draw_block(self, _screen_rect(r), b.def.colour, BlockArt.pattern_for(game.bal, b.def))
+			BlockArt.draw_block(self, _screen_rect(r), b.def.colour, BlockArt.pattern_for(game.bal, b.def), 1.0, vp)
 		if b.armour > 1.0:
 			_draw_bands(_screen_rect(r))
 		if b.hp < b.full_hp():
@@ -1184,7 +1224,7 @@ func _draw_ghost() -> void:
 	var wobble: float = sin(_nudge * 60.0) * _nudge * 0.6 if not Ui.reduce_motion() else 0.0
 	var r: Rect2 = Rect2(ghost_x + wobble - def.width * 0.5, t.top_y() + 0.45, def.width, def.height)
 	var sr: Rect2 = _screen_rect(r)
-	BlockArt.draw_block(self, sr, def.colour, BlockArt.pattern_for(game.bal, def), 0.6)
+	BlockArt.draw_block(self, sr, def.colour, BlockArt.pattern_for(game.bal, def), 0.6, _vp())
 	var edge: Color = Ui.GOOD if ok else Ui.BAD
 	draw_rect(sr.grow(3.0), edge, false, 5.0)
 	var under: float = t.bottom_of(t.block_count())
@@ -1242,6 +1282,7 @@ func _draw_falls() -> void:
 			var pts: PackedVector2Array = _screen_poly(moved)
 			var col: Color = cols[i]
 			col.a = 1.0 - k * k
+			BlockArt.draw_depth(self, pts, cols[i], _vp(), col.a, maxf(_px * 0.04, 2.0))
 			draw_colored_polygon(pts, col)
 			var edge: Color = BlockArt.INK
 			edge.a = col.a
@@ -1293,13 +1334,17 @@ static func draw_shot(ci: CanvasItem, at: Vector2, kind: int, r: float, heading:
 			for k: int in 9:
 				var a: float = TAU * float(k) / 9.0 + time * 6.0
 				pts.append(at + Vector2(cos(a), sin(a)) * rr * (0.86 + 0.14 * sin(float(k) * 2.7)))
-			ci.draw_colored_polygon(pts, col)
+			ci.draw_colored_polygon(pts, col.darkened(0.35))
+			var lit: PackedVector2Array = PackedVector2Array()
+			for q: Vector2 in pts:
+				lit.append(at + (q - at) * 0.8 - Vector2(rr, rr) * 0.12)
+			ci.draw_colored_polygon(lit, col)
 			pts.append(pts[0])
 			ci.draw_polyline(pts, ink, maxf(rr * 0.16, 1.5), true)
 			ci.draw_circle(at + Vector2(-rr * 0.3, -rr * 0.3), rr * 0.22, col.lightened(0.3))
 		ShotKind.FIREPOT:
 			# A clay pot with a lit fuse.
-			ci.draw_circle(at, rr, col)
+			_sphere(ci, at, rr, col)
 			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
 			ci.draw_rect(Rect2(at + Vector2(-rr * 0.45, -rr * 1.15), Vector2(rr * 0.9, rr * 0.35)), col.darkened(0.3))
 			var spark: Vector2 = at + Vector2(rr * 0.2, -rr * 1.5)
@@ -1323,7 +1368,7 @@ static func draw_shot(ci: CanvasItem, at: Vector2, kind: int, r: float, heading:
 			ci.draw_polyline(tail, ink, maxf(rr * 0.1, 1.2), true)
 		ShotKind.SPLITTER:
 			# A banded shell that shows the three pieces it will become.
-			ci.draw_circle(at, rr, col)
+			_sphere(ci, at, rr, col)
 			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
 			for k: int in 3:
 				var a: float = TAU * float(k) / 3.0 + time * 4.0
@@ -1336,6 +1381,10 @@ static func draw_shot(ci: CanvasItem, at: Vector2, kind: int, r: float, heading:
 			var tail: Vector2 = at - fwd * rr * 1.2
 			var body: PackedVector2Array = PackedVector2Array([nose, at + side * rr * 0.55, tail + side * rr * 0.55, tail - side * rr * 0.55, at - side * rr * 0.55])
 			ci.draw_colored_polygon(body, col)
+			# A lit stripe along the upper flank rounds the body.
+			var up: Vector2 = side if side.y < 0.0 else -side
+			ci.draw_line(tail + up * rr * 0.28, at + fwd * rr * 0.9 + up * rr * 0.2, col.lightened(0.35), maxf(rr * 0.18, 1.2), true)
+			ci.draw_line(tail - up * rr * 0.3, at + fwd * rr * 0.9 - up * rr * 0.25, col.darkened(0.3), maxf(rr * 0.2, 1.2), true)
 			body.append(nose)
 			ci.draw_polyline(body, ink, maxf(rr * 0.14, 1.4), true)
 			if kind == ShotKind.HOMING:
@@ -1348,17 +1397,25 @@ static func draw_shot(ci: CanvasItem, at: Vector2, kind: int, r: float, heading:
 					ci.draw_line(at + fwd * rr * o + side * rr * 0.5, at + fwd * rr * (o + 0.3) - side * rr * 0.5, ink, maxf(rr * 0.1, 1.2), true)
 		ShotKind.AIRSTRIKE:
 			# A finned bomb.
-			ci.draw_circle(at, rr, col)
+			_sphere(ci, at, rr, col)
 			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
 			ci.draw_rect(Rect2(at + Vector2(-rr * 0.6, -rr * 1.5), Vector2(rr * 1.2, rr * 0.5)), col.lightened(0.2))
 		ShotKind.REPAIR:
 			# A green kit with a white cross.
+			ci.draw_rect(Rect2(at - Vector2(rr * 0.7, rr * 1.1), Vector2(rr * 2.0, rr * 1.6)), col.darkened(0.35))
 			ci.draw_rect(Rect2(at - Vector2(rr, rr * 0.8), Vector2(rr * 2.0, rr * 1.6)), col)
 			ci.draw_rect(Rect2(at - Vector2(rr * 0.2, rr * 0.55), Vector2(rr * 0.4, rr * 1.1)), Color.WHITE)
 			ci.draw_rect(Rect2(at - Vector2(rr * 0.55, rr * 0.2), Vector2(rr * 1.1, rr * 0.4)), Color.WHITE)
 		_:
-			ci.draw_circle(at, rr, col)
-			ci.draw_circle(at + Vector2(-rr * 0.3, -rr * 0.3), maxf(rr * 0.35, 2.0), Color(1, 1, 1, 0.35))
+			_sphere(ci, at, rr, col)
+
+
+## A ball lit from the upper left: shaded rim, body, soft glow and a sharp glint.
+static func _sphere(ci: CanvasItem, at: Vector2, rr: float, col: Color) -> void:
+	ci.draw_circle(at, rr, col.darkened(0.45))
+	ci.draw_circle(at - Vector2(rr, rr) * 0.12, rr * 0.8, col.lightened(0.12))
+	ci.draw_circle(at - Vector2(rr, rr) * 0.3, maxf(rr * 0.38, 2.0), Color(1, 1, 1, 0.22))
+	ci.draw_circle(at - Vector2(rr, rr) * 0.38, maxf(rr * 0.14, 1.0), Color(1, 1, 1, 0.75))
 
 
 ## Lingering trails of each side's last shot, so the next aim can be judged against it.

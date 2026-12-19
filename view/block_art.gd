@@ -44,12 +44,15 @@ static func rounded(r: Rect2, radius: float, steps: int = 3) -> PackedVector2Arr
 
 
 ## Draws a block filling the screen rect r: rounded body, lower shade band, top bevel,
-## material marks and an ink outline.
-static func draw_block(ci: CanvasItem, r: Rect2, col: Color, pattern: Pattern, alpha: float = 1.0) -> void:
+## material marks and an ink outline. With a vanishing point `vp`, its top and side faces
+## show behind it first.
+static func draw_block(ci: CanvasItem, r: Rect2, col: Color, pattern: Pattern, alpha: float = 1.0, vp: Vector2 = Vector2.INF) -> void:
 	if r.size.x < 2.0 or r.size.y < 2.0:
 		return
 	var rad: float = minf(r.size.y * 0.16, 9.0)
 	var body: PackedVector2Array = rounded(r, rad)
+	if vp.is_finite():
+		draw_depth(ci, body, col, vp, alpha, maxf(r.size.y * 0.05, 2.0))
 	var fill: Color = col
 	fill.a = alpha
 	ci.draw_colored_polygon(body, fill)
@@ -128,6 +131,72 @@ static func draw_block(ci: CanvasItem, r: Rect2, col: Color, pattern: Pattern, a
 	ci.draw_polyline(closed, edge, maxf(r.size.y * 0.07, 2.5), true)
 
 
+## How far a shape's back edge moves toward the vanishing point, as a share of the distance.
+const DEPTH: float = 0.055
+
+
+## The side faces of a flat shape pushed back toward the vanishing point `vp`, one-point
+## perspective style. Returns one entry per edge of `pts`: {"quad", "shade", "seen"}, where
+## shade runs from 1 (faces straight up) to -1 (faces straight down) and seen says whether
+## the face turns toward the viewer.
+static func depth_faces(pts: PackedVector2Array, vp: Vector2, depth: float = DEPTH) -> Array[Dictionary]:
+	var faces: Array[Dictionary] = []
+	var n: int = pts.size()
+	if n < 3:
+		return faces
+	var area: float = 0.0
+	for i: int in n:
+		area += pts[i].cross(pts[(i + 1) % n])
+	var turn: float = 1.0 if area > 0.0 else -1.0
+	for i: int in n:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % n]
+		var e: Vector2 = b - a
+		var out: Vector2 = Vector2(e.y, -e.x) * turn
+		var seen: bool = e.length_squared() > 0.01 and out.dot(vp - (a + b) * 0.5) > 0.0
+		var quad: PackedVector2Array = PackedVector2Array([a, b, b + (vp - b) * depth, a + (vp - a) * depth])
+		faces.append({"quad": quad, "shade": -out.normalized().y if seen else 0.0, "seen": seen})
+	return faces
+
+
+## Fills the faces of `depth_faces` that turn toward the viewer: tops lit, sides and undersides
+## in shade, then inks the back rim and the silhouette edges. Draw it before the front face.
+static func draw_depth(ci: CanvasItem, pts: PackedVector2Array, col: Color, vp: Vector2, alpha: float = 1.0, ink_w: float = 2.5) -> void:
+	var faces: Array[Dictionary] = depth_faces(pts, vp)
+	if faces.is_empty():
+		return
+	for f: Dictionary in faces:
+		if not f["seen"]:
+			continue
+		var shade: float = f["shade"]
+		var fill: Color = col.lightened(0.28 * shade) if shade > 0.3 else col.darkened(0.3 + 0.2 * maxf(-shade, 0.0))
+		fill.a = alpha
+		ci.draw_colored_polygon(f["quad"], fill)
+	var edge: Color = INK
+	edge.a = alpha
+	var n: int = faces.size()
+	for i: int in n:
+		var f: Dictionary = faces[i]
+		var quad: PackedVector2Array = f["quad"]
+		if f["seen"]:
+			ci.draw_line(quad[3], quad[2], edge, ink_w, true)
+		if bool(f["seen"]) != bool(faces[(i + n - 1) % n]["seen"]):
+			ci.draw_line(quad[0], quad[3], edge, ink_w, true)
+
+
+## A soft shadow on the ground, darkest in the middle.
+static func draw_shadow(ci: CanvasItem, c: Vector2, radii: Vector2, strength: float = 0.28) -> void:
+	if radii.x < 1.0 or radii.y < 0.5:
+		return
+	for k: int in 3:
+		var f: float = 1.0 - 0.28 * float(k)
+		var pts: PackedVector2Array = PackedVector2Array()
+		for s: int in 20:
+			var a: float = TAU * float(s) / 20.0
+			pts.append(c + Vector2(cos(a) * radii.x * f, sin(a) * radii.y * f))
+		ci.draw_colored_polygon(pts, Color(0, 0, 0, strength / 3.0))
+
+
 static func _ellipse(ci: CanvasItem, c: Vector2, radii: Vector2, col: Color, width: float) -> void:
 	var pts: PackedVector2Array = PackedVector2Array()
 	for k: int in 13:
@@ -152,4 +221,7 @@ class Swatch:
 		var w: float = size.x * 0.92 * width_share
 		var h: float = minf(size.y * 0.5, w * 0.36)
 		var r: Rect2 = Rect2(Vector2((size.x - w) * 0.5, (size.y - h) * 0.5), Vector2(w, h))
-		BlockArt.draw_block(self, r, colour, pattern, 0.45 if dim else 1.0)
+		# Seen from a little above, so the top face shows.
+		var vp: Vector2 = Vector2(size.x * 0.5, -size.y * 3.0)
+		r.position.y += h * 0.15
+		BlockArt.draw_block(self, r, colour, pattern, 0.45 if dim else 1.0, vp)
