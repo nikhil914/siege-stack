@@ -169,6 +169,14 @@ func _run() -> void:
 	await _snap(out + "/21-loadout.png")
 	_main.call("start_game", 63)
 	await _snap(out + "/22-new-shot-chips.png", 40)
+	sv.data["gold"] = 640
+	sv.data["tanks"] = [TankKind.FIELD, TankKind.MORTAR, TankKind.RAIL, TankKind.ROCKET]
+	sv.data["tank"] = TankKind.ROCKET
+	_main.call("show_armory")
+	await _snap(out + "/23-tanks.png")
+	sv.data["tank"] = TankKind.MORTAR
+	_main.call("start_game", 63)
+	await _snap(out + "/24-mortar-tank.png", 40)
 	quit()
 
 

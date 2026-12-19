@@ -4,7 +4,7 @@ extends Node
 signal changed
 
 const PATH: String = "user://save.json"
-const VERSION: int = 3
+const VERSION: int = 4
 
 var data: Dictionary = {}
 
@@ -27,6 +27,8 @@ static func defaults() -> Dictionary:
 		"gold": 0,
 		"gear": {},
 		"loadout": [],
+		"tanks": [TankKind.FIELD],
+		"tank": TankKind.FIELD,
 	}
 
 
@@ -47,6 +49,15 @@ static func migrate(old: Dictionary) -> Dictionary:
 		d["gear"] = {}
 	if not (d["loadout"] is Array):
 		d["loadout"] = []
+	var owned: Array = []
+	if d["tanks"] is Array:
+		for t: Variant in d["tanks"]:
+			if (t is int or t is float) and int(t) >= 0 and int(t) < TankKind.COUNT and not owned.has(int(t)):
+				owned.append(int(t))
+	if not owned.has(TankKind.FIELD):
+		owned.push_front(TankKind.FIELD)
+	d["tanks"] = owned
+	d["tank"] = int(d["tank"]) if (d["tank"] is int or d["tank"] is float) and owned.has(int(d["tank"])) else TankKind.FIELD
 	d["gold"] = maxi(0, int(d["gold"])) if (d["gold"] is int or d["gold"] is float) else 0
 	d["version"] = VERSION
 	return d
@@ -166,6 +177,41 @@ func loadout() -> Array:
 
 func set_loadout(kinds: Array) -> void:
 	set_value("loadout", kinds.duplicate())
+
+
+func owns_tank(tank: int) -> bool:
+	var v: Variant = data.get("tanks", [])
+	if v is Array:
+		for t: Variant in v:
+			if int(t) == tank:
+				return true
+	return tank == TankKind.FIELD
+
+
+## The tank picked for battle. Falls back to the Field Tank if the pick is not owned.
+func tank() -> int:
+	var t: int = int(data.get("tank", TankKind.FIELD))
+	return t if t >= 0 and t < TankKind.COUNT and owns_tank(t) else TankKind.FIELD
+
+
+func set_tank(t: int) -> void:
+	if owns_tank(t):
+		set_value("tank", t)
+
+
+## Buys a tank once its chapter is open and Gold covers it. Picks it straight away.
+func buy_tank(t: int, chapter: int) -> bool:
+	if t < 0 or t >= TankKind.COUNT or owns_tank(t) or not TankKind.is_open(t, chapter):
+		return false
+	if gold() < TankKind.PRICE[t]:
+		return false
+	var owned: Array = data.get("tanks", []).duplicate() if data.get("tanks", []) is Array else []
+	owned.append(t)
+	data["tanks"] = owned
+	data["gold"] = gold() - TankKind.PRICE[t]
+	data["tank"] = t
+	flush()
+	return true
 
 
 func sound_on() -> bool:

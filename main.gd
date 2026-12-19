@@ -56,6 +56,9 @@ func show_armory() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var chapter: int = balance.chapter_of(Save.next_level(level_count()))
 	var first: Button
+	var tanks: PanelContainer = _tank_panel(chapter)
+	list.add_child(tanks)
+	first = tanks.get_meta("button", null) as Button
 	if not ShotKind.opened(chapter).is_empty():
 		list.add_child(_loadout_panel(chapter))
 	for id: String in Armory.items():
@@ -106,13 +109,67 @@ func _armory_row(id: String, chapter: int) -> PanelContainer:
 	return panel
 
 
-## Toggles for the powers to bring, at most ShotKind.LOADOUT.
+## One row per tank: buy it once, then pick which one fires from your crown.
+func _tank_panel(chapter: int) -> PanelContainer:
+	var panel: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
+	var box: VBoxContainer = Ui.vbox(Ui.S1)
+	box.add_child(Ui.label(Str.TANK_HEAD, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var note: Label = Ui.label(Str.TANK_NOTE, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(note)
+	var first: Button
+	for t: int in TankKind.COUNT:
+		var tank: int = t
+		var row: HBoxContainer = Ui.hbox(Ui.S2)
+		var swatch: ColorRect = ColorRect.new()
+		swatch.color = TankKind.HULL[t]
+		swatch.custom_minimum_size = Vector2(28, 28)
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(swatch)
+		var words: VBoxContainer = Ui.vbox(0)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var open: bool = TankKind.is_open(t, chapter)
+		words.add_child(Ui.label(Str.TANKS[t], Ui.FONT, Ui.TEXT if open else Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+		var what: Label = Ui.label(Str.TANK_TEXT[t] if open else Str.ARMORY_LOCKED % (TankKind.UNLOCK[t] + 1), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_child(what)
+		row.add_child(words)
+		var b: Button
+		if Save.tank() == t:
+			b = Ui.button(Str.TANK_IN_USE, func() -> void: pass, 320.0)
+			b.disabled = true
+		elif Save.owns_tank(t):
+			b = Ui.button_secondary(Str.TANK_USE, func() -> void:
+				Save.set_tank(tank)
+				Sfx.play("tap")
+				show_armory(), 320.0)
+			b.accessibility_name = Str.TANK_USE_A11Y % Str.TANKS[t]
+		else:
+			b = Ui.button(Str.ARMORY_BUY % TankKind.PRICE[t], func() -> void:
+				if Save.buy_tank(tank, chapter):
+					Sfx.play("win")
+				show_armory(), 320.0)
+			b.accessibility_name = Str.TANK_BUY_A11Y % [Str.TANKS[t], TankKind.PRICE[t]]
+			b.disabled = not open or Save.gold() < TankKind.PRICE[t]
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(b)
+		box.add_child(row)
+		if first == null and not b.disabled:
+			first = b
+	panel.add_child(Ui.margin(box, Ui.S2))
+	if first != null:
+		panel.set_meta("button", first)
+	return panel
+
+
+## Toggles for the powers to bring, as many as the tank carries.
 func _loadout_panel(chapter: int) -> PanelContainer:
-	var bring: Array[int] = ShotKind.loadout(chapter, Save.loadout())
+	var size: int = TankKind.LOADOUT[Save.tank()]
+	var bring: Array[int] = ShotKind.loadout(chapter, Save.loadout(), size)
 	var panel: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
 	var box: VBoxContainer = Ui.vbox(Ui.S1)
 	box.add_child(Ui.label(Str.LOADOUT_HEAD, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
-	var note: Label = Ui.label(Str.LOADOUT_NOTE, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	var note: Label = Ui.label(Str.LOADOUT_NOTE % size, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
 	var grid: GridContainer = GridContainer.new()
@@ -128,8 +185,8 @@ func _loadout_panel(chapter: int) -> PanelContainer:
 			b = Ui.button(Str.SHOTS[k], func() -> void: pass)
 		else:
 			b = Ui.button_secondary(Str.SHOTS[k], func() -> void:
-				var now: Array[int] = ShotKind.loadout(chapter, Save.loadout())
-				if now.size() >= ShotKind.LOADOUT:
+				var now: Array[int] = ShotKind.loadout(chapter, Save.loadout(), size)
+				if now.size() >= size:
 					now.remove_at(0)
 				now.append(kind)
 				Save.set_loadout(now)
