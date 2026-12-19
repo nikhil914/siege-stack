@@ -18,11 +18,11 @@ const BLOCKS: Array = [
 	["Beam", "#d8b878", 2.6, 0.45, 0.8, 2.0],
 	["Lead", "#6e6890", 1.05, 0.55, 4.5, 7.5],
 ]
-const CROWN: Array = ["Crown", "#f2c14e", 1.0, 0.7, 1.0, 8.0]
+const CROWN: Array = ["Crown", "#f2c14e", 1.0, 0.7, 1.0, 6.0]
 
 ## Battle numbers written over the SiegeBalance defaults.
 const TUNING: Dictionary = {
-	"base_damage": 1.0,
+	"base_damage": 1.5,
 	"damage_per_weight": 0.08,
 	"base_push": 0.16,
 	"push_per_weight": 0.04,

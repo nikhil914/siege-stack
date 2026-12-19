@@ -27,9 +27,11 @@ const RESTART: String = "Restart"
 const HOW_TO_PLAY: String = "How to play"
 const HELP_LINES: Array[String] = [
 	"Drag back from anywhere and let go to fire.",
-	"Or tap a block, slide it, then Place. It goes under your crown.",
+	"Each turn you can place one block first. Tap a block, slide it, then Place. It goes under your crown.",
 	"Heavier towers hit harder, but sway more when hit.",
+	"A hit high on a block shoves it further.",
 	"If the weight above a block slides past its edge, the top falls.",
+	"From turn 8, sudden death: every shot hits harder and the wind drops.",
 	"Knock the rival's crown down to win.",
 ]
 
@@ -42,6 +44,7 @@ const HIT: String = "Hit %s"
 const BLOCKS_LEFT: String = "Blocks %d/%d"
 const TURN_PAR: String = "Turn %d  par %d"
 const TURN_LIMIT_PAR: String = "Turn %d of %d  par %d"
+const SUDDEN: String = "Sudden death"
 const BLOCK_WEIGHT: String = "Weight %s"
 const PLACE: String = "Place"
 const CANCEL: String = "Cancel"
@@ -96,7 +99,7 @@ const NEXT: String = "Next"
 const RETRY: String = "Retry"
 const MENU: String = "Levels"
 const TIP_TOPPLE: String = "Tip: keep the plumb line inside your tower. Place blocks back over the centre after a hit."
-const TIP_TURNS: String = "Tip: a heavier tower hits harder. Add iron or stone, then fire."
+const TIP_TURNS: String = "Tip: a heavier tower hits harder. Place iron or stone, then fire in the same turn."
 const TIP_SHOT: String = "Tip: wind pushes every shot. Watch the chevrons and the clouds before you let go."
 
 const SOUND: String = "Sound"
@@ -133,6 +136,7 @@ const POP_SMASH: String = "Smash!"
 const POP_TOPPLE: String = "Topple!"
 const POP_CROWN: String = "Crown down!"
 const POP_BOOM: String = "Boom!"
+const POP_HIGH: String = "High hit!"
 
 # What the crews say. Short, so a bubble stays small.
 const SAY_FIRE: Array[String] = ["Fire!", "Steady...", "Up and over!", "Mind the wind!"]

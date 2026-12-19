@@ -1,7 +1,7 @@
 class_name SiegeGame
 extends RefCounted
 ## One battle. Index 0 is the player (left tower), 1 the rival (right tower).
-## On each turn a side either builds one block or fires one shot.
+## On each turn a side may build one block, then fires one shot, which ends the turn.
 
 enum State { PLAYING, WON, LOST }
 
@@ -23,6 +23,8 @@ class Outcome:
 	## Blocks struck by the shot or its pieces, and blocks broken (Firepot blasts included).
 	var hits: int = 0
 	var broken: int = 0
+	## Strikes high on a block's face, which shove harder.
+	var crits: int = 0
 
 
 var bal: SiegeBalance
@@ -38,6 +40,8 @@ var player_blocks_lost: int = 0
 var end_text: String = ""
 ## Power charges left per side, indexed by ShotKind. Empty for a side with no powers.
 var shots: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+## True once the side whose turn it is has built this turn.
+var built: bool = false
 
 
 func _init(balance: SiegeBalance, lvl: SiegeLevel) -> void:
@@ -63,6 +67,7 @@ func start() -> void:
 	turns = 0
 	player_blocks_lost = 0
 	end_text = ""
+	built = false
 	shots = [level.player_shots.duplicate(), level.rival_shots.duplicate()]
 	_roll_wind()
 
@@ -196,7 +201,21 @@ func _hit_rect(rects: Array[Rect2], p: Vector2) -> int:
 
 
 func shot_damage(side: int, kind: int = ShotKind.BALL) -> float:
-	return bal.base_damage * (1.0 + bal.damage_per_weight * towers[side].weight()) * ShotKind.DAMAGE[kind]
+	var sudden: float = bal.sudden_damage if is_sudden() else 1.0
+	return bal.base_damage * (1.0 + bal.damage_per_weight * towers[side].weight()) * ShotKind.DAMAGE[kind] * sudden
+
+
+## From bal.sudden_turn on, shots hit harder and the wind drops, so no battle drags on.
+func is_sudden() -> bool:
+	return bal.sudden_turn > 0 and turns >= bal.sudden_turn
+
+
+## A strike high on a block's face shoves harder. pos is where the shot met the block.
+func is_crit(target: SiegeTower, idx: int, pos: Vector2) -> bool:
+	if idx < 0 or idx >= target.blocks.size():
+		return false
+	var r: Rect2 = target.block_rect(idx)
+	return pos.y >= r.position.y + r.size.y * (1.0 - bal.crit_band)
 
 
 func shot_push(side: int, kind: int = ShotKind.BALL) -> float:
@@ -230,7 +249,11 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 	for h: SiegeShot in s.strikes():
 		var ok: bool = h.hit == SiegeShot.Hit.BLOCK and h.index >= 0 and h.index < target.blocks.size()
 		struck.append(target.blocks[h.index] if ok else null)
-	for b: SiegeTower.Block in struck:
+	var crit_at: Array[bool] = []
+	for h: SiegeShot in s.strikes():
+		crit_at.append(h.hit == SiegeShot.Hit.BLOCK and is_crit(target, h.index, h.end))
+	for n: int in struck.size():
+		var b: SiegeTower.Block = struck[n]
 		var idx: int = target.blocks.find(b) if b != null else -1
 		if idx < 0:
 			continue
@@ -238,7 +261,9 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 		o.damage += dmg
 		if o.push == 0.0:
 			o.push = shove
-		o.broken += strike(s.shooter, target, idx, stats)
+		if crit_at[n]:
+			o.crits += 1
+		o.broken += strike(s.shooter, target, idx, stats, crit_at[n])
 		o.topples.append_array(target.settle())
 	o.broke = o.broken > 0
 	if other(s.shooter) == PLAYER:
@@ -250,10 +275,10 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 
 ## Pushes and damages block `idx` of `target` as one strike of a `kind` shot from `side`, without
 ## settling the tower. Returns how many blocks broke. The AI runs this on copies of towers.
-func strike(side: int, target: SiegeTower, idx: int, kind: int) -> int:
+func strike(side: int, target: SiegeTower, idx: int, kind: int, crit: bool = false) -> int:
 	var dmg: float = shot_damage(side, kind)
 	var broken: int = 0
-	target.push(idx, shot_push(side, kind))
+	target.push(idx, shot_push(side, kind) * (bal.crit_push if crit else 1.0))
 	if kind == ShotKind.FIREPOT:
 		# The block above first, so idx stays right; a broken block below shifts it down.
 		if idx + 1 < target.blocks.size() and target.damage(idx + 1, dmg * ShotKind.BLAST):
@@ -266,11 +291,12 @@ func strike(side: int, target: SiegeTower, idx: int, kind: int) -> int:
 	return broken
 
 
-## Builds for the side whose turn it is and ends the turn. Fails without using the turn if the spot is not allowed.
+## Builds one block for the side whose turn it is. The turn goes on until that side fires.
+## Fails if the side already built this turn or the spot is not allowed.
 func build(kind: int, x: float) -> Outcome:
 	var o: Outcome = Outcome.new()
 	o.side = turn
-	if state != State.PLAYING or not kinds(turn).has(kind):
+	if state != State.PLAYING or built or not kinds(turn).has(kind):
 		return o
 	var def: BlockDef = bal.blocks[kind]
 	var t: SiegeTower = towers[turn]
@@ -278,7 +304,7 @@ func build(kind: int, x: float) -> Outcome:
 		return o
 	t.insert_block(def, x)
 	o.built = true
-	_end_turn()
+	built = true
 	return o
 
 
@@ -307,11 +333,14 @@ func _end_turn() -> void:
 			end_text = "Out of turns."
 			return
 	turn = other(turn)
+	built = false
 	_roll_wind()
 
 
 func _roll_wind() -> void:
 	wind = level.wind + rng.randf_range(-level.gust, level.gust)
+	if is_sudden():
+		wind *= bal.sudden_wind
 
 
 func stars() -> int:

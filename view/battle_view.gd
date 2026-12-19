@@ -8,7 +8,7 @@ signal pause_requested
 enum Mode { AIM, PLACE, BUSY }
 enum Coach { OFF, AIM, BUILD, PLACE }
 
-const RIVAL_DELAY: float = 0.6
+const RIVAL_DELAY: float = 0.35
 const BAR_H: int = 132
 const HUD_H: int = 124
 const KIND_W: int = 300
@@ -376,7 +376,7 @@ func _player_free() -> bool:
 
 func _can_build(kind: int) -> bool:
 	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
-	return game.kinds(SiegeGame.PLAYER).has(kind) and t.has_crown() and t.block_count() < balance.max_blocks
+	return not game.built and game.kinds(SiegeGame.PLAYER).has(kind) and t.has_crown() and t.block_count() < balance.max_blocks
 
 
 func _finish_coach() -> void:
@@ -450,7 +450,9 @@ func _next_turn() -> void:
 	else:
 		if coach == Coach.AIM and _coach_fired:
 			coach = Coach.BUILD
-		Sfx.play("turn")
+		# After a build the turn goes on to the shot, so the new-turn chime waits.
+		if not game.built:
+			Sfx.play("turn")
 		_set_mode(Mode.AIM)
 
 
@@ -528,6 +530,8 @@ func _refresh() -> void:
 		_turn_count.text = Str.TURN_LIMIT_PAR % [turn_now, game.max_turns(), game.level.par_turns]
 	else:
 		_turn_count.text = Str.TURN_PAR % [turn_now, game.level.par_turns]
+	if game.is_sudden():
+		_turn_count.text += "  " + Str.SUDDEN
 	var over_par: bool = game.turns >= game.level.par_turns
 	_turn_count.add_theme_color_override("font_color", Ui.GOLD if over_par else Ui.TEXT)
 	_wind.queue_redraw()

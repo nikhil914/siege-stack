@@ -2,9 +2,10 @@
 
 Small offline Android artillery game in Godot 4. Build your tower block by block, fire at the rival's, and keep your crown up.
 
-- Each turn you either place one block under your crown or fire one shot.
+- Each turn you may place one block under your crown, then you fire one shot.
 - A heavier tower hits harder, but every hit on it shoves it further. When the weight above a block slides past that block's edge, everything above falls, crown included.
 - Wood is light and wide, iron is heavy and narrow, stone sits between. Later chapters add beam (very wide and light) and lead (narrow and very heavy).
+- A shot that strikes high on a block shoves it further. From turn 8 it's sudden death: shots hit harder and the wind drops, so no battle drags on.
 - 100 levels in ten chapters against a computer rival, with wind that shifts every turn. Each chapter brings one new twist: a new block, a fortified rival keep, strong coastal wind, long range, a rival that aims at your crown or at your base, or a turn limit. Stars for winning, finishing under par, and losing no blocks.
 - From chapter 2 a crew member joins your cannon in each chapter with a power shot: Bruna's Boulder shoves hard, Ember's Firepot cracks the blocks around the one it hits, Wren's Kite rides the wind, and Tock's Splitter breaks into three at the top of its arc. Each power has one or two charges per battle; the rival gets each one a chapter later.
 - Every sound is synthesised in code at start-up (`kit/sfx.gd`), so there are no audio files: wood knocks, stone thuds, iron rings, the crown chimes, the Firepot booms, and each crew member chatters at their own pitch.

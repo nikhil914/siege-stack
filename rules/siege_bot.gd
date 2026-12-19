@@ -56,24 +56,22 @@ func rival_turn(g: SiegeGame, rival: SiegeAI) -> SiegeGame.Outcome:
 	last_think_usec = Time.get_ticks_usec() - start
 	if d["action"] == "build":
 		var o: SiegeGame.Outcome = g.build(int(d["kind"]), float(d["x"]))
-		if o.built:
-			return o
-		push_error("rival made an illegal build")
-		return g.fire(45.0, 0.6)
+		if not o.built:
+			push_error("rival made an illegal build")
+			return g.fire(45.0, 0.6)
+		d = rival.decide()
 	return g.fire(float(d["angle"]), float(d["power"]), int(d.get("shot", ShotKind.BALL)))
 
 
-## The bot's move: sometimes builds while short, otherwise fires at a chosen block.
+## The bot's move: sometimes builds while short, then fires at a chosen block.
 func turn(g: SiegeGame, ai: SiegeAI, rng: RandomNumberGenerator) -> SiegeGame.Outcome:
 	var me: SiegeTower = g.towers[SiegeGame.PLAYER]
 	if me.block_count() < build_height and rng.randf() < build_chance:
 		var kinds: PackedInt32Array = g.kinds(SiegeGame.PLAYER)
 		var b: Dictionary = ai.best_build(SiegeGame.PLAYER, kinds[rng.randi_range(0, kinds.size() - 1)])
 		if not b.is_empty():
-			var o: SiegeGame.Outcome = g.build(int(b["kind"]), float(b["x"]))
-			if o.built:
-				return o
-	# Fires the same shot the rival would pick. Half the time at the block whose hit looks most
+			g.build(int(b["kind"]), float(b["x"]))
+	# Then fires the same shot the rival would pick. Half the time at the block whose hit looks most
 	# harmful, otherwise at the crown or any block.
 	var shot: int = ai.pick_shot(SiegeGame.PLAYER)
 	var foe: SiegeTower = g.towers[SiegeGame.RIVAL]
