@@ -288,8 +288,8 @@ func _quick_hit(side: int, angle: float, power: float) -> int:
 	var pos: Vector2 = game.towers[side].cannon_pos()
 	var vel: Vector2 = game.launch_velocity(side, angle, power, _kind)
 	var bound: float = game.level.distance * 1.5 + 6.0
-	var w: float = game.shot_wind(_kind)
-	var g: float = game.shot_gravity(_kind)
+	var w: float = game.shot_wind(_kind, side)
+	var g: float = game.shot_gravity(_kind, side)
 	for i: int in bal.max_steps:
 		vel.x += w * bal.step
 		vel.y -= g * bal.step
@@ -331,7 +331,7 @@ func _height_at(side: int, angle: float, power: float, x: float) -> float:
 	var vel: Vector2 = game.launch_velocity(side, angle, power, _kind)
 	var dt: float = bal.step
 	var dist: float = x - start.x
-	var qa: float = game.shot_wind(_kind) * dt * dt * 0.5
+	var qa: float = game.shot_wind(_kind, side) * dt * dt * 0.5
 	var qb: float = vel.x * dt + qa
 	var n: float = -1.0
 	if absf(qa) < 0.0000001:
@@ -347,4 +347,4 @@ func _height_at(side: int, angle: float, power: float, x: float) -> float:
 		n = n1 if n1 >= 0.0 and (n2 < 0.0 or n1 < n2) else n2
 	if n < 0.0 or n > float(bal.max_steps):
 		return -1000.0
-	return start.y + n * dt * vel.y - game.shot_gravity(_kind) * dt * dt * n * (n + 1.0) * 0.5
+	return start.y + n * dt * vel.y - game.shot_gravity(_kind, side) * dt * dt * n * (n + 1.0) * 0.5

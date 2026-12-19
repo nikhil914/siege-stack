@@ -92,17 +92,17 @@ static func opened(chapter: int) -> Array[int]:
 
 
 ## What the player brings: the saved pick where open, topped up with the newest open powers.
-static func loadout(chapter: int, picked: Array) -> Array[int]:
+static func loadout(chapter: int, picked: Array, size: int = LOADOUT) -> Array[int]:
 	var open: Array[int] = opened(chapter)
 	var out: Array[int] = []
 	for k: Variant in picked:
 		var kind: int = int(k)
-		if open.has(kind) and not out.has(kind) and out.size() < LOADOUT:
+		if open.has(kind) and not out.has(kind) and out.size() < size:
 			out.append(kind)
 	var newest: Array[int] = open.duplicate()
 	newest.sort_custom(func(a: int, b: int) -> bool: return UNLOCK[a] > UNLOCK[b] or (UNLOCK[a] == UNLOCK[b] and a > b))
 	for k: int in newest:
-		if out.size() >= LOADOUT:
+		if out.size() >= size:
 			break
 		if not out.has(k):
 			out.append(k)

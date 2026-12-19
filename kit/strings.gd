@@ -89,7 +89,22 @@ const ARMORY_BUY_A11Y: String = "Upgrade %s to level %d for %d Gold"
 const ARMORY_TOP: String = "Top level"
 const ARMORY_LOCKED: String = "Opens in chapter %d"
 const LOADOUT_HEAD: String = "Powers you bring"
-const LOADOUT_NOTE: String = "You bring 3 powers into each battle. Tap one to swap it in for the one you picked longest ago."
+const LOADOUT_NOTE: String = "You bring %d powers into each battle. Tap one to swap it in for the one you picked longest ago."
+const TANK_HEAD: String = "Your tank"
+const TANK_NOTE: String = "Each tank fires the same shots in its own way. Buy one once, then switch any time."
+const TANK_USE: String = "Use"
+const TANK_IN_USE: String = "In use"
+const TANK_BUY_A11Y: String = "Buy the %s for %d Gold"
+const TANK_USE_A11Y: String = "Use the %s"
+const TANKS: Array[String] = ["Field Tank", "Mortar", "Rail Tank", "Rocket Tank", "Siege Tank"]
+const TANK_TEXT: Array[String] = [
+	"Even all round. Your first tank.",
+	"Short lobs that wind pushes less. Firepot and Airstrike hit harder.",
+	"Flat, fast shots that push blocks hard. Shorter aim line.",
+	"Brings 4 powers and an extra Homing Missile. Its Ball is weaker.",
+	"Heavy shells, 40% more damage. Short range and a short aim line.",
+]
+const NOTE_NEW_TANK: String = "New tank in the Armory: the %s."
 const LOADOUT_ON: String = "Bringing"
 const LOADOUT_OFF: String = "Bring"
 const LOADOUT_A11Y: String = "%s, %s"

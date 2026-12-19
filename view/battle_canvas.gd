@@ -1013,6 +1013,21 @@ func _draw_tower(side: int) -> void:
 			_draw_cracks(r, 1.0 - b.hp / b.full_hp(), b.def.colour.darkened(0.7))
 
 
+## A small tank body on the crown under the barrel, so each tank reads at a glance.
+func _draw_hull(base: Vector2, colour: Color, ink_w: float) -> void:
+	var top_left: Vector2 = _to_screen(base + Vector2(-0.46, 0.1))
+	var bottom_right: Vector2 = _to_screen(base + Vector2(0.46, -0.12))
+	var r: Rect2 = Rect2(top_left, bottom_right - top_left).abs()
+	draw_rect(r.grow(ink_w), BlockArt.INK)
+	draw_rect(r, colour)
+	draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.3)), colour.lightened(0.2))
+	var wheel: float = maxf(r.size.y * 0.32, 3.0)
+	for i: int in 3:
+		var c: Vector2 = Vector2(r.position.x + r.size.x * (0.2 + 0.3 * float(i)), r.end.y)
+		draw_circle(c, wheel + ink_w, BlockArt.INK)
+		draw_circle(c, wheel, colour.darkened(0.35))
+
+
 func _draw_barrel(side: int, lift: float) -> void:
 	var t: SiegeTower = game.towers[side]
 	var crown: Rect2 = t.block_rect(t.blocks.size() - 1)
@@ -1022,10 +1037,15 @@ func _draw_barrel(side: int, lift: float) -> void:
 	# Recoil: the barrel kicks back along its line and its mouth swells for a moment.
 	var kick: float = _recoil[side] * _recoil[side]
 	base -= dir * 0.22 * kick
-	var a: Vector2 = _to_screen(base)
-	var b: Vector2 = _to_screen(base + dir * 0.85)
-	var w: float = maxf(0.24 * _px * (1.0 + 0.25 * kick), 6.0)
+	var tank: int = game.tank if side == SiegeGame.PLAYER else TankKind.FIELD
 	var ink_w: float = maxf(_px * 0.05, 2.0)
+	if tank != TankKind.FIELD:
+		# A bought tank rides on top of the crown, so its body shows.
+		base.y = crown.position.y + crown.size.y + 0.3 + lift - dir.y * 0.22 * kick
+		_draw_hull(base + dir * 0.22 * kick, TankKind.HULL[tank], ink_w)
+	var a: Vector2 = _to_screen(base)
+	var b: Vector2 = _to_screen(base + dir * TankKind.BARREL_LEN[tank])
+	var w: float = maxf(TankKind.BARREL_W[tank] * _px * (1.0 + 0.25 * kick), 5.0)
 	draw_line(a, b, BlockArt.INK, w + ink_w * 2.0)
 	draw_line(a, b, BARREL.lightened(0.12), w)
 	draw_line(a.lerp(b, 0.1), a.lerp(b, 0.9), BARREL.lightened(0.3), w * 0.25)

@@ -48,6 +48,8 @@ var gear: Dictionary = {}
 ## start(). With no loadout the player gets the level's own power charges, as the tuning bot does.
 var loadout: Array[int] = []
 var chapter: int = 0
+## The player's TankKind. Set before start().
+var tank: int = TankKind.FIELD
 ## True once the player has used the Repair Kit this turn.
 var repaired: bool = false
 
@@ -84,7 +86,7 @@ func start() -> void:
 	var mine: PackedInt32Array = shots[PLAYER]
 	for k: int in range(1, mine.size()):
 		if mine[k] > 0:
-			mine[k] += Armory.extra_charges(gear_level(Armory.shot_id(k)))
+			mine[k] += Armory.extra_charges(gear_level(Armory.shot_id(k))) + TankKind.extra_charges(tank, k)
 	shots[PLAYER] = mine
 	_roll_wind()
 
@@ -107,7 +109,7 @@ func _gear_keep(t: SiegeTower) -> void:
 
 ## How much further than plain the player's aim guide reaches.
 func guide_mult() -> float:
-	return Armory.guide_mult(gear_level(Armory.CANNON))
+	return Armory.guide_mult(gear_level(Armory.CANNON)) * TankKind.GUIDE[tank]
 
 
 ## Player turns before the battle is lost.
@@ -130,18 +132,18 @@ func kinds(side: int) -> PackedInt32Array:
 
 func launch_velocity(side: int, angle_deg: float, power: float, kind: int = ShotKind.BALL) -> Vector2:
 	var a: float = deg_to_rad(clampf(angle_deg, bal.min_angle, bal.max_angle))
-	var top: float = bal.max_speed * (Armory.speed_mult(gear_level(Armory.CANNON)) if side == PLAYER else 1.0)
+	var top: float = bal.max_speed * (Armory.speed_mult(gear_level(Armory.CANNON)) * TankKind.SPEED[tank] if side == PLAYER else 1.0)
 	var speed: float = lerpf(bal.min_speed, top, clampf(power, 0.0, 1.0)) * ShotKind.SPEED[kind]
 	return Vector2(cos(a) * facing(side), sin(a)) * speed
 
 
-## Gravity and wind as a shot of this kind feels them.
-func shot_gravity(kind: int) -> float:
-	return bal.gravity * ShotKind.GRAVITY[kind]
+## Gravity and wind as a shot of this kind from this side feels them.
+func shot_gravity(kind: int, side: int = RIVAL) -> float:
+	return bal.gravity * ShotKind.GRAVITY[kind] * (TankKind.GRAVITY[tank] if side == PLAYER else 1.0)
 
 
-func shot_wind(kind: int) -> float:
-	return wind * ShotKind.WIND[kind]
+func shot_wind(kind: int, side: int = RIVAL) -> float:
+	return wind * ShotKind.WIND[kind] * (TankKind.WIND[tank] if side == PLAYER else 1.0)
 
 
 ## Power charges a side has left of a kind. -1 for the Ball, which never runs out.
@@ -196,8 +198,8 @@ var _aim_x: float = 0.0
 
 func _fly(s: SiegeShot, pos: Vector2, vel: Vector2, limit: int, rects: Array[Rect2], keep: Rect2, split: bool) -> void:
 	var bound: float = level.distance * 1.5 + 6.0
-	var g: float = shot_gravity(s.kind)
-	var w: float = shot_wind(s.kind)
+	var g: float = shot_gravity(s.kind, s.shooter)
+	var w: float = shot_wind(s.kind, s.shooter)
 	var dropping: bool = false
 	s.points.append(pos)
 	for i: int in limit:
@@ -302,7 +304,7 @@ func _hit_rect(rects: Array[Rect2], p: Vector2) -> int:
 
 func shot_damage(side: int, kind: int = ShotKind.BALL) -> float:
 	var sudden: float = bal.sudden_damage if is_sudden() else 1.0
-	var gear_mult: float = Armory.damage_mult(gear_level(Armory.shot_id(kind))) if side == PLAYER else 1.0
+	var gear_mult: float = Armory.damage_mult(gear_level(Armory.shot_id(kind))) * TankKind.damage(tank, kind) if side == PLAYER else 1.0
 	return bal.base_damage * (1.0 + bal.damage_per_weight * towers[side].weight()) * ShotKind.DAMAGE[kind] * sudden * gear_mult
 
 
@@ -322,7 +324,7 @@ func is_crit(target: SiegeTower, idx: int, pos: Vector2) -> bool:
 func shot_push(side: int, kind: int = ShotKind.BALL) -> float:
 	var shooter: float = 1.0 + bal.push_per_weight * towers[side].weight()
 	var target: float = 1.0 + bal.sway_per_weight * towers[other(side)].weight()
-	var gear_mult: float = Armory.push_mult(gear_level(Armory.shot_id(kind))) if side == PLAYER else 1.0
+	var gear_mult: float = Armory.push_mult(gear_level(Armory.shot_id(kind))) * TankKind.PUSH[tank] if side == PLAYER else 1.0
 	return bal.base_push * shooter * target * facing(side) * ShotKind.PUSH[kind] * gear_mult
 
 

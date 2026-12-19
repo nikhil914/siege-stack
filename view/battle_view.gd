@@ -62,8 +62,9 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false) -> void:
 	game = SiegeGame.new(bal, bal.levels[level])
 	game.gear = Save.gear()
 	game.chapter = bal.chapter_of(level)
+	game.tank = Save.tank()
 	if ShotKind.opened(game.chapter).size() > 0:
-		game.loadout = ShotKind.loadout(game.chapter, Save.loadout())
+		game.loadout = ShotKind.loadout(game.chapter, Save.loadout(), TankKind.LOADOUT[game.tank])
 	game.start()
 	_rival = SiegeAI.new(game)
 	coach = Coach.AIM if with_coach else Coach.OFF
@@ -88,6 +89,9 @@ func level_note() -> String:
 		for k: int in range(1, ShotKind.COUNT):
 			if ShotKind.unlock_chapter(k, SiegeGame.PLAYER) == chapter and game.has_powers(SiegeGame.PLAYER):
 				parts.append(Str.NOTE_NEW_SHOT[k])
+		for t: int in range(1, TankKind.COUNT):
+			if TankKind.UNLOCK[t] == chapter:
+				parts.append(Str.NOTE_NEW_TANK % Str.TANKS[t])
 		for k: int in range(1, ShotKind.COUNT):
 			if ShotKind.unlock_chapter(k, SiegeGame.RIVAL) == chapter and game.has_powers(SiegeGame.RIVAL):
 				parts.append(Str.NOTE_RIVAL_SHOT % Str.SHOTS[k])
