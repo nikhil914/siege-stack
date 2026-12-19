@@ -162,6 +162,13 @@ func _run() -> void:
 	sv.data["gear"] = {"ball": 3, "boulder": 2, "keep": 2}
 	_main.call("show_armory")
 	await _snap(out + "/20-armory.png")
+	for i: int in 63:
+		sv.data["stars"][str(i)] = 1
+	sv.data["loadout"] = [ShotKind.HOMING, ShotKind.DRILL, ShotKind.REPAIR]
+	_main.call("show_armory")
+	await _snap(out + "/21-loadout.png")
+	_main.call("start_game", 63)
+	await _snap(out + "/22-new-shot-chips.png", 40)
 	quit()
 
 

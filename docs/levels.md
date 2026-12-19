@@ -31,6 +31,8 @@ From chapter 2 each chapter adds one power shot to your cannon; the rival gets e
 | Kite | Wren | 4 | 1 | 0.75 | 2.5 | 0.9 | 1.3 | none |
 | Splitter | Tock | 5 | 1 | 1 | 1 | 0.45 each | 0.5 each | splits into three, 6 degrees apart, at the top of its arc; the middle piece flies on like a Ball |
 
+From 1.6.0 the player also has six powers of their own, which the rival never gets: Homing Missile (chapter 2), Drill (3), Airstrike (4), Ram Bolt (5), Chain Shot (6) and Repair Kit (7). The player brings 3 powers into a battle, picked in the Armory; each has 1 charge in the chapter it opens and 2 after. The tuning bot plays with the level's own four powers, so levels keep their tuning.
+
 The rival and the scripted player use the same policy (`SiegeAI.pick_shot`): the Splitter on fields 18 or more apart, otherwise a Boulder, Firepot or Kite when its best hit clearly beats the Ball's.
 
 ## Difficulty curve

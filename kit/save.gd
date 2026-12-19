@@ -26,6 +26,7 @@ static func defaults() -> Dictionary:
 		"last_level": 0,
 		"gold": 0,
 		"gear": {},
+		"loadout": [],
 	}
 
 
@@ -44,6 +45,8 @@ static func migrate(old: Dictionary) -> Dictionary:
 		d["last_level"] = last
 	if not (d["gear"] is Dictionary):
 		d["gear"] = {}
+	if not (d["loadout"] is Array):
+		d["loadout"] = []
 	d["gold"] = maxi(0, int(d["gold"])) if (d["gold"] is int or d["gold"] is float) else 0
 	d["version"] = VERSION
 	return d
@@ -149,6 +152,20 @@ func upgrade(id: String) -> bool:
 	data["gold"] = gold() - price
 	flush()
 	return true
+
+
+## Powers picked to bring into battles, as ShotKind values.
+func loadout() -> Array:
+	var out: Array = []
+	var v: Variant = data.get("loadout", [])
+	if v is Array:
+		for k: Variant in v:
+			out.append(int(k))
+	return out
+
+
+func set_loadout(kinds: Array) -> void:
+	set_value("loadout", kinds.duplicate())
 
 
 func sound_on() -> bool:

@@ -10,8 +10,9 @@ const KEEP: Color = Color("#6b6b76")
 const BARREL: Color = Color(0.16, 0.17, 0.2)
 const BALL: Color = Color(0.1, 0.1, 0.12)
 ## Shot looks by ShotKind: body colour and size against the Ball.
-const SHOT_COLOURS: Array[Color] = [Color(0.1, 0.1, 0.12), Color("#7a6a5c"), Color("#d9622b"), Color("#e8e2d0"), Color("#5c6a8a")]
-const SHOT_SIZES: Array[float] = [1.0, 1.45, 1.15, 1.2, 1.0]
+const SHOT_COLOURS: Array[Color] = [Color(0.1, 0.1, 0.12), Color("#7a6a5c"), Color("#d9622b"), Color("#e8e2d0"), Color("#5c6a8a"),
+		Color("#c94f4f"), Color("#8a8f99"), Color("#3d4a5c"), Color("#b0863c"), Color("#2b2b30"), Color("#5fa06a")]
+const SHOT_SIZES: Array[float] = [1.0, 1.45, 1.15, 1.2, 1.0, 1.1, 1.05, 1.15, 0.9, 0.8, 1.2]
 const FIRE: Color = Color("#ff9a3c")
 const BAND: Color = Color(0.22, 0.24, 0.28, 0.9)
 ## Flight playback speed against real time, and the longest a flight may take on screen.
@@ -660,6 +661,14 @@ func _puff(at: Vector2, vel: Vector2, radius: float) -> void:
 	_dust.append({"pos": at, "vel": vel, "r": radius, "t": 0.0})
 
 
+## Sparkles over the player's tower after a Repair Kit.
+func repair_fx(side: int) -> void:
+	var t: SiegeTower = game.towers[side]
+	var at: Vector2 = Vector2(t.base_x, t.top_y() * 0.5)
+	_burst(at, Color("#8fe0a0"), 10, 2.0)
+	_pop(Str.POP_REPAIR, at + Vector2(0.0, 1.0), Ui.GOOD)
+
+
 ## Short word that pops up over a hit and floats away.
 func _pop(text: String, at: Vector2, col: Color) -> void:
 	for p: Dictionary in _pops:
@@ -1254,6 +1263,34 @@ static func draw_shot(ci: CanvasItem, at: Vector2, kind: int, r: float, heading:
 			for k: int in 3:
 				var a: float = TAU * float(k) / 3.0 + time * 4.0
 				ci.draw_line(at, at + Vector2(cos(a), sin(a)) * rr, ink, maxf(rr * 0.12, 1.2), true)
+		ShotKind.HOMING, ShotKind.RAM_BOLT, ShotKind.DRILL:
+			# A finned missile, a bolt or a drill bit, nose first.
+			var fwd: Vector2 = Vector2.from_angle(heading)
+			var side: Vector2 = fwd.orthogonal()
+			var nose: Vector2 = at + fwd * rr * 1.5
+			var tail: Vector2 = at - fwd * rr * 1.2
+			var body: PackedVector2Array = PackedVector2Array([nose, at + side * rr * 0.55, tail + side * rr * 0.55, tail - side * rr * 0.55, at - side * rr * 0.55])
+			ci.draw_colored_polygon(body, col)
+			body.append(nose)
+			ci.draw_polyline(body, ink, maxf(rr * 0.14, 1.4), true)
+			if kind == ShotKind.HOMING:
+				ci.draw_colored_polygon(PackedVector2Array([tail, tail + side * rr, tail - fwd * rr * 0.5]), col.darkened(0.3))
+				ci.draw_colored_polygon(PackedVector2Array([tail, tail - side * rr, tail - fwd * rr * 0.5]), col.darkened(0.3))
+				ci.draw_circle(tail - fwd * rr * 0.6, rr * (0.35 + 0.1 * sin(time * 30.0)), FIRE)
+			elif kind == ShotKind.DRILL:
+				for k: int in 3:
+					var o: float = (float(k) - 1.0) * 0.4 + fmod(time * 3.0, 0.4)
+					ci.draw_line(at + fwd * rr * o + side * rr * 0.5, at + fwd * rr * (o + 0.3) - side * rr * 0.5, ink, maxf(rr * 0.1, 1.2), true)
+		ShotKind.AIRSTRIKE:
+			# A finned bomb.
+			ci.draw_circle(at, rr, col)
+			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
+			ci.draw_rect(Rect2(at + Vector2(-rr * 0.6, -rr * 1.5), Vector2(rr * 1.2, rr * 0.5)), col.lightened(0.2))
+		ShotKind.REPAIR:
+			# A green kit with a white cross.
+			ci.draw_rect(Rect2(at - Vector2(rr, rr * 0.8), Vector2(rr * 2.0, rr * 1.6)), col)
+			ci.draw_rect(Rect2(at - Vector2(rr * 0.2, rr * 0.55), Vector2(rr * 0.4, rr * 1.1)), Color.WHITE)
+			ci.draw_rect(Rect2(at - Vector2(rr * 0.55, rr * 0.2), Vector2(rr * 1.1, rr * 0.4)), Color.WHITE)
 		_:
 			ci.draw_circle(at, rr, col)
 			ci.draw_circle(at + Vector2(-rr * 0.3, -rr * 0.3), maxf(rr * 0.35, 2.0), Color(1, 1, 1, 0.35))

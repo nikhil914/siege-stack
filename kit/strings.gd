@@ -66,10 +66,18 @@ const NOTE_NEW_SHOT: Dictionary = {
 	2: "New shot: Ember's Firepot. It also cracks the blocks just above and below the one it hits.",
 	3: "New shot: Wren's Kite. It floats and rides the wind, and lands with a hard shove.",
 	4: "New shot: Tock's Splitter. It splits into three at the top of its arc.",
+	5: "New shot: the Homing Missile. On the way down it steers toward the rival's crown.",
+	6: "New shot: the Drill. It bores through the first block and hits the one behind.",
+	7: "New shot: the Airstrike. From the top of its arc it drops straight down.",
+	8: "New shot: the Ram Bolt. Fast and flat, barely scratches, shoves three times as hard.",
+	9: "New shot: the Chain Shot. Two balls leave the cannon side by side.",
+	10: "New tool: the Repair Kit. Mends your most battered block and nudges it back over the one below.",
 }
+const NOTE_LOADOUT: String = "Pick which powers to bring in the Armory."
 const NOTE_RIVAL_SHOT: String = "The rival now fires the %s too."
 ## Shot names by ShotKind, and the chip's charge and lock labels.
-const SHOTS: Array[String] = ["Ball", "Boulder", "Firepot", "Kite", "Splitter"]
+const SHOTS: Array[String] = ["Ball", "Boulder", "Firepot", "Kite", "Splitter", "Homing Missile", "Drill",
+		"Airstrike", "Ram Bolt", "Chain Shot", "Repair Kit"]
 
 const ARMORY: String = "Armory"
 const GOLD: String = "%d Gold"
@@ -80,6 +88,11 @@ const ARMORY_BUY: String = "%d Gold"
 const ARMORY_BUY_A11Y: String = "Upgrade %s to level %d for %d Gold"
 const ARMORY_TOP: String = "Top level"
 const ARMORY_LOCKED: String = "Opens in chapter %d"
+const LOADOUT_HEAD: String = "Powers you bring"
+const LOADOUT_NOTE: String = "You bring 3 powers into each battle. Tap one to swap it in for the one you picked longest ago."
+const LOADOUT_ON: String = "Bringing"
+const LOADOUT_OFF: String = "Bring"
+const LOADOUT_A11Y: String = "%s, %s"
 const ARMORY_NAMES: Dictionary = {"cannon": "Cannon", "keep": "Keep"}
 const ARMORY_TEXT: Dictionary = {
 	"ball": "+10% damage and +6% shove a level.",
@@ -87,6 +100,12 @@ const ARMORY_TEXT: Dictionary = {
 	"firepot": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
 	"kite": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
 	"splitter": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"homing": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"drill": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"airstrike": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"rambolt": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"chain": "+10% damage and +6% shove a level, a charge more at levels 3 and 5.",
+	"repair": "A charge more at levels 3 and 5.",
 	"cannon": "Aim guide 20% longer and 3% more top speed a level.",
 	"keep": "Your blocks get 10% more hit points a level, your crown half a point.",
 }
@@ -157,11 +176,13 @@ const POP_TOPPLE: String = "Topple!"
 const POP_CROWN: String = "Crown down!"
 const POP_BOOM: String = "Boom!"
 const POP_HIGH: String = "High hit!"
+const POP_REPAIR: String = "Mended!"
 
 # What the crews say. Short, so a bubble stays small.
 const SAY_FIRE: Array[String] = ["Fire!", "Steady...", "Up and over!", "Mind the wind!"]
 const SAY_RIVAL_FIRE: Array[String] = ["Take that!", "Here it comes!", "Duck!", "Hah!"]
 const SAY_HIT: Array[String] = ["Ow!", "Hold together!", "Not the crown!", "Brace!"]
+const SAY_REPAIR: Array[String] = ["Patched up!", "Good as new!", "Hold steady!"]
 const SAY_MISS: Array[String] = ["Phew!", "Too close!", "Missed us!"]
 const SAY_CROWN_WON: Array[String] = ["Hooray!", "Down it goes!"]
 const SAY_CROWN_LOST: Array[String] = ["Oh no!", "The crown!"]

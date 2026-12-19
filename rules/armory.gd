@@ -12,7 +12,8 @@ const MAX_LEVEL: int = 5
 const CANNON: String = "cannon"
 const KEEP: String = "keep"
 ## Shot items are named after their ShotKind index.
-const SHOT_IDS: Array[String] = ["ball", "boulder", "firepot", "kite", "splitter"]
+const SHOT_IDS: Array[String] = ["ball", "boulder", "firepot", "kite", "splitter", "homing", "drill",
+		"airstrike", "rambolt", "chain", "repair"]
 
 ## Gold a battle pays.
 const PAY_FIRST: int = 60
