@@ -742,23 +742,46 @@ func _draw_clouds() -> void:
 
 
 func _draw_keeps() -> void:
+	var ink_w: float = maxf(_px * 0.07, 3.0)
 	for side: int in 2:
 		var t: SiegeTower = game.towers[side]
 		var k: Rect2 = _screen_rect(t.keep_rect())
-		draw_rect(k, KEEP)
 		var merlon: float = k.size.x / 7.0
 		for m: int in 4:
-			draw_rect(Rect2(k.position.x + merlon * float(m) * 2.0, k.position.y - merlon * 0.5, merlon, merlon * 0.5), KEEP)
-		draw_rect(k, KEEP.darkened(0.5), false, OUTLINE)
+			var mr: Rect2 = Rect2(k.position.x + merlon * float(m) * 2.0, k.position.y - merlon * 0.55, merlon, merlon * 0.6)
+			draw_rect(mr, KEEP.lightened(0.08))
+			draw_rect(mr, BlockArt.INK, false, ink_w * 0.8)
+		draw_rect(k, KEEP)
+		# Courses of stone, offset every other row, then a shade band along the bottom.
+		var rows: int = 3
+		var rh: float = k.size.y / float(rows)
+		var joint: Color = KEEP.darkened(0.3)
+		for row: int in rows:
+			var y: float = k.position.y + rh * float(row)
+			if row > 0:
+				draw_line(Vector2(k.position.x, y), Vector2(k.end.x, y), joint, maxf(ink_w * 0.5, 1.5))
+			var off: float = 0.0 if row % 2 == 0 else 0.5
+			for c: int in 7:
+				var x: float = k.position.x + (float(c) + off) * k.size.x / 6.0
+				if x > k.position.x + 2.0 and x < k.end.x - 2.0:
+					draw_line(Vector2(x, y), Vector2(x, y + rh), joint, maxf(ink_w * 0.5, 1.5))
+		draw_rect(Rect2(k.position.x, k.position.y + k.size.y * 0.62, k.size.x, k.size.y * 0.38), Color(0, 0, 0, 0.18))
+		draw_rect(Rect2(k.position.x, k.position.y, k.size.x, maxf(k.size.y * 0.08, 2.0)), Color(1, 1, 1, 0.12))
 		var dw: float = k.size.x * 0.18
 		var dh: float = k.size.y * 0.6
 		var door: Vector2 = Vector2(k.get_center().x, k.end.y)
-		draw_rect(Rect2(door.x - dw * 0.5, door.y - dh, dw, dh), KEEP.darkened(0.55))
-		draw_circle(door - Vector2(0.0, dh), dw * 0.5, KEEP.darkened(0.55))
+		var arch: PackedVector2Array = PackedVector2Array([door + Vector2(-dw * 0.5, 0.0)])
+		for i: int in 9:
+			arch.append(door + Vector2(0.0, -dh) + Vector2.from_angle(PI + PI * float(i) / 8.0) * dw * 0.5)
+		arch.append(door + Vector2(dw * 0.5, 0.0))
+		draw_colored_polygon(arch, Color("#2c2f3a"))
+		draw_polyline(arch, BlockArt.INK, ink_w * 0.8, true)
+		draw_rect(k, BlockArt.INK, false, ink_w)
 		var forked: bool = side == SiegeGame.RIVAL
 		var pole_x: float = k.position.x + merlon * 0.5 if not forked else k.end.x - merlon * 0.5
 		var pole_top: Vector2 = Vector2(pole_x, k.position.y - k.size.y * 1.1)
-		draw_line(Vector2(pole_x, k.position.y), pole_top, BARREL, maxf(_px * 0.06, 2.0))
+		draw_line(Vector2(pole_x, k.position.y), pole_top, BlockArt.INK, maxf(_px * 0.07, 3.0))
+		draw_circle(pole_top, maxf(_px * 0.06, 3.0), Ui.GOLD)
 		var col: Color = Ui.PLAYER if side == SiegeGame.PLAYER else Ui.RIVAL
 		Banner.draw_flag(self, pole_top, k.size.y * 0.75, k.size.y * 0.45, col, forked, _t + float(side), -1.0 if forked else 1.0)
 
@@ -786,10 +809,7 @@ func _draw_tower(side: int) -> void:
 				r.position.y -= sq_drop
 		var b: SiegeTower.Block = t.blocks[i]
 		if b.def == game.bal.crown:
-			var pts: PackedVector2Array = _screen_poly(_shape(b.def, r))
-			draw_colored_polygon(pts, b.def.colour)
-			_outline(pts, b.def.colour.darkened(0.6))
-			_draw_gems(r)
+			_draw_crown(r, b.def.colour)
 		else:
 			BlockArt.draw_block(self, _screen_rect(r), b.def.colour, BlockArt.pattern_for(game.bal, b.def))
 		if b.armour > 1.0:
@@ -809,13 +829,42 @@ func _draw_barrel(side: int, lift: float) -> void:
 	base -= dir * 0.22 * kick
 	var a: Vector2 = _to_screen(base)
 	var b: Vector2 = _to_screen(base + dir * 0.85)
-	draw_line(a, b, BARREL, maxf(0.24 * _px * (1.0 + 0.25 * kick), 6.0))
-	draw_circle(b, maxf(0.13 * _px * (1.0 + 0.5 * kick), 3.0), BARREL.lightened(0.15))
+	var w: float = maxf(0.24 * _px * (1.0 + 0.25 * kick), 6.0)
+	var ink_w: float = maxf(_px * 0.05, 2.0)
+	draw_line(a, b, BlockArt.INK, w + ink_w * 2.0)
+	draw_line(a, b, BARREL.lightened(0.12), w)
+	draw_line(a.lerp(b, 0.1), a.lerp(b, 0.9), BARREL.lightened(0.3), w * 0.25)
+	var mouth: float = maxf(0.15 * _px * (1.0 + 0.5 * kick), 3.0)
+	draw_circle(b, mouth + ink_w, BlockArt.INK)
+	draw_circle(b, mouth, BARREL.lightened(0.22))
+	draw_circle(b, mouth * 0.45, BlockArt.INK)
+	# Wooden hub where the barrel sits on the crown.
+	var hub: float = maxf(0.14 * _px, 4.0)
+	draw_circle(a, hub + ink_w, BlockArt.INK)
+	draw_circle(a, hub, Color("#c98a4b"))
+	draw_circle(a, hub * 0.35, BlockArt.INK)
 
 
-func _draw_gems(r: Rect2) -> void:
+## The crown: gold points with pearl tips, a darker band and three gems (blue in the middle).
+func _draw_crown(r: Rect2, col: Color) -> void:
+	var pts: PackedVector2Array = _screen_poly(_shape(game.bal.crown, r))
+	draw_colored_polygon(pts, col)
+	var band: Rect2 = _screen_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.34)))
+	draw_rect(band, col.darkened(0.15))
+	draw_rect(Rect2(band.position.x, band.position.y, band.size.x, maxf(band.size.y * 0.18, 1.5)), col.lightened(0.35))
+	var ink_w: float = maxf(_px * 0.06, 2.5)
+	_outline(pts, BlockArt.INK, ink_w)
+	draw_line(band.position, Vector2(band.end.x, band.position.y), BlockArt.INK, ink_w * 0.7)
+	var gem: float = maxf(0.075 * _px, 2.5)
 	for f: float in [0.22, 0.5, 0.78]:
-		draw_circle(_to_screen(r.position + Vector2(r.size.x * f, r.size.y * 0.28)), maxf(0.06 * _px, 2.0), Color(0.75, 0.2, 0.25))
+		var at: Vector2 = _to_screen(r.position + Vector2(r.size.x * f, r.size.y * 0.17))
+		draw_circle(at, gem + ink_w * 0.4, BlockArt.INK)
+		draw_circle(at, gem, Ui.PLAYER if f == 0.5 else Color(0.85, 0.25, 0.3))
+		draw_circle(at - Vector2(gem, gem) * 0.3, gem * 0.35, Color(1, 1, 1, 0.7))
+	for f: float in [0.0, 0.5, 1.0]:
+		var tip: Vector2 = _to_screen(r.position + Vector2(r.size.x * f, r.size.y))
+		draw_circle(tip, maxf(0.07 * _px, 2.5) + ink_w * 0.4, BlockArt.INK)
+		draw_circle(tip, maxf(0.07 * _px, 2.5), Color("#fff4c2"))
 
 
 ## Iron straps on a fortified block, so a tougher rival tower reads at a glance.
@@ -824,6 +873,7 @@ func _draw_bands(r: Rect2) -> void:
 	for f: float in [0.18, 0.82]:
 		var x: float = r.position.x + r.size.x * f - w * 0.5
 		draw_rect(Rect2(x, r.position.y, w, r.size.y), BAND)
+		draw_rect(Rect2(x, r.position.y, w, r.size.y), BlockArt.INK, false, maxf(w * 0.15, 1.5))
 		draw_circle(Vector2(x + w * 0.5, r.get_center().y), w * 0.32, BAND.lightened(0.45))
 
 
@@ -836,7 +886,11 @@ func _draw_cracks(r: Rect2, frac: float, col: Color) -> void:
 			var fx: float = x0 + (0.06 if s % 2 == 0 else -0.05)
 			var fy: float = 1.0 - 0.22 * float(s)
 			pts.append(_to_screen(r.position + Vector2(r.size.x * fx, r.size.y * fy)))
-		draw_polyline(pts, col, 3.0, true)
+		draw_polyline(pts, BlockArt.INK, maxf(_px * 0.05, 3.0), true)
+		if frac > 0.5:
+			# A second stage: the crack branches.
+			var mid: Vector2 = pts[1]
+			draw_line(mid, mid + Vector2(r.size.x * 0.1 * _px, -r.size.y * 0.15 * _px), BlockArt.INK, maxf(_px * 0.035, 2.0), true)
 
 
 func _draw_plumb() -> void:
@@ -928,9 +982,9 @@ func _draw_falls() -> void:
 			var col: Color = cols[i]
 			col.a = 1.0 - k * k
 			draw_colored_polygon(pts, col)
-			var edge: Color = col.darkened(0.6)
+			var edge: Color = BlockArt.INK
 			edge.a = col.a
-			_outline(pts, edge)
+			_outline(pts, edge, maxf(_px * 0.06, 2.5))
 
 
 func _draw_ball() -> void:
