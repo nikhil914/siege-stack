@@ -4,7 +4,7 @@ extends Node
 signal changed
 
 const PATH: String = "user://save.json"
-const VERSION: int = 2
+const VERSION: int = 3
 
 var data: Dictionary = {}
 
@@ -24,6 +24,8 @@ static func defaults() -> Dictionary:
 		"crew_speech": true,
 		"tutorial_done": false,
 		"last_level": 0,
+		"gold": 0,
+		"gear": {},
 	}
 
 
@@ -40,6 +42,9 @@ static func migrate(old: Dictionary) -> Dictionary:
 		for key: Variant in stars.keys():
 			last = maxi(last, int(str(key)))
 		d["last_level"] = last
+	if not (d["gear"] is Dictionary):
+		d["gear"] = {}
+	d["gold"] = maxi(0, int(d["gold"])) if (d["gold"] is int or d["gold"] is float) else 0
 	d["version"] = VERSION
 	return d
 
@@ -112,6 +117,38 @@ func has_progress() -> bool:
 func set_last_level(level: int) -> void:
 	if int(data.get("last_level", -1)) != level:
 		set_value("last_level", level)
+
+
+func gold() -> int:
+	return int(data.get("gold", 0))
+
+
+func add_gold(n: int) -> void:
+	set_value("gold", maxi(0, gold() + n))
+
+
+## Armory levels by item id, for SiegeGame.gear.
+func gear() -> Dictionary:
+	var g: Variant = data.get("gear", {})
+	return (g as Dictionary).duplicate() if g is Dictionary else {}
+
+
+func gear_level(id: String) -> int:
+	return clampi(int(gear().get(id, 1)), 1, Armory.MAX_LEVEL)
+
+
+## Buys the next level of an Armory item. False at the top level or when Gold is short.
+func upgrade(id: String) -> bool:
+	var lvl: int = gear_level(id)
+	var price: int = Armory.cost(lvl)
+	if lvl >= Armory.MAX_LEVEL or gold() < price:
+		return false
+	var g: Dictionary = gear()
+	g[id] = lvl + 1
+	data["gear"] = g
+	data["gold"] = gold() - price
+	flush()
+	return true
 
 
 func sound_on() -> bool:

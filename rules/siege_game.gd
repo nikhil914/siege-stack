@@ -42,6 +42,8 @@ var end_text: String = ""
 var shots: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
 ## True once the side whose turn it is has built this turn.
 var built: bool = false
+## The player's Armory levels by item id (see Armory). Set before start(); missing items are level 1.
+var gear: Dictionary = {}
 
 
 func _init(balance: SiegeBalance, lvl: SiegeLevel) -> void:
@@ -60,6 +62,7 @@ func start() -> void:
 		for b: SiegeTower.Block in right.blocks:
 			if b.def != bal.crown:
 				b.fortify(level.rival_toughness)
+	_gear_keep(left)
 	towers.append(left)
 	towers.append(right)
 	state = State.PLAYING
@@ -69,7 +72,33 @@ func start() -> void:
 	end_text = ""
 	built = false
 	shots = [level.player_shots.duplicate(), level.rival_shots.duplicate()]
+	var mine: PackedInt32Array = shots[PLAYER]
+	for k: int in range(1, mine.size()):
+		if mine[k] > 0:
+			mine[k] += Armory.extra_charges(gear_level(Armory.shot_id(k)))
+	shots[PLAYER] = mine
 	_roll_wind()
+
+
+## Armory level of an item for the player.
+func gear_level(id: String) -> int:
+	return clampi(int(gear.get(id, 1)), 1, Armory.MAX_LEVEL)
+
+
+func _gear_keep(t: SiegeTower) -> void:
+	var lvl: int = gear_level(Armory.KEEP)
+	if lvl <= 1:
+		return
+	for b: SiegeTower.Block in t.blocks:
+		if b.def == bal.crown:
+			b.hp += Armory.crown_hp_bonus(lvl)
+		else:
+			b.boost(Armory.block_hp_mult(lvl))
+
+
+## How much further than plain the player's aim guide reaches.
+func guide_mult() -> float:
+	return Armory.guide_mult(gear_level(Armory.CANNON))
 
 
 ## Player turns before the battle is lost.
@@ -92,7 +121,8 @@ func kinds(side: int) -> PackedInt32Array:
 
 func launch_velocity(side: int, angle_deg: float, power: float, kind: int = ShotKind.BALL) -> Vector2:
 	var a: float = deg_to_rad(clampf(angle_deg, bal.min_angle, bal.max_angle))
-	var speed: float = lerpf(bal.min_speed, bal.max_speed, clampf(power, 0.0, 1.0)) * ShotKind.SPEED[kind]
+	var top: float = bal.max_speed * (Armory.speed_mult(gear_level(Armory.CANNON)) if side == PLAYER else 1.0)
+	var speed: float = lerpf(bal.min_speed, top, clampf(power, 0.0, 1.0)) * ShotKind.SPEED[kind]
 	return Vector2(cos(a) * facing(side), sin(a)) * speed
 
 
@@ -202,7 +232,8 @@ func _hit_rect(rects: Array[Rect2], p: Vector2) -> int:
 
 func shot_damage(side: int, kind: int = ShotKind.BALL) -> float:
 	var sudden: float = bal.sudden_damage if is_sudden() else 1.0
-	return bal.base_damage * (1.0 + bal.damage_per_weight * towers[side].weight()) * ShotKind.DAMAGE[kind] * sudden
+	var gear_mult: float = Armory.damage_mult(gear_level(Armory.shot_id(kind))) if side == PLAYER else 1.0
+	return bal.base_damage * (1.0 + bal.damage_per_weight * towers[side].weight()) * ShotKind.DAMAGE[kind] * sudden * gear_mult
 
 
 ## From bal.sudden_turn on, shots hit harder and the wind drops, so no battle drags on.
@@ -221,7 +252,8 @@ func is_crit(target: SiegeTower, idx: int, pos: Vector2) -> bool:
 func shot_push(side: int, kind: int = ShotKind.BALL) -> float:
 	var shooter: float = 1.0 + bal.push_per_weight * towers[side].weight()
 	var target: float = 1.0 + bal.sway_per_weight * towers[other(side)].weight()
-	return bal.base_push * shooter * target * facing(side) * ShotKind.PUSH[kind]
+	var gear_mult: float = Armory.push_mult(gear_level(Armory.shot_id(kind))) if side == PLAYER else 1.0
+	return bal.base_push * shooter * target * facing(side) * ShotKind.PUSH[kind] * gear_mult
 
 
 ## Fires for the side whose turn it is and ends the turn.
@@ -303,6 +335,8 @@ func build(kind: int, x: float) -> Outcome:
 	if not t.can_place(def, x):
 		return o
 	t.insert_block(def, x)
+	if turn == PLAYER and gear_level(Armory.KEEP) > 1:
+		t.blocks[t.block_count() - 1].boost(Armory.block_hp_mult(gear_level(Armory.KEEP)))
 	o.built = true
 	built = true
 	return o

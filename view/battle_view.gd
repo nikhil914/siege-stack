@@ -50,10 +50,15 @@ var _was_mine: bool = true
 var _acted: bool = false
 
 
+## Gold this battle paid, once it is over.
+var paid: int = 0
+
+
 func setup(bal: SiegeBalance, level: int, with_coach: bool = false) -> void:
 	balance = bal
 	level_index = level
 	game = SiegeGame.new(bal, bal.levels[level])
+	game.gear = Save.gear()
 	game.start()
 	_rival = SiegeAI.new(game)
 	coach = Coach.AIM if with_coach else Coach.OFF
@@ -113,7 +118,15 @@ func result_info() -> Dictionary:
 		tip = Str.TIP_TURNS if out_of_turns else Str.TIP_TOPPLE
 		if not out_of_turns and game.towers[SiegeGame.RIVAL].block_count() >= game.towers[SiegeGame.PLAYER].block_count():
 			tip = Str.TIP_SHOT
-	return {"head": head, "rows": rows, "tip": tip}
+	return {"head": head, "rows": rows, "tip": tip, "reward": Str.GOLD_EARNED % paid if paid > 0 else ""}
+
+
+## Pays the battle's Gold once, before the result sheet saves the stars.
+func _pay() -> void:
+	var won: bool = game.state == SiegeGame.State.WON
+	var before: int = Save.stars(level_index)
+	paid = Armory.pay(won, before == 0, game.stars(), maxi(0, game.stars() - before))
+	Save.add_gold(paid)
 
 
 func _build_ui() -> void:
@@ -478,6 +491,7 @@ func _check_end() -> bool:
 	_set_mode(Mode.BUSY)
 	if not _done:
 		_done = true
+		_pay()
 		_refresh()
 		var won: bool = game.state == SiegeGame.State.WON
 		var stars: int = game.stars()
