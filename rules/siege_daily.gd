@@ -1,14 +1,27 @@
 class_name SiegeDaily
 extends RefCounted
-## Reasons to come back, all offline and keyed to the phone's date: one daily siege, three daily
-## tasks and a chest at 10, 20 and 30 stars in each chapter.
+## Reasons to come back, all offline and keyed to the phone's date: one daily siege that is the
+## same for everyone, three daily tasks and a chest at 10, 20 and 30 stars in each chapter.
 
 ## Gold for the first daily siege win of a day, plus a bonus per day of the streak.
 const DAILY_PAY: int = 100
 const STREAK_PAY: int = 25
 const STREAK_CAP: int = 5
-## The daily siege is picked from the newest levels the player has reached.
-const DAILY_REACH: int = 15
+## Extra Gold per star of the day's first win.
+const DAILY_STAR_PAY: int = 20
+## The daily siege is built on a level between these, so it is never a boss's or a beginner's.
+const DAILY_FROM: int = 10
+const DAILY_TO: int = 79
+## Days from one forgiven day to the next, so the streak forgives one missed day in any seven.
+const FORGIVE_EVERY: int = 7
+## The daily twists. Each week plays all seven, in its own order.
+enum Twist { IRON, TIMBER, GALE, BARE, LONG, TALL, CLOCK }
+const TWISTS: int = 7
+## Rival aim noise and player turns for the daily siege, the same for every twist but CLOCK.
+const DAILY_AIM: float = 9.0
+const DAILY_PAR: int = 6
+const CLOCK_TURNS: int = 8
+const LONG_DISTANCE: float = 23.0
 ## Gold for each finished daily task, and how many tasks a day brings.
 const TASK_PAY: int = 40
 const TASKS_PER_DAY: int = 3
@@ -38,40 +51,155 @@ static func today() -> int:
 	return day_number(Time.get_date_dict_from_system())
 
 
-## The day's level index, from the newest levels reached. The same all day.
-static func daily_index(day: int, newest: int) -> int:
+## The level the day's siege is built on, the same for every player.
+static func daily_index(day: int, per: int = 10) -> int:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash("siege-daily-%d" % day)
-	return rng.randi_range(maxi(0, newest - DAILY_REACH), maxi(newest, 0))
+	var i: int = rng.randi_range(DAILY_FROM, DAILY_TO)
+	# Boss levels keep their twist for the campaign.
+	return i - 1 if i % per == per - 1 else i
 
 
-## A copy of the day's level with its own wind and its own rival dice.
-static func daily_level(bal: SiegeBalance, day: int, index: int) -> SiegeLevel:
-	var lv: SiegeLevel = bal.levels[clampi(index, 0, bal.levels.size() - 1)].duplicate()
+## The day's twist. Weeks are shuffled so no twist comes twice in a row.
+static func twist(day: int) -> int:
+	var week: int = floori(float(day) / float(TWISTS))
+	return _week_twists(week)[posmod(day, TWISTS)]
+
+
+static func _week_twists(week: int) -> Array[int]:
+	var out: Array[int] = _shuffled(week)
+	if out[0] == _shuffled(week - 1)[-1]:
+		out[0] = out[1]
+		out[1] = _shuffled(week - 1)[-1]
+	return out
+
+
+static func _shuffled(week: int) -> Array[int]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash("siege-twists-%d" % week)
+	var out: Array[int] = []
+	for t: int in TWISTS:
+		out.insert(rng.randi_range(0, out.size()), t)
+	return out
+
+
+## The three powers everyone brings that day. Empty on a day without powers.
+static func daily_powers(day: int) -> Array[int]:
+	var out: Array[int] = []
+	if twist(day) == Twist.BARE:
+		return out
+	var pool: Array[int] = ShotKind.opened(ShotKind.LAST_CHAPTER)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash("siege-powers-%d" % day)
+	while out.size() < ShotKind.LOADOUT:
+		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	out.sort()
+	return out
+
+
+## The day's battle: a copy of its level with the day's wind, rival and twist.
+static func daily_level(bal: SiegeBalance, day: int) -> SiegeLevel:
+	var lv: SiegeLevel = bal.levels[mini(daily_index(day, bal.levels_per_chapter), bal.levels.size() - 1)].duplicate()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash("siege-daily-wind-%d" % day)
+	var side: float = -1.0 if rng.randf() < 0.5 else 1.0
 	lv.seed = day
-	lv.wind = rng.randf_range(-1.0, 1.0) * maxf(absf(lv.wind), 0.6)
-	lv.gust = maxf(lv.gust, 0.3)
+	lv.wind = side * rng.randf_range(0.3, 0.8)
+	lv.gust = 0.5
+	lv.distance = minf(lv.distance, 18.0)
+	lv.new_kind = -1
+	lv.turn_limit = 0
+	lv.rival_toughness = 1.0
+	lv.ai_aim_error = DAILY_AIM
+	lv.ai_power_error = DAILY_AIM * 0.01
+	lv.par_turns = DAILY_PAR
+	match twist(day):
+		Twist.IRON:
+			_only(lv, [SiegeLevelPlan.IRON])
+		Twist.TIMBER:
+			_only(lv, [SiegeLevelPlan.WOOD, SiegeLevelPlan.BEAM])
+		Twist.GALE:
+			lv.wind = side * rng.randf_range(1.5, 2.0)
+			lv.gust = 1.4
+		Twist.BARE:
+			lv.player_shots = PackedInt32Array()
+			lv.rival_shots = PackedInt32Array()
+		Twist.LONG:
+			lv.distance = LONG_DISTANCE
+		Twist.TALL:
+			var stack: PackedInt32Array = PackedInt32Array([SiegeLevelPlan.STONE, SiegeLevelPlan.STONE,
+					SiegeLevelPlan.WOOD, SiegeLevelPlan.STONE, SiegeLevelPlan.WOOD, SiegeLevelPlan.WOOD])
+			lv.player_start = stack
+			lv.rival_start = stack.duplicate()
+		Twist.CLOCK:
+			lv.turn_limit = CLOCK_TURNS
+			lv.par_turns = DAILY_PAR - 1
 	return lv
 
 
-## Streak after a daily win today, given the last day won and the streak then.
-static func streak_after(last_day: int, streak: int, day: int) -> int:
+## Both sides start with and build only these kinds.
+static func _only(lv: SiegeLevel, kinds: Array[int]) -> void:
+	lv.player_kinds = PackedInt32Array(kinds)
+	lv.rival_kinds = PackedInt32Array(kinds)
+	lv.player_start = _cycle(kinds, lv.player_start.size())
+	lv.rival_start = _cycle(kinds, lv.rival_start.size())
+
+
+static func _cycle(kinds: Array[int], count: int) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for i: int in count:
+		out.append(kinds[i % kinds.size()])
+	return out
+
+
+## True when a day missed just before `day` can be forgiven. `forgiven` is the last one that was.
+static func can_forgive(forgiven: int, day: int) -> bool:
+	return forgiven < 0 or day - 1 - forgiven >= FORGIVE_EVERY
+
+
+## True when yesterday was missed and winning today would still save the streak.
+static func at_risk(last_day: int, streak: int, day: int, forgiven: int) -> bool:
+	return streak > 0 and last_day >= 0 and last_day == day - 2 and can_forgive(forgiven, day)
+
+
+## Streak after a daily win today, given the last day won, the streak then and the last day forgiven.
+static func streak_after(last_day: int, streak: int, day: int, forgiven: int = -1) -> int:
 	if last_day == day:
 		return maxi(streak, 1)
-	if last_day == day - 1:
+	if last_day == day - 1 or at_risk(last_day, streak, day, forgiven):
 		return streak + 1
 	return 1
 
 
-## The streak as it stands today: it holds through today, so a win yesterday still counts.
-static func streak_now(last_day: int, streak: int, day: int) -> int:
-	return streak if last_day >= day - 1 else 0
+## The streak as it stands today: it holds through today, so a win yesterday still counts, and so
+## does one the day before when the missed day can be forgiven.
+static func streak_now(last_day: int, streak: int, day: int, forgiven: int = -1) -> int:
+	return streak if last_day >= day - 1 or at_risk(last_day, streak, day, forgiven) else 0
 
 
-static func daily_pay(streak: int) -> int:
-	return DAILY_PAY + STREAK_PAY * (clampi(streak, 1, STREAK_CAP) - 1)
+static func daily_pay(streak: int, stars: int = 0) -> int:
+	return DAILY_PAY + STREAK_PAY * (clampi(streak, 1, STREAK_CAP) - 1) + DAILY_STAR_PAY * stars
+
+
+## The result as text to share: the date, the twist, a mark per shot and how it went.
+static func share_text(day: int, card: Dictionary) -> String:
+	var date: Dictionary = Time.get_datetime_dict_from_unix_time(day * 86400)
+	var marks: String = ""
+	for m: Variant in card.get("marks", []):
+		marks += Str.SHARE_MARKS[clampi(int(m), 0, Str.SHARE_MARKS.size() - 1)]
+	var stars: int = clampi(int(card.get("stars", 0)), 0, 3)
+	return Str.SHARE % [int(date["day"]), Str.MONTHS[int(date["month"]) - 1], int(date["year"]), Str.TWIST_NAMES[twist(day)],
+			"★".repeat(stars) + "☆".repeat(3 - stars), marks, card_line(card)]
+
+
+## "4 shots, 1 block lost, try 2".
+static func card_line(card: Dictionary) -> String:
+	var shots: int = (card.get("marks", []) as Array).size()
+	var lost: int = int(card.get("lost", 0))
+	var tries: int = maxi(1, int(card.get("tries", 1)))
+	return ", ".join(PackedStringArray([Str.CARD_SHOT if shots == 1 else Str.CARD_SHOTS % shots,
+			Str.CARD_LOST_ONE if lost == 1 else Str.CARD_LOST % lost,
+			Str.CARD_FIRST_TRY if tries == 1 else Str.CARD_TRY % tries]))
 
 
 ## The day's three tasks. Tank and power tasks wait until the player has them.

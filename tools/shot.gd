@@ -182,6 +182,9 @@ func _run() -> void:
 	sv.data["task_day"] = -1
 	_main.call("show_daily")
 	await _snap(out + "/25-daily.png")
+	sv.call("finish_daily", SiegeDaily.today(), true, 2, 1, [0, 1, 2, 1, 3])
+	_main.call("show_daily")
+	await _snap(out + "/29-daily-result.png")
 	var dscroll: Node = _main.find_children("*", "ScrollContainer", true, false)[0]
 	(dscroll as ScrollContainer).scroll_vertical = 2000
 	await _snap(out + "/26-daily-chests.png")

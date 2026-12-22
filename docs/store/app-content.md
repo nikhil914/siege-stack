@@ -60,6 +60,7 @@ Basis:
 - The released bundle asks for one permission, `VIBRATE`. There is no internet permission.
 - Progress and settings are written only to `user://save.json` in the app's own storage (`kit/save.gd`). Android backup is off (`allowBackup` is false).
 - The daily siege reads the phone's date on the device and sends nothing.
+- Share hands the daily result, as text, to the app the player picks on the phone's share sheet. The game itself sends nothing.
 - Settings > Privacy policy opens the page in the phone's browser. The game passes no data along.
 
 The form must be filled in even though nothing is collected.

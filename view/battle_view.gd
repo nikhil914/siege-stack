@@ -57,19 +57,27 @@ var paid: int = 0
 var paid_lines: PackedStringArray = PackedStringArray()
 ## True for the daily siege, which saves no stars.
 var is_daily: bool = false
+## The day this battle started on, so one that runs past midnight still counts for it.
+var daily_day: int = 0
 
 
 func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: SiegeLevel = null) -> void:
 	balance = bal
 	level_index = level
 	is_daily = daily != null
+	daily_day = SiegeDaily.today()
 	game = SiegeGame.new(bal, daily if daily != null else bal.levels[level])
-	game.gear = Save.gear()
-	game.chapter = bal.chapter_of(level)
-	game.tank = Save.tank()
-	game.boss = SiegeBoss.for_level(bal, level) if daily == null else SiegeBoss.NONE
-	if ShotKind.opened(game.chapter).size() > 0:
-		game.loadout = ShotKind.loadout(game.chapter, Save.loadout(), TankKind.LOADOUT[game.tank])
+	if is_daily:
+		# The same for everyone: no upgrades, the first tank and the day's powers.
+		game.chapter = ShotKind.LAST_CHAPTER
+		game.loadout = SiegeDaily.daily_powers(daily_day)
+	else:
+		game.gear = Save.gear()
+		game.chapter = bal.chapter_of(level)
+		game.tank = Save.tank()
+		game.boss = SiegeBoss.for_level(bal, level)
+		if ShotKind.opened(game.chapter).size() > 0:
+			game.loadout = ShotKind.loadout(game.chapter, Save.loadout(), TankKind.LOADOUT[game.tank])
 	game.start()
 	_rival = SiegeAI.new(game)
 	coach = Coach.AIM if with_coach else Coach.OFF
@@ -79,6 +87,8 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: Siege
 
 ## What is new or unusual about this level, in a sentence or two. Empty for a plain level.
 func level_note() -> String:
+	if is_daily:
+		return Str.TWIST_TEXT[SiegeDaily.twist(daily_day)]
 	var lv: SiegeLevel = game.level
 	var parts: PackedStringArray = PackedStringArray()
 	if Str.NOTE_NEW_KIND.has(lv.new_kind):
@@ -89,7 +99,7 @@ func level_note() -> String:
 		for k: int in kinds:
 			words.append(balance.blocks[k].title)
 		parts.append(Str.NOTE_KINDS % Str.AND.join(words))
-	if not is_daily and level_index % maxi(balance.levels_per_chapter, 1) == 0:
+	if level_index % maxi(balance.levels_per_chapter, 1) == 0:
 		var chapter: int = balance.chapter_of(level_index)
 		for k: int in range(1, ShotKind.COUNT):
 			if ShotKind.unlock_chapter(k, SiegeGame.PLAYER) == chapter and game.has_powers(SiegeGame.PLAYER):
@@ -120,6 +130,8 @@ func level_note() -> String:
 
 
 func level_title() -> String:
+	if is_daily:
+		return Str.DAILY_TITLE % Str.TWIST_NAMES[SiegeDaily.twist(daily_day)]
 	return "%s  %s" % [Str.LEVEL_N % (level_index + 1), game.level.title]
 
 
@@ -154,11 +166,10 @@ func _pay() -> void:
 	if is_daily:
 		paid = Armory.pay(won, false, game.stars(), 0)
 		Save.add_gold(paid)
-		if won:
-			var bonus: int = Save.win_daily(day)
-			if bonus > 0:
-				paid += bonus
-				paid_lines.append(Str.DAILY_PAID % [bonus, Save.daily_streak(day)])
+		var bonus: int = Save.finish_daily(daily_day, won, game.stars(), game.player_blocks_lost, game.marks)
+		if bonus > 0:
+			paid += bonus
+			paid_lines.append(Str.DAILY_PAID % [bonus, Save.daily_streak(daily_day)])
 	else:
 		var before: int = Save.stars(level_index)
 		paid = Armory.pay(won, before == 0, game.stars(), maxi(0, game.stars() - before))
@@ -633,7 +644,7 @@ func _refresh() -> void:
 		sw.dim = off
 		sw.queue_redraw()
 		_style_kind(b, mode == Mode.PLACE and place_kind == k)
-	var chapter: int = balance.chapter_of(level_index)
+	var chapter: int = game.chapter
 	for n: int in _shot_buttons.size():
 		var k: int = _shot_ids[n]
 		var b: Button = _shot_buttons[n]
