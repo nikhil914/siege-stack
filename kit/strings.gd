@@ -113,7 +113,7 @@ const NOTE_BOSS_REBUILD: String = "Boss: this keep rebuilds a block every %d tur
 const NOTE_BOSS_BARGE: String = "Boss: the rival's tower stands on a barge that drifts each turn."
 const DAILY: String = "Daily"
 const DAILY_HEAD: String = "Daily siege"
-const DAILY_NOTE: String = "One battle a day, the same all day. Win it for %d Gold and keep your streak going."
+const DAILY_NOTE: String = "One battle a day, the same for everyone. Win it for %d Gold or more and keep your streak going."
 const DAILY_DONE: String = "Won today. Come back tomorrow for a new siege."
 const DAILY_PLAY: String = "Play the daily siege"
 const DAILY_AGAIN: String = "Play it again"
@@ -121,6 +121,33 @@ const DAILY_STREAK: String = "Streak: %d days"
 const DAILY_BUTTON: String = "Daily   %s"
 const DAILY_READY: String = "New siege ready"
 const DAILY_TITLE: String = "Daily siege: %s"
+const DAILY_FAIR: String = "Everyone fights with the Field Tank and no upgrades. Powers today: %s."
+const DAILY_FAIR_BARE: String = "Everyone fights with the Field Tank and no upgrades."
+const DAILY_AT_RISK: String = "You missed yesterday. Win today and your streak carries on."
+const DAILY_FORGIVES: String = "Miss a day and a win the next day saves your streak, once a week."
+const DAILY_SHARE: String = "Share"
+const DAILY_COPIED: String = "Copied. Paste it anywhere."
+const TWIST_NAMES: Array[String] = ["Iron only", "Timber only", "Gale", "Bare cannons", "Long shot", "Tall towers", "Beat the clock"]
+const TWIST_TEXT: Array[String] = [
+	"Both towers are built from iron alone.",
+	"Both towers are built from wood and beams alone.",
+	"The wind blows hard and shifts every turn.",
+	"No power shots for either side, only the Ball.",
+	"The rival's keep stands far away.",
+	"Both towers start six blocks high.",
+	"Win within 8 turns.",
+]
+## One mark per shot in a shared result: missed, hit, brought blocks down, felled the crown.
+const SHARE_MARKS: Array[String] = ["⬜", "🟦", "🟧", "👑"]
+const MARK_NAMES: Array[String] = ["Miss", "Hit", "Smash", "Crown"]
+const SHARE: String = "Siege Stack daily, %d %s %d\n%s  %s\n%s\n%s"
+const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+const CARD_SHOT: String = "1 shot"
+const CARD_SHOTS: String = "%d shots"
+const CARD_LOST: String = "%d blocks lost"
+const CARD_LOST_ONE: String = "1 block lost"
+const CARD_FIRST_TRY: String = "first try"
+const CARD_TRY: String = "try %d"
 const DAILY_PAID: String = "Daily siege: +%d Gold, streak %d"
 const TASKS_HEAD: String = "Today's tasks"
 const TASKS_NOTE: String = "%d Gold each. New tasks every day."
