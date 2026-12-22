@@ -13,7 +13,9 @@ Everything needed to put Siege Stack on Google Play.
 
 Play takes an Android App Bundle (`.aab`), built from the **Android Play** preset in `export_presets.cfg`: Gradle build, AAB, target SDK 36, package `com.redbrickdev.siegestack`. The **Android** preset still builds the sideload APK and is unchanged.
 
-From GitHub: Actions > **Release** > **Run workflow** with the tag (it must match `config/version`). The run builds the APK as before and also the bundle. With the upload key set, `siege-stack-v<version>.aab` is attached to the GitHub release next to the APK. Upload that file to Play. Without the key the run only checks that the bundle export works and keeps no bundle.
+The first Play upload is **1.9.1**. The v1.9.0 tag already belongs to the sideload APK published before the bundle existed, and a tag can only be used once.
+
+From GitHub: add the upload key secrets first (below), then Actions > **Release** > **Run workflow** on `main` with the tag, `v1.9.1` (it must match `config/version`). Without the secrets the run publishes a debug APK under that tag, and the bundle then needs a new version. The run builds the APK as before and also the bundle. With the upload key set, `siege-stack-v<version>.aab` is attached to the GitHub release next to the APK. Upload that file to Play. Without the key the run only checks that the bundle export works and keeps no bundle.
 
 Locally:
 
@@ -26,7 +28,7 @@ GODOT=~/godot/godot tools/build_release.sh      # tests, then build/siege-stack.
 
 `PLAY_BUILD=check tools/build_release.sh` runs the same signed export with a throwaway key to check that it works, then deletes the bundle and the key. Never upload a bundle signed with any key other than the real upload key: the first upload fixes the key for good.
 
-The version name is `config/version` in `project.godot`. The version code is derived from it (1.9.0 becomes 10900), so every Play upload needs a higher `config/version` than the last one.
+The version name is `config/version` in `project.godot`. The version code is derived from it (1.9.1 becomes 10901), so every Play upload needs a higher `config/version` than the last one.
 
 ## The upload key
 
@@ -54,8 +56,8 @@ These need you, in the browser. Do them in order.
 3. **Store listing.** Paste the text from [listing.md](listing.md). Upload the icon, feature graphic and phone screenshots from [graphics/](graphics). Category Strategy, your contact email.
 4. **Play App Signing.** Accept the default (Google keeps the app signing key). The first bundle you upload sets the upload key.
 5. **Closed test.** Testing > Closed testing > create a track, upload the `.aab`, add at least 12 testers, roll it out and share the opt-in link. At least 12 testers must stay opted in for 14 days in a row.
-6. **Apply for production.** After the 14 days, Dashboard > Apply for production access.
-7. **Production release.** Production > Create new release, upload the latest `.aab`, release notes, countries, send for review.
+6. **Apply for production.** Steps 5 and 6 apply to personal developer accounts made after 13 November 2023; other accounts can go straight to step 7. After the 14 days, Dashboard > Apply for production access.
+7. **Production release.** Production > Create new release, upload the latest `.aab`, "What's new" text from [listing.md](listing.md), countries, send for review.
 
 ## Checks before each upload
 

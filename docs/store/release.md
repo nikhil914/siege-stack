@@ -5,9 +5,9 @@
 - [x] Package name: `com.redbrickdev.siegestack` (Android Play preset). It cannot change after the first upload.
 - [x] Android Play preset: Gradle build, Android App Bundle, target SDK 36, adaptive icons from `icon/`.
 - [x] Version name and code both come from `config/version` in `project.godot`.
+- [x] Privacy policy page is live: https://nikhil914.github.io/siege-stack/privacy/
 - [ ] Create the upload key and add the three `RELEASE_*` secrets (see [README.md](README.md)).
-- [ ] Merge the privacy policy page so https://nikhil914.github.io/siege-stack/privacy/ is live.
-- [ ] Build the bundle: Actions > Release > Run workflow with the tag, or `tools/build_release.sh` locally.
+- [ ] Build the bundle: Actions > Release > Run workflow with the tag `v1.9.1`, after the secrets are in, or `tools/build_release.sh` locally.
 
 ## What the build declares
 
