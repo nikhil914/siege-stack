@@ -104,7 +104,7 @@ func test_hit_value_prefers_a_toppling_hit() -> void:
 	var g: SiegeGame = _game(0)
 	var t: SiegeTower = g.towers[SiegeGame.PLAYER]
 	# Slide the crown nearly off: one more push the rival's way drops it.
-	t.blocks[-1].x -= 0.75
+	t.blocks[-1].x -= 0.82
 	assert_eq(t.unstable_support(), -2)
 	var ai: SiegeAI = SiegeAI.new(g)
 	assert_eq(ai.hit_value(SiegeGame.RIVAL, t.blocks.size() - 1), 100.0)
