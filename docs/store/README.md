@@ -50,9 +50,22 @@ Needed only for a personal developer account created after 13 November 2023. Wit
 2. Add `docs/release-notes/v<version>.md`, merge, and run Release with the new tag. A tag can be used only once.
 3. If the update adds network access, ads, analytics or purchases, first update [app-content.md](app-content.md), the Data safety form and the privacy policy.
 
+### In-app updates
+
+The game offers a newer Play version on its title screen (`kit/play_updater.gd`, `native/app_update`). Players see it only once they have a version that contains it.
+
+`inAppUpdatePriority` decides how pushy it is: 0 to 3 downloads in the background, 4 or 5 opens Google's full-screen update. It is set per release through the Play Developer API (`Edits.tracks.releases`), not in Play Console, can't be changed after rollout, and is 0 by default.
+
+To test, use internal testing or internal app sharing. A sideloaded APK never sees an update.
+
+1. Install an older build that has the prompt from Play.
+2. Publish a build with a higher version code, signed the same way, to the same track.
+3. Open the old build and try Update, Later, closing Google's dialog, no connection, and closing the game mid-download.
+
 ## Building on your own PC
 
 ```sh
+# needs JDK 17 in JAVA_HOME and the SDK in ANDROID_HOME, also for the in-app update bridge
 export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/path/to/upload.jks
 export GODOT_ANDROID_KEYSTORE_RELEASE_USER=<key alias>
 export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=<keystore password>

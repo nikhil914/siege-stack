@@ -19,6 +19,7 @@ Small offline Android artillery game in Godot 4. Build your tower block by block
 - `rules/` battle rules (RefCounted and Resource classes, no nodes): tower stacking and toppling, shots, the rival
 - `view/` battle screen and canvas
 - `kit/` shell, save, sound and UI helpers: `ui.gd` holds the colour, spacing and type tokens, `strings.gd` every player-facing string
+- `native/app_update/` the Google Play in-app update bridge (Kotlin), added to the Play bundle by `addons/app_update/`
 - `data/balance.tres` every tuning number and all 100 levels, written by `tools/make_data.gd` from `rules/level_plan.gd`
 - `rules/siege_bot.gd` a scripted player used to tune levels and to check that each one can be won
 - `tests/unit/` GUT tests

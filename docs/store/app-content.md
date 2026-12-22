@@ -4,13 +4,15 @@ Answers for the App content page in Play Console, checked against the code of 1.
 
 ## Privacy policy
 
+Before publishing the first version with in-app updates, change the page. It says the game sends no device data and works fully offline. Add that the game asks Google Play for updates, and that Google handles the app version and device details for that.
+
 https://nikhil914.github.io/siege-stack/privacy/
 
 The page is served from the separate public repo `nikhil914/nikhil914.github.io`, so it stays up if this repo is made private. The game links to it from Settings > Privacy policy.
 
 ## Ads
 
-**No**, the app does not contain ads. There is no ad SDK or other third-party SDK in the project.
+**No**, the app does not contain ads. There is no ad SDK. The only outside library is Google's Play In-App Updates.
 
 ## Sign-in details (app access)
 
@@ -60,6 +62,7 @@ Basis:
 - The released bundle asks for one permission, `VIBRATE`. There is no internet permission.
 - Progress and settings are written only to `user://save.json` in the app's own storage (`kit/save.gd`). Android backup is off (`allowBackup` is false).
 - The daily siege reads the phone's date on the device and sends nothing.
+- From the first version after 1.9.2, the game asks the Play Store app on the phone whether an update is out. The Play Store does the network traffic, so the game still needs no internet permission. Google says the library uses device metadata, the app version and the list of installed modules, encrypted, not passed to third parties and deleted after a fixed period ([source](https://developer.android.com/guide/playcore/in-app-updates#data-safety)). None of these is a data type on the form as we read it, so the answer stays No. Google leaves that decision to the developer.
 - Settings > Privacy policy opens the page in the phone's browser. The game passes no data along.
 
 The form must be filled in even though nothing is collected.

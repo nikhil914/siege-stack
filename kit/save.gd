@@ -38,6 +38,9 @@ static func defaults() -> Dictionary:
 		"task_progress": {},
 		"task_paid": [],
 		"chests": [],
+		"update_later_code": 0,
+		"update_later_at": 0,
+		"update_immediate_code": 0,
 	}
 
 
@@ -67,7 +70,8 @@ static func migrate(old: Dictionary) -> Dictionary:
 		owned.push_front(TankKind.FIELD)
 	d["tanks"] = owned
 	d["tank"] = int(d["tank"]) if (d["tank"] is int or d["tank"] is float) and owned.has(int(d["tank"])) else TankKind.FIELD
-	for key: String in ["daily_won", "daily_streak", "daily_pick_day", "daily_pick", "task_day"]:
+	for key: String in ["daily_won", "daily_streak", "daily_pick_day", "daily_pick", "task_day",
+			"update_later_code", "update_later_at", "update_immediate_code"]:
 		if not (d[key] is int or d[key] is float):
 			d[key] = defaults()[key]
 		d[key] = int(d[key])
@@ -106,6 +110,13 @@ func get_value(key: String, fallback: Variant = null) -> Variant:
 
 func set_value(key: String, value: Variant) -> void:
 	data[key] = value
+	flush()
+
+
+## The player put off this app version at this time, in Unix seconds.
+func set_update_later(version_code: int, at: int) -> void:
+	data["update_later_code"] = version_code
+	data["update_later_at"] = at
 	flush()
 
 
