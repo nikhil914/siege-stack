@@ -3,6 +3,27 @@ extends Shell
 var balance: SiegeBalance = load("res://data/balance.tres")
 
 
+## Finds nothing until _ready swaps in the store's updater, in builds that have one.
+var _updater: AppUpdater = AppUpdater.new()
+
+
+func _ready() -> void:
+	super()
+	if Engine.has_singleton(PlayUpdater.PLUGIN):
+		use_updater(PlayUpdater.new(Engine.get_singleton(PlayUpdater.PLUGIN)))
+
+
+func use_updater(updater: AppUpdater) -> void:
+	_updater = updater
+	_updater.changed.connect(_on_update_changed)
+	_updater.check()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		_updater.check()
+
+
 func app_title() -> String:
 	return Str.APP
 
@@ -47,6 +68,7 @@ func make_game(level: int) -> Control:
 func show_title() -> void:
 	_daily = false
 	super()
+	_offer_update()
 
 
 func show_levels() -> void:
@@ -60,6 +82,51 @@ func title_buttons(box: VBoxContainer) -> void:
 		var sub: String = Str.DAILY_STREAK % Save.daily_streak(day) if Save.daily_won_today(day) else Str.DAILY_READY
 		box.add_child(Ui.button_secondary(Str.DAILY_BUTTON % sub, show_daily))
 		box.add_child(Ui.button_secondary("%s   %s" % [Str.ARMORY, Str.GOLD % Save.gold()], show_armory))
+
+
+func _on_update_changed() -> void:
+	if overlay_kind() == "update":
+		_close_overlay()
+	_offer_update()
+
+
+## The update prompt. Only on the title screen, so it never interrupts a battle or a menu.
+func _offer_update() -> void:
+	if screen() != "title" or _overlay != null:
+		return
+	var head: String
+	var note: String
+	var action: Button
+	match _updater.state:
+		AppUpdater.State.AVAILABLE:
+			head = Str.UPDATE_HEAD
+			note = Str.UPDATE_REQUIRED_NOTE if _updater.required else Str.UPDATE_NOTE
+			action = Ui.button(Str.UPDATE, _updater.update)
+		AppUpdater.State.READY_TO_INSTALL:
+			head = Str.UPDATE_READY_HEAD
+			note = Str.UPDATE_READY_NOTE
+			action = Ui.button(Str.UPDATE_RESTART, _updater.restart)
+		AppUpdater.State.FAILED:
+			head = Str.UPDATE_FAILED_HEAD
+			note = Str.UPDATE_FAILED_NOTE
+			action = Ui.button(Str.TRY_AGAIN, _updater.update)
+		_:
+			return
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(Ui.label(head, Ui.FONT_BIG))
+	box.add_child(Ui.label(note, Ui.FONT, Ui.MUTED))
+	box.add_child(action)
+	if _updater.state != AppUpdater.State.AVAILABLE or not _updater.required:
+		box.add_child(Ui.button_secondary(Str.LATER, _updater.later))
+	_show_overlay(box, "update")
+	action.grab_focus.call_deferred()
+
+
+func go_back() -> void:
+	if overlay_kind() == "update":
+		_updater.later()
+		return
+	super()
 
 
 func _daily_index() -> int:

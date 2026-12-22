@@ -95,6 +95,12 @@ if [ "${SKIP_TESTS:-}" != 1 ]; then
   "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit -glog=1
 fi
 
+# The Google Play in-app update bridge, which addons/app_update adds to the export.
+bridge=native/app_update
+"$bridge/gradlew" -p "$bridge" --no-daemon -q assembleRelease
+mkdir -p addons/app_update/bin
+cp "$bridge/build/outputs/aar/app_update-release.aar" addons/app_update/bin/app_update.aar
+
 mkdir -p "$(dirname "$out")"
 rm -f "$out"
 "$GODOT" --headless --path . --import > /dev/null 2>&1 || true
@@ -102,6 +108,10 @@ rm -f "$out"
 test -s "$out"
 if ! jarsigner -verify "$out" > /dev/null; then
   echo "$out is not signed" >&2
+  exit 1
+fi
+if [ "$(unzip -p "$out" base/manifest/AndroidManifest.xml | grep -ac org.godotengine.plugin.v2.AppUpdate)" = 0 ]; then
+  echo "$out has no in-app update bridge" >&2
   exit 1
 fi
 keytool -printcert -jarfile "$out" | sed -n '1,3p'

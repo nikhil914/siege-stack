@@ -6,3 +6,7 @@ build/
 *.jks
 export_credentials.cfg
 /android/
+/addons/app_update/bin/
+/native/app_update/.gradle/
+/native/app_update/.kotlin/
+/native/app_update/local.properties
