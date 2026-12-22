@@ -52,6 +52,10 @@ var gear: Dictionary = {}
 ## start(). With no loadout the player gets the level's own power charges, as the tuning bot does.
 var loadout: Array[int] = []
 var chapter: int = 0
+## The player's Siege Run boons by id, with how many of each (see SiegeRun), and how much harder
+## the rival's shots hit. Set before start().
+var boons: Dictionary = {}
+var rival_might: float = 1.0
 ## The player's TankKind. Set before start().
 var tank: int = TankKind.FIELD
 ## The boss twist (SiegeBoss), set before start().
@@ -82,13 +86,18 @@ func start() -> void:
 	rng.seed = level.seed
 	towers.clear()
 	var left: SiegeTower = SiegeTower.new(bal, -level.distance * 0.5, -1)
-	left.setup(level.player_start)
+	var stack: PackedInt32Array = PackedInt32Array()
+	stack.resize(boon("taller"))
+	stack.fill(SiegeLevelPlan.STONE)
+	stack.append_array(level.player_start)
+	left.setup(stack)
 	var right: SiegeTower = SiegeTower.new(bal, level.distance * 0.5, 1)
 	right.setup(level.rival_start)
-	if level.rival_toughness != 1.0:
+	var tough: float = level.rival_toughness * pow(SiegeRun.SAPPER, boon("sapper"))
+	if tough != 1.0:
 		for b: SiegeTower.Block in right.blocks:
 			if b.def != bal.crown:
-				b.fortify(level.rival_toughness)
+				b.fortify(tough)
 	_gear_keep(left)
 	towers.append(left)
 	towers.append(right)
@@ -115,7 +124,7 @@ func start() -> void:
 	var mine: PackedInt32Array = shots[PLAYER]
 	for k: int in range(1, mine.size()):
 		if mine[k] > 0:
-			mine[k] += Armory.extra_charges(gear_level(Armory.shot_id(k))) + TankKind.extra_charges(tank, k)
+			mine[k] += Armory.extra_charges(gear_level(Armory.shot_id(k))) + TankKind.extra_charges(tank, k) + boon("charge")
 	shots[PLAYER] = mine
 	_roll_wind()
 
@@ -125,20 +134,27 @@ func gear_level(id: String) -> int:
 	return clampi(int(gear.get(id, 1)), 1, Armory.MAX_LEVEL)
 
 
+## How many of a Siege Run boon the player holds.
+func boon(id: String) -> int:
+	return int(boons.get(id, 0))
+
+
+## Hit points of the player's blocks against plain ones.
+func _block_scale() -> float:
+	return Armory.block_hp_mult(gear_level(Armory.KEEP)) * (1.0 + SiegeRun.BLOCK_HP * boon("blocks"))
+
+
 func _gear_keep(t: SiegeTower) -> void:
-	var lvl: int = gear_level(Armory.KEEP)
-	if lvl <= 1:
-		return
 	for b: SiegeTower.Block in t.blocks:
 		if b.def == bal.crown:
-			b.hp += Armory.crown_hp_bonus(lvl)
+			b.hp += Armory.crown_hp_bonus(gear_level(Armory.KEEP)) + SiegeRun.CROWN_HP * boon("crown")
 		else:
-			b.boost(Armory.block_hp_mult(lvl))
+			b.boost(_block_scale())
 
 
 ## How much further than plain the player's aim guide reaches.
 func guide_mult() -> float:
-	return Armory.guide_mult(gear_level(Armory.CANNON)) * TankKind.GUIDE[tank]
+	return Armory.guide_mult(gear_level(Armory.CANNON)) * TankKind.GUIDE[tank] * (1.0 + SiegeRun.GUIDE * boon("guide"))
 
 
 ## Player turns before the battle is lost.
@@ -172,7 +188,7 @@ func shot_gravity(kind: int, side: int = RIVAL) -> float:
 
 
 func shot_wind(kind: int, side: int = RIVAL) -> float:
-	return wind * ShotKind.WIND[kind] * (TankKind.WIND[tank] if side == PLAYER else 1.0)
+	return wind * ShotKind.WIND[kind] * (TankKind.WIND[tank] * pow(SiegeRun.CALM, boon("calm")) if side == PLAYER else 1.0)
 
 
 ## Power charges a side has left of a kind. -1 for the Ball, which never runs out.
@@ -349,7 +365,9 @@ func _hit_rect(rects: Array[Rect2], p: Vector2) -> int:
 
 func shot_damage(side: int, kind: int = ShotKind.BALL) -> float:
 	var sudden: float = bal.sudden_damage if is_sudden() else 1.0
-	var gear_mult: float = Armory.damage_mult(gear_level(Armory.shot_id(kind))) * TankKind.damage(tank, kind) if side == PLAYER else 1.0
+	var gear_mult: float = Armory.damage_mult(gear_level(Armory.shot_id(kind))) * TankKind.damage(tank, kind) if side == PLAYER else rival_might
+	if side == PLAYER and kind == ShotKind.BALL:
+		gear_mult *= 1.0 + SiegeRun.BALL_DAMAGE * boon("ball")
 	return bal.base_damage * (1.0 + bal.damage_per_weight * towers[side].weight()) * ShotKind.DAMAGE[kind] * sudden * gear_mult
 
 
@@ -369,7 +387,7 @@ func is_crit(target: SiegeTower, idx: int, pos: Vector2) -> bool:
 func shot_push(side: int, kind: int = ShotKind.BALL) -> float:
 	var shooter: float = 1.0 + bal.push_per_weight * towers[side].weight()
 	var target: float = 1.0 + bal.sway_per_weight * towers[other(side)].weight()
-	var gear_mult: float = Armory.push_mult(gear_level(Armory.shot_id(kind))) * TankKind.PUSH[tank] if side == PLAYER else 1.0
+	var gear_mult: float = Armory.push_mult(gear_level(Armory.shot_id(kind))) * TankKind.PUSH[tank] * (1.0 + SiegeRun.SHOVE * boon("shove")) if side == PLAYER else 1.0 - SiegeRun.STEADY * boon("steady")
 	return bal.base_push * shooter * target * facing(side) * ShotKind.PUSH[kind] * gear_mult
 
 
@@ -493,8 +511,8 @@ func build(kind: int, x: float) -> Outcome:
 	if not t.can_place(def, x):
 		return o
 	t.insert_block(def, x)
-	if turn == PLAYER and gear_level(Armory.KEEP) > 1:
-		t.blocks[t.block_count() - 1].boost(Armory.block_hp_mult(gear_level(Armory.KEEP)))
+	if turn == PLAYER:
+		t.blocks[t.block_count() - 1].boost(_block_scale())
 	o.built = true
 	built = true
 	if turn == PLAYER:
