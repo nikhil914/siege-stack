@@ -150,7 +150,7 @@ class PlayUpdatesTest {
 
     /** The fake manager shows no dialog, so nothing is launched. */
     private object NoLauncher : ActivityResultLauncher<IntentSenderRequest>() {
-        override val contract: ActivityResultContract<IntentSenderRequest, *> = ActivityResultContracts.StartIntentSenderForResult()
+        override fun getContract(): ActivityResultContract<IntentSenderRequest, *> = ActivityResultContracts.StartIntentSenderForResult()
 
         override fun launch(input: IntentSenderRequest, options: ActivityOptionsCompat?) = Unit
 

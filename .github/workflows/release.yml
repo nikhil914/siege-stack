@@ -84,7 +84,7 @@ jobs:
       - name: In-app update bridge tests and lint
         run: |
           export JAVA_HOME=$JAVA_HOME_17_X64
-          native/app_update/gradlew -p native/app_update --no-daemon testReleaseUnitTest lintRelease
+          native/app_update/gradlew -p native/app_update --no-daemon --continue testReleaseUnitTest lintRelease
 
       - name: Export APK
         run: |
