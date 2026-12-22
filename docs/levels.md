@@ -72,7 +72,7 @@ godot --headless --path . -s res://tools/make_data.gd -- apply /tmp/part0.log /t
 
 ## Tuning result
 
-Win share of the scripted player over 40 battles after tuning, against the target, with shoves at 60% of their strength before 1.10.0. Levels 1 to 6 are the original levels and keep their aim and par. On levels 51 to 100 the scripted player now takes 4.4 turns a battle, and 19% of battles end within two turns, down from more than half. Building every turn wins 75% of those battles against 57% for never building, so a taller tower is worth the time.
+Win share of the scripted player over 40 battles after tuning, against the target, with shoves at 60% of their strength before 1.10.0. Levels 1 to 6 are the original levels and keep their aim and par. On levels 51 to 100 the scripted player now fires 5.1 shots a battle, up from 3.2, and 8% of battles end within two shots, down from 38%. Building every turn wins 75% of those battles against 57% for never building, so a taller tower is worth the time.
 
 | Level | Name | Rival aim error | Fortified | Bot wins | Target | Par |
 |---|---|---|---|---|---|---|
