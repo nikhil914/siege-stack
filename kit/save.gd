@@ -33,6 +33,8 @@ static func defaults() -> Dictionary:
 		"daily_streak": 0,
 		"daily_forgiven": -1,
 		"daily_card": {},
+		"run": {},
+		"run_best": 0,
 		"daily_pick_day": -1,
 		"daily_pick": 0,
 		"task_day": -1,
@@ -76,6 +78,8 @@ static func migrate(old: Dictionary) -> Dictionary:
 	if not (d["daily_forgiven"] is int or d["daily_forgiven"] is float):
 		d["daily_forgiven"] = -1
 	d["daily_forgiven"] = int(d["daily_forgiven"])
+	d["run"] = SiegeRun.clean(d["run"])
+	d["run_best"] = maxi(0, int(d["run_best"])) if (d["run_best"] is int or d["run_best"] is float) else 0
 	if not (d["daily_card"] is Dictionary):
 		d["daily_card"] = {}
 	for key: String in ["task_ids", "task_paid", "chests"]:
@@ -386,3 +390,46 @@ func chapter_stars(chapter: int, per: int) -> int:
 	for i: int in range(chapter * per, (chapter + 1) * per):
 		total += stars(i)
 	return total
+
+
+# --- Siege Run ---
+
+
+## The run in progress, or an empty Dictionary.
+func siege_run() -> Dictionary:
+	var v: Variant = data.get("run", {})
+	return v if v is Dictionary else {}
+
+
+## Most rounds won in one run.
+func run_best() -> int:
+	return int(data.get("run_best", 0))
+
+
+func start_run(run_seed: int) -> void:
+	set_value("run", SiegeRun.fresh(run_seed))
+
+
+## Moves the run on after winning its round and pays for it. Returns the Gold paid.
+func win_run_round() -> int:
+	var now: Dictionary = siege_run()
+	if now.is_empty():
+		return 0
+	var round_no: int = SiegeRun.round_of(now)
+	var pay: int = SiegeRun.pay(round_no)
+	var next: Dictionary = SiegeRun.won(now)
+	if round_no > run_best():
+		next["record"] = true
+	data["run"] = next
+	data["run_best"] = maxi(run_best(), round_no)
+	data["gold"] = gold() + pay
+	flush()
+	return pay
+
+
+func take_boon(id: String) -> void:
+	set_value("run", SiegeRun.take(siege_run(), id))
+
+
+func end_run() -> void:
+	set_value("run", {})

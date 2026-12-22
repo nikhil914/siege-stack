@@ -33,11 +33,15 @@ func levels_per_chapter() -> int:
 
 ## True while the game on screen is the daily siege.
 var _daily: bool = false
+## True while the game on screen is a Siege Run round.
+var _in_run: bool = false
 
 
 func make_game(level: int) -> Control:
 	var view: BattleView = BattleView.new()
-	if _daily:
+	if _in_run:
+		view.setup(balance, level, false, null, Save.siege_run())
+	elif _daily:
 		view.setup(balance, level, false, SiegeDaily.daily_level(balance, SiegeDaily.today()))
 	else:
 		view.setup(balance, level, not Save.tutorial_done() and level == 0)
@@ -46,11 +50,13 @@ func make_game(level: int) -> Control:
 
 func show_title() -> void:
 	_daily = false
+	_in_run = false
 	super()
 
 
 func show_levels() -> void:
 	_daily = false
+	_in_run = false
 	super()
 
 
@@ -58,8 +64,16 @@ func title_buttons(box: VBoxContainer) -> void:
 	if Save.has_progress():
 		var day: int = SiegeDaily.today()
 		var sub: String = Str.DAILY_STREAK % Save.daily_streak(day) if Save.daily_won_today(day) else Str.DAILY_READY
-		box.add_child(Ui.button_secondary(Str.DAILY_BUTTON % sub, show_daily))
-		box.add_child(Ui.button_secondary("%s   %s" % [Str.ARMORY, Str.GOLD % Save.gold()], show_armory))
+		if Save.is_unlocked(SiegeRun.OPENS_AT):
+			var short: String = Str.DAILY_WON if Save.daily_won_today(day) else Str.DAILY_NEW
+			box.add_child(button_row([Ui.button_secondary(Str.DAILY_BUTTON % short, show_daily),
+					Ui.button_secondary(Str.RUN_BUTTON % (Str.RUN_BEST % Save.run_best() if Save.run_best() > 0 else Str.RUN_NEW), show_run)]))
+		else:
+			box.add_child(Ui.button_secondary(Str.DAILY_BUTTON % sub, show_daily))
+
+
+func beside_settings() -> Button:
+	return Ui.button_secondary("%s   %s" % [Str.ARMORY, Str.GOLD % Save.gold()], show_armory) if Save.has_progress() else null
 
 
 func _daily_index() -> int:
@@ -73,6 +87,11 @@ func start_daily() -> void:
 
 func _start_daily_game(index: int) -> void:
 	_daily = true
+	_host_game(index)
+
+
+## Puts a daily siege or a run round on screen, without touching the last level played.
+func _host_game(index: int) -> void:
 	_set_screen("game", 0)
 	_level = index
 	_game = make_game(index)
@@ -85,6 +104,16 @@ func _start_daily_game(index: int) -> void:
 	_art.visible = false
 
 
+func leave_label() -> String:
+	if _in_run:
+		return Str.RUN
+	return Str.DAILY if _daily else Str.MENU
+
+
+func can_restart() -> bool:
+	return not _in_run
+
+
 func start_game(level: int) -> void:
 	if _daily:
 		_start_daily_game(level)
@@ -93,6 +122,9 @@ func start_game(level: int) -> void:
 
 
 func _on_finished(won: bool, stars: int, text: String) -> void:
+	if _in_run:
+		_on_run_finished(won)
+		return
 	if not _daily:
 		super(won, stars, text)
 		return
@@ -131,10 +163,147 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 
 
 func _leave_game() -> void:
+	if _in_run:
+		show_run()
+		return
 	if _daily:
 		show_daily()
 		return
 	super()
+
+
+# --- Siege Run ---
+
+
+func start_run_round() -> void:
+	_close_overlay()
+	if Save.siege_run().is_empty():
+		Save.start_run(randi())
+	_in_run = true
+	_host_game(SiegeRun.level_index(Save.siege_run(), level_count()))
+
+
+## Best run, the run in progress with its boons, and the way on.
+func show_run() -> void:
+	_daily = false
+	_in_run = false
+	_set_screen("run")
+	var run: Dictionary = Save.siege_run()
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(_top_bar(Str.RUN, show_title))
+	var best: int = Save.run_best()
+	var best_text: String = Str.RUN_BEST_LINE % best
+	if best <= 1:
+		best_text = Str.RUN_BEST_ONE if best == 1 else Str.RUN_NO_BEST
+	box.add_child(Ui.label(best_text, Ui.FONT, Ui.GOLD))
+	var focus: Button
+	if run.is_empty():
+		box.add_child(Ui.label(Str.RUN_NOTE, Ui.FONT, Ui.TEXT))
+		box.add_child(Ui.label(Str.RUN_GEAR, Ui.FONT_SMALL, Ui.MUTED))
+		box.add_child(Ui.spacer())
+		focus = Ui.button(Str.RUN_START, start_run_round, 720.0)
+		focus.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(focus)
+	else:
+		var round_no: int = SiegeRun.round_of(run)
+		box.add_child(Ui.label((Str.RUN_BOSS_ROUND if SiegeRun.is_boss(round_no) else Str.RUN_ROUND) % round_no, Ui.FONT_BIG, Ui.TEXT))
+		box.add_child(_boon_list(run))
+		box.add_child(Ui.spacer())
+		if not (run["offer"] as Array).is_empty():
+			box.add_child(Ui.label(Str.RUN_PICK, Ui.FONT, Ui.GOLD))
+			var row: HBoxContainer = Ui.hbox(Ui.S2)
+			_add_boons(row, run, start_run_round)
+			for b: Control in row.get_children():
+				b.custom_minimum_size.y = 168
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			box.add_child(row)
+			focus = row.get_child(0)
+		else:
+			focus = Ui.button(Str.RUN_GO % round_no, start_run_round, 720.0)
+			focus.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			box.add_child(focus)
+	box.add_child(Ui.spacer())
+	_root.add_child(box)
+	_fade_in(box)
+	focus.grab_focus.call_deferred()
+
+
+func _boon_list(run: Dictionary) -> Control:
+	var words: PackedStringArray = PackedStringArray()
+	for id: String in SiegeRun.BOONS:
+		var n: int = int(SiegeRun.boons(run).get(id, 0))
+		if n > 0:
+			words.append(str(Str.BOON_NAMES[id]) if n == 1 else Str.RUN_COUNT % [Str.BOON_NAMES[id], n])
+	var box: VBoxContainer = Ui.vbox(Ui.S1)
+	box.add_child(Ui.label(Str.RUN_BOONS, Ui.FONT, Ui.MUTED))
+	box.add_child(Ui.label(Str.RUN_NO_BOONS if words.is_empty() else ", ".join(words), Ui.FONT_SMALL, Ui.TEXT))
+	return box
+
+
+## One button per boon on offer. Picking one saves it and calls `after`.
+func _add_boons(box: Container, run: Dictionary, after: Callable) -> void:
+	for v: Variant in run.get("offer", []):
+		var id: String = str(v)
+		var b: Button = Ui.button_secondary("", func() -> void:
+			Save.take_boon(id)
+			after.call())
+		b.custom_minimum_size = Vector2(0, 140)
+		b.accessibility_name = "%s. %s" % [Str.BOON_NAMES[id], Str.BOON_TEXT[id]]
+		var words: VBoxContainer = Ui.vbox(0)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		words.offset_left = Ui.S2
+		words.offset_right = -Ui.S2
+		words.add_child(Ui.label(str(Str.BOON_NAMES[id]), Ui.FONT, Ui.GOLD))
+		words.add_child(Ui.label(str(Str.BOON_TEXT[id]), Ui.FONT_SMALL, Ui.TEXT))
+		for c: Control in [words, words.get_child(0), words.get_child(1)]:
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(words)
+		box.add_child(b)
+
+
+func _on_run_finished(won: bool) -> void:
+	Sfx.play("win" if won else "lose")
+	Sfx.pattern("win" if won else "lose")
+	var played: Dictionary = _game.get("run_played")
+	var round_no: int = SiegeRun.round_of(played)
+	var paid: int = int(_game.get("paid"))
+	var reward: String = Str.GOLD_EARNED % paid if paid > 0 else ""
+	var tasks_done: int = (_game.get("paid_lines") as PackedStringArray).size()
+	if tasks_done > 0:
+		reward += "   " + (Str.RUN_TASK if tasks_done == 1 else Str.RUN_TASKS % tasks_done)
+	var box: VBoxContainer = Ui.vbox(Ui.S2)
+	box.add_child(Ui.label(Str.RUN_WON % round_no if won else Str.RUN_OVER, Ui.FONT_BIG, Ui.GOLD if won else Ui.BAD))
+	if reward != "":
+		box.add_child(Ui.label(reward, Ui.FONT_SMALL, Ui.GOLD))
+	var focus: Button
+	if won:
+		box.add_child(Ui.spacer())
+		var run: Dictionary = Save.siege_run()
+		if (run["offer"] as Array).is_empty():
+			focus = Ui.button(Str.RUN_GO % SiegeRun.round_of(run), start_run_round)
+			box.add_child(focus)
+		else:
+			box.add_child(Ui.label(Str.RUN_PICK, Ui.FONT, Ui.TEXT))
+			var at: int = box.get_child_count()
+			_add_boons(box, run, start_run_round)
+			focus = box.get_child(at)
+		box.add_child(Ui.spacer())
+		box.add_child(Ui.button_secondary(Str.RUN_LATER, show_run))
+	else:
+		box.add_child(Ui.label(Str.RUN_SUMMARY % (round_no - 1), Ui.FONT, Ui.TEXT))
+		if bool(played.get("record", false)):
+			box.add_child(Ui.label(Str.RUN_RECORD, Ui.FONT, Ui.GOLD))
+		box.add_child(_boon_list(played))
+		box.add_child(Ui.spacer())
+		focus = Ui.button(Str.RUN_AGAIN, start_run_round)
+		box.add_child(focus)
+		box.add_child(Ui.button_secondary(Str.RUN, show_run))
+	_show_overlay(box, "run_results", true)
+	focus.grab_focus.call_deferred()
+
+
+# --- Daily ---
 
 
 ## The day's result and a button to share it, next to `beside`.

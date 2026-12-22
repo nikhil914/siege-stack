@@ -188,6 +188,12 @@ func _run() -> void:
 	var dscroll: Node = _main.find_children("*", "ScrollContainer", true, false)[0]
 	(dscroll as ScrollContainer).scroll_vertical = 2000
 	await _snap(out + "/26-daily-chests.png")
+	_main.call("show_title")
+	await _snap(out + "/30-title-run.png")
+	sv.data["run"] = {"seed": 7, "round": 4, "boons": {"ball": 2, "steady": 1}, "offer": ["calm", "taller", "sapper"]}
+	sv.data["run_best"] = 6
+	_main.call("show_run")
+	await _snap(out + "/31-siege-run.png")
 	_main.call("start_game", 19)
 	await _snap(out + "/27-boss-wall.png", 40)
 	_main.call("start_game", 39)
