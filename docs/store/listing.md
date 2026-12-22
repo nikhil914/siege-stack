@@ -40,6 +40,20 @@ PLAY YOUR WAY
 
 Build smart, aim high, and keep your crown up.
 
+## What's new (max 500)
+
+For the first release, in the release notes box of the test track and of production:
+
+```
+<en-US>
+First release on Google Play.
+- 100 levels in 10 chapters, with boss battles.
+- Crew power shots, six more powers and five tanks.
+- A daily siege, daily tasks and chapter chests.
+- Works offline, no ads.
+</en-US>
+```
+
 ## Category and tags
 
 - App or game: Game
@@ -56,9 +70,9 @@ Build smart, aim high, and keep your crown up.
 
 | Asset | File | Play spec |
 | --- | --- | --- |
-| App icon | icon-512.png | 512 x 512 PNG |
+| App icon | icon-512.png | 512 x 512, 32-bit PNG |
 | Feature graphic | feature-graphic.png | 1024 x 500, no alpha |
-| Phone screenshots | screenshot-1 to 6 | 1920 x 1080, 16:9 landscape (2 to 8 needed) |
+| Phone screenshots | screenshot-1 to 6 | 1920 x 1080, 16:9 landscape, no alpha (2 to 8 needed) |
 
 Screenshot 1 shows the aim arc mid-battle; keep it first. The screenshots come from `tools/shot.gd` with the 1.9.0 look and can be redrawn with:
 
@@ -68,4 +82,4 @@ xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 --resolution 1920x
   -s res://tools/shot.gd -- /tmp/shots
 ```
 
-It overwrites the local save with sample progress, so run it on a copy if you play on this machine.
+`shot.gd` saves with an alpha channel, so convert the pictures to 24-bit PNG before uploading. It overwrites the local save with sample progress, so run it on a copy if you play on this machine.
