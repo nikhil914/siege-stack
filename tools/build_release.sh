@@ -110,8 +110,18 @@ if ! jarsigner -verify "$out" > /dev/null; then
   echo "$out is not signed" >&2
   exit 1
 fi
-if [ "$(unzip -p "$out" base/manifest/AndroidManifest.xml | grep -ac org.godotengine.plugin.v2.AppUpdate)" = 0 ]; then
-  echo "$out has no in-app update bridge" >&2
+manifest=$(unzip -p "$out" base/manifest/AndroidManifest.xml | tr -c '[:alnum:]._' '\n')
+for part in org.godotengine.plugin.v2.AppUpdate com.google.android.play.core; do
+  if [[ "$manifest" != *"$part"* ]]; then
+    echo "$out has no $part, so in-app updates would not work" >&2
+    exit 1
+  fi
+done
+# DUMP is not asked for: a receiver in androidx.profileinstaller demands it from its callers.
+permissions=$(grep -oE '[a-zA-Z.]*permission\.[A-Z_]+' <<< "$manifest" | sort -u | grep -vx android.permission.DUMP)
+echo "Permissions:" $permissions
+if [ "$permissions" != android.permission.VIBRATE ]; then
+  echo "Expected only android.permission.VIBRATE. Update docs/store/app-content.md if this is meant." >&2
   exit 1
 fi
 keytool -printcert -jarfile "$out" | sed -n '1,3p'
