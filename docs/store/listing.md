@@ -62,7 +62,7 @@ First release on Google Play.
 
 ## Contact details
 
-- Email: your developer contact email (required, shown publicly)
+- Email: redbrickdev914@gmail.com (required, shown publicly)
 - Website: https://nikhil914.github.io/ (the GitHub repo link would stop working if the repo is made private)
 - Privacy policy URL: https://nikhil914.github.io/siege-stack/privacy/
 
