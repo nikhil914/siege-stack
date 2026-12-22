@@ -35,6 +35,8 @@ func levels_per_chapter() -> int:
 var _daily: bool = false
 ## True while the game on screen is a Siege Run round.
 var _in_run: bool = false
+## The boost picked for the battle about to start, used once.
+var _help: String = ""
 
 
 func make_game(level: int) -> Control:
@@ -44,7 +46,8 @@ func make_game(level: int) -> Control:
 	elif _daily:
 		view.setup(balance, level, false, SiegeDaily.daily_level(balance, SiegeDaily.today()))
 	else:
-		view.setup(balance, level, not Save.tutorial_done() and level == 0)
+		view.setup(balance, level, not Save.tutorial_done() and level == 0, null, {}, _help)
+		_help = ""
 	return view
 
 
@@ -102,6 +105,23 @@ func _host_game(index: int) -> void:
 	_game.connect("pause_requested", show_pause)
 	_root.add_child(_game)
 	_art.visible = false
+
+
+## After a few losses in a row, two boosts to pick from. Retry below them goes on without one.
+func lose_help(box: VBoxContainer) -> bool:
+	var powers: bool = not ShotKind.opened(balance.chapter_of(_level)).is_empty()
+	var ids: Array[String] = SiegeHelp.offer(Save.losses(_level), powers)
+	if ids.is_empty():
+		return false
+	box.add_child(Ui.label(Str.HELP_HEAD, Ui.FONT_SMALL, Ui.TEXT))
+	var picks: Array[Button] = []
+	for v: String in ids:
+		var id: String = v
+		picks.append(_choice(str(Str.HELP_NAMES[id]), str(Str.HELP_TEXT[id]), func() -> void:
+			_help = id
+			start_game(_level)))
+	box.add_child(button_row(picks))
+	return true
 
 
 func leave_label() -> String:
@@ -244,22 +264,27 @@ func _boon_list(run: Dictionary) -> Control:
 func _add_boons(box: Container, run: Dictionary, after: Callable) -> void:
 	for v: Variant in run.get("offer", []):
 		var id: String = str(v)
-		var b: Button = Ui.button_secondary("", func() -> void:
+		box.add_child(_choice(str(Str.BOON_NAMES[id]), str(Str.BOON_TEXT[id]), func() -> void:
 			Save.take_boon(id)
-			after.call())
-		b.custom_minimum_size = Vector2(0, 140)
-		b.accessibility_name = "%s. %s" % [Str.BOON_NAMES[id], Str.BOON_TEXT[id]]
-		var words: VBoxContainer = Ui.vbox(0)
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		words.offset_left = Ui.S2
-		words.offset_right = -Ui.S2
-		words.add_child(Ui.label(str(Str.BOON_NAMES[id]), Ui.FONT, Ui.GOLD))
-		words.add_child(Ui.label(str(Str.BOON_TEXT[id]), Ui.FONT_SMALL, Ui.TEXT))
-		for c: Control in [words, words.get_child(0), words.get_child(1)]:
-			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(words)
-		box.add_child(b)
+			after.call()))
+
+
+## A button with a name and a line on what it does.
+func _choice(title: String, text: String, on_press: Callable) -> Button:
+	var b: Button = Ui.button_secondary("", on_press)
+	b.custom_minimum_size = Vector2(0, 140)
+	b.accessibility_name = "%s. %s" % [title, text]
+	var words: VBoxContainer = Ui.vbox(0)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	words.offset_left = Ui.S2
+	words.offset_right = -Ui.S2
+	words.add_child(Ui.label(title, Ui.FONT, Ui.GOLD))
+	words.add_child(Ui.label(text, Ui.FONT_SMALL, Ui.TEXT))
+	for c: Control in [words, words.get_child(0), words.get_child(1)]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(words)
+	return b
 
 
 func _on_run_finished(won: bool) -> void:

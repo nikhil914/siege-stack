@@ -62,6 +62,11 @@ func title_buttons(_box: VBoxContainer) -> void:
 	pass
 
 
+## Adds help to the sheet of a lost battle, in place of the tip. Returns false when there is none.
+func lose_help(_box: VBoxContainer) -> bool:
+	return false
+
+
 ## A menu button to share the title screen's last row with Settings, or null.
 func beside_settings() -> Button:
 	return null
@@ -374,7 +379,7 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 	if reward != "":
 		box.add_child(Ui.label(reward, Ui.FONT, Ui.GOLD))
 	var tip: String = str(info.get("tip", ""))
-	if not won and tip != "":
+	if not won and not lose_help(box) and tip != "":
 		var tip_panel: PanelContainer = Ui.panel(Ui.SURFACE_HI, Ui.RADIUS_SMALL)
 		tip_panel.add_child(Ui.label(tip, Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
 		box.add_child(tip_panel)
