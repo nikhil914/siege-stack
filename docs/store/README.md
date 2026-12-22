@@ -1,67 +1,75 @@
 # Google Play release
 
-Everything needed to put Siege Stack on Google Play.
+The one checklist for putting Siege Stack on Google Play. Everything to paste or upload is in this folder.
 
-- [listing.md](listing.md): store listing text, category, contact, graphics list
-- [app-content.md](app-content.md): privacy policy, data safety, content rating and audience answers
-- [release.md](release.md): checklist from first build to production
-- [video-shot-list.md](video-shot-list.md): 30-second store video plan
+- [listing.md](listing.md): store text, category, tags, contact details, "What's new"
+- [app-content.md](app-content.md): answers for every declaration, with the reason for each
 - [graphics/](graphics): icon, feature graphic, phone screenshots
-- Privacy policy: https://nikhil914.github.io/siege-stack/privacy/
+- [video-shot-list.md](video-shot-list.md): plan for an optional 30-second video
 
-## The upload file
+| | |
+| --- | --- |
+| Package | `com.redbrickdev.siegestack` (fixed for good by the first upload) |
+| First Play version | 1.9.2, version code 10902 |
+| File to upload | `siege-stack-v1.9.2.aab` from the [v1.9.2 release](https://github.com/nikhil914/siege-stack/releases/tag/v1.9.2) |
 
-Play takes an Android App Bundle (`.aab`), built from the **Android Play** preset in `export_presets.cfg`: Gradle build, AAB, target SDK 36, package `com.redbrickdev.siegestack`. The **Android** preset still builds the sideload APK and is unchanged.
+1.9.1 has a signed bundle too, but no privacy policy link inside the game, which Play requires. Don't use it for the first upload.
 
-The first Play upload is **1.9.1**. The v1.9.0 tag already belongs to the sideload APK published before the bundle existed, and a tag can only be used once.
+## 1. Build the bundle
 
-From GitHub: add the upload key secrets first (below), then Actions > **Release** > **Run workflow** on `main` with the tag, `v1.9.1` (it must match `config/version`). Without the secrets the run publishes a debug APK under that tag, and the bundle then needs a new version. The run builds the APK as before and also the bundle. With the upload key set, `siege-stack-v<version>.aab` is attached to the GitHub release next to the APK. Upload that file to Play. Without the key the run only checks that the bundle export works and keeps no bundle.
+- [x] Upload key made and stored as Actions secrets. The build reads `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD` and `RELEASE_KEY_ALIAS`. It signs the key with the keystore password, so `RELEASE_KEY_PASSWORD` is not used.
+- [ ] Back up the keystore file and its password somewhere outside GitHub. Secrets can't be read back.
+- [ ] Actions > **Release** > **Run workflow** on `main`, tag `v1.9.2`. It adds the `.aab` to the GitHub release.
 
-Locally:
+## 2. Set up the app in Play Console
+
+- [ ] **Create app.** Name from [listing.md](listing.md), English (United States), Game, Free. Creating the app also registers the package name to your account.
+- [ ] **App content.** Go through [app-content.md](app-content.md) from top to bottom. Read the target audience part before answering it.
+- [ ] **Store settings.** Category, tags, contact email and website from [listing.md](listing.md).
+- [ ] **Main store listing.** Name, short and full description from [listing.md](listing.md). From [graphics/](graphics): `icon-512.png`, `feature-graphic.png`, then `screenshot-1` to `screenshot-6` in order.
+- [ ] **Countries.** Pick where the test and the release are available.
+
+## 3. Closed test
+
+Needed only for a personal developer account created after 13 November 2023. With any other account, skip to step 4.
+
+- [ ] Testing > Closed testing > create a track and upload the `.aab`. Accept Play App Signing. This first upload ties the app to your upload key.
+- [ ] Paste "What's new" from [listing.md](listing.md) and roll out.
+- [ ] Add testers and send them the opt-in link. Ask at least 15 people, so that 12 stay.
+- [ ] Keep at least 12 testers opted in for 14 days in a row. Anyone who leaves and rejoins starts again. Internal testing does not count.
+- [ ] Ask testers to play and write down what they say. The application asks how they used the game and what you changed.
+- [ ] Dashboard > **Apply for production access**. Google usually answers within 7 days.
+
+## 4. Production
+
+- [ ] Production > Create new release, with the latest `.aab` and "What's new", then send it for review.
+
+## Every later upload
+
+1. Raise `config/version` in `project.godot`. In `export_presets.cfg` set `version/code` in both presets and `version/name` in the Android preset. The code comes from the name: 1.9.2 is 10902. A unit test fails if they don't match, and Play refuses a code it has already seen.
+2. Add `docs/release-notes/v<version>.md`, merge, and run Release with the new tag. A tag can be used only once.
+3. If the update adds network access, ads, analytics or purchases, first update [app-content.md](app-content.md), the Data safety form and the privacy policy.
+
+## Building on your own PC
 
 ```sh
-export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/path/to/siege-stack-upload.jks
+export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/path/to/upload.jks
 export GODOT_ANDROID_KEYSTORE_RELEASE_USER=<key alias>
 export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=<keystore password>
 GODOT=~/godot/godot tools/build_release.sh      # tests, then build/siege-stack.aab
 ```
 
-`PLAY_BUILD=check tools/build_release.sh` runs the same signed export with a throwaway key to check that it works, then deletes the bundle and the key. Never upload a bundle signed with any key other than the real upload key: the first upload fixes the key for good.
+`PLAY_BUILD=check tools/build_release.sh` tests the export with a throwaway key and deletes the result.
 
-The version name is `config/version` in `project.godot`. The version code is derived from it (1.9.1 becomes 10901), so every Play upload needs a higher `config/version` than the last one.
+## Play rules, checked 22 December 2026
 
-## The upload key
-
-Not created yet. One key does both jobs: it signs the APK on GitHub and is the Play **upload key** for the bundle.
-
-1. On your own PC (keytool asks for the password, so it is never written down):
-
-   ```sh
-   keytool -genkeypair -v -keystore siege-stack-upload.jks -storetype PKCS12 -alias siegestack -keyalg RSA -keysize 2048 -validity 10000
-   base64 -w0 siege-stack-upload.jks > siege-stack-upload.b64
-   ```
-
-   Use the same password for the key as for the keystore (PKCS12 does this by default). Godot signs the bundle with one password.
-2. Repo Settings > Secrets and variables > Actions: `RELEASE_KEYSTORE_BASE64` (the text in `siege-stack-upload.b64`), `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` (`siegestack`).
-3. Back up the `.jks` file and its password outside the repo. Losing the upload key means asking Google support to reset it.
-
-The APK signed with this key will not install over the earlier debug APKs: uninstall those first.
-
-## Steps in Play Console
-
-These need you, in the browser. Do them in order.
-
-1. **Create app.** Name "Siege Stack: Tower Cannon", default language English (United States), type Game, Free. Accept the declarations.
-2. **App content.** Fill in each section with the answers in [app-content.md](app-content.md).
-3. **Store listing.** Paste the text from [listing.md](listing.md). Upload the icon, feature graphic and phone screenshots from [graphics/](graphics). Category Strategy, your contact email.
-4. **Play App Signing.** Accept the default (Google keeps the app signing key). The first bundle you upload sets the upload key.
-5. **Closed test.** Testing > Closed testing > create a track, upload the `.aab`, add at least 12 testers, roll it out and share the opt-in link. At least 12 testers must stay opted in for 14 days in a row.
-6. **Apply for production.** Steps 5 and 6 apply to personal developer accounts made after 13 November 2023; other accounts can go straight to step 7. After the 14 days, Dashboard > Apply for production access.
-7. **Production release.** Production > Create new release, upload the latest `.aab`, "What's new" text from [listing.md](listing.md), countries, send for review.
-
-## Checks before each upload
-
-- Target SDK is 36 (`gradle_build/target_sdk` in the Android Play preset). Expect Play to ask for API 37 from around August 2027.
-- `config/version` is higher than the last uploaded version.
-- The bundle is signed with the upload key, not the debug key (`keytool -printcert -jarfile siege-stack.aab`).
-- If anything adds network access, ads or analytics, update [app-content.md](app-content.md), the Data safety form and the privacy policy first.
+| Rule | Siege Stack | Source |
+| --- | --- | --- |
+| New apps target Android 16 (API 36) since 31 August 2026 | targets 36 | [Target API level](https://support.google.com/googleplay/android-developer/answer/11926878) |
+| Native code supports 16 KB memory pages | the 64-bit libraries in the 1.9.1 bundle are aligned to 16 KB; 1.9.2 uses the same engine | [Page sizes](https://developer.android.com/guide/practices/page-sizes) |
+| Privacy policy in Play Console and inside the app | Settings > Privacy policy, from 1.9.2 | [User data policy](https://support.google.com/googleplay/android-developer/answer/10144311) |
+| Data safety form, even when nothing is collected | answers ready | [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) |
+| Icon 512 x 512, 32-bit PNG, full square | done | [Icon design](https://developer.android.com/google-play/resources/icon-design-specifications) |
+| Feature graphic 1024 x 500 and 2 to 8 screenshots, no alpha | done | [Preview assets](https://support.google.com/googleplay/android-developer/answer/9866151) |
+| 12 testers for 14 days on newer personal accounts | step 3 | [Testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465) |
+| Package name registered to a verified developer | automatic when the app is created | [Developer verification](https://developer.android.com/developer-verification/guides/google-play-console) |

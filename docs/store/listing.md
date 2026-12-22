@@ -25,11 +25,11 @@ HOW IT PLAYS
 - Knock the rival's crown down before they knock down yours.
 
 WHAT'S INSIDE
-- 100 levels in 10 chapters, each with a new twist: new blocks, fortified keeps, coastal wind, long range and smarter rivals.
+- 100 levels in 10 chapters, with new blocks, fortified keeps, coastal wind, long range, turn limits and rivals that aim for your crown or your base.
 - Boss levels with a shield wall, a keep that rebuilds, or a tower on a drifting barge.
-- A crew of four with their own power shots: Boulder, Firepot, Kite and Splitter.
+- A crew of five by your tower. Four of them bring power shots: Boulder, Firepot, Kite and Splitter.
 - Six more powers of your own, from the Homing Missile and the Drill to the Airstrike and the Repair Kit.
-- The Armory: spend the Gold you win on upgrades and five tanks, from the Mortar to the Rocket Tank.
+- The Armory: spend the Gold you win on upgrades and tanks. There are five tanks, from the Field Tank you start with to the Siege Tank.
 - A daily siege with a streak, three daily tasks and chapter chests.
 - Three stars to earn on every level.
 
@@ -58,12 +58,12 @@ First release on Google Play.
 
 - App or game: Game
 - Category: Strategy
-- Tags (pick up to 5 in the console): Artillery, Turn-based strategy, Physics, Offline, Single player
+- Tags (up to 5): Strategy, Artillery, Tactics, Physics-based, Casual. Play has no "offline" or "single player" tag. The names come from a [published list of Play tags](https://www.apptweak.com/en/aso-blog/complete-list-of-available-google-play-store-tags), because the full list shows only in the console. Skip any you can't find there.
 
 ## Contact details
 
 - Email: your developer contact email (required, shown publicly)
-- Website: https://github.com/nikhil914/siege-stack
+- Website: https://nikhil914.github.io/ (the GitHub repo link would stop working if the repo is made private)
 - Privacy policy URL: https://nikhil914.github.io/siege-stack/privacy/
 
 ## Graphics (in graphics/)
@@ -74,7 +74,7 @@ First release on Google Play.
 | Feature graphic | feature-graphic.png | 1024 x 500, no alpha |
 | Phone screenshots | screenshot-1 to 6 | 1920 x 1080, 16:9 landscape, no alpha (2 to 8 needed) |
 
-Screenshot 1 shows the aim arc mid-battle; keep it first. The screenshots come from `tools/shot.gd` with the 1.9.0 look and can be redrawn with:
+Screenshot 1 shows the aim arc mid-battle; keep it first. The screenshots come from `tools/shot.gd` and match 1.9.2. The game plays only in landscape, so they are 1920 x 1080. They can be redrawn with:
 
 ```sh
 godot --headless --path . --import

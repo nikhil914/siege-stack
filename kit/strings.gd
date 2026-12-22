@@ -201,6 +201,8 @@ const REDUCE_MOTION: String = "Reduce motion"
 const REPLAY_TUTORIAL: String = "Replay tutorial"
 const TUTORIAL_RESET: String = "The tutorial will play on level 1."
 const CREDITS: String = "Credits"
+const PRIVACY: String = "Privacy policy"
+const PRIVACY_URL: String = "https://nikhil914.github.io/siege-stack/privacy/"
 const CREDIT_LINES: Array[String] = [
 	"Design and code by the Siege Stack developer.",
 	"Font: Fredoka by The Fredoka Project Authors, SIL Open Font License 1.1.",

@@ -237,6 +237,9 @@ func show_settings() -> void:
 	var credits: Button = Ui.button_secondary(Str.CREDITS, show_credits)
 	credits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(credits)
+	var privacy: Button = Ui.button_secondary(Str.PRIVACY, func() -> void: OS.shell_open(Str.PRIVACY_URL))
+	privacy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(privacy)
 	list.add_child(row)
 	list.add_child(note)
 	box.add_child(list)
