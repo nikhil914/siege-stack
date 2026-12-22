@@ -194,6 +194,12 @@ func _run() -> void:
 	sv.data["run_best"] = 6
 	_main.call("show_run")
 	await _snap(out + "/31-siege-run.png")
+	sv.data["losses"] = {"22": 2}
+	_main.call("start_game", 22)
+	v = _view()
+	(v.get("game") as SiegeGame).state = SiegeGame.State.LOST
+	v.call("_check_end")
+	await _snap(out + "/32-help.png", 90)
 	_main.call("start_game", 19)
 	await _snap(out + "/27-boss-wall.png", 40)
 	_main.call("start_game", 39)
