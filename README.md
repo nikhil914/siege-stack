@@ -43,7 +43,7 @@ xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1920x1080 -s 
 
 Run the CI workflow by hand (Actions > CI > Run workflow) or push a `v*` tag. It exports a release APK, signs it with a test key and uploads it as the `siege-stack-apk` artifact. The test key lives in the Actions cache, so if the cache expires the next build will not install over an older one until that is uninstalled.
 
-To publish a release, bump `config/version` in `project.godot` (and the version in `export_presets.cfg`), add notes in `docs/release-notes/v<version>.md`, then run Actions > Release > Run workflow with the tag, e.g. `v1.1.0`. It runs the tests, builds a debuggable APK signed with a debug key, creates the tag on main and publishes the GitHub release with the APK attached. If the `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD` and `RELEASE_KEY_ALIAS` secrets are set, it builds a signed release APK instead.
+To publish a release, bump `config/version` in `project.godot` (and the version in `export_presets.cfg`), add notes in `docs/release-notes/v<version>.md`, then run Actions > Release > Run workflow with the tag, e.g. `v1.1.0`. It runs the tests, builds a debuggable APK signed with a debug key, creates the tag on main and publishes the GitHub release with the APK attached. If the `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD` and `RELEASE_KEY_ALIAS` secrets are set, it builds a signed release APK instead, plus the Google Play bundle, and can send that to internal testing ([setup](docs/store/play-upload.md)).
 
 Licences: [third_party/LICENSES.md](third_party/LICENSES.md).
 

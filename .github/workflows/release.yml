@@ -1,6 +1,7 @@
 name: Release
 
 # Run by hand from Actions > Release > Run workflow with a tag like v1.1.0.
+# A new signed release goes on to Play internal testing: docs/store/play-upload.md.
 # Builds a debuggable APK signed with a throwaway debug key, unless the
 # RELEASE_KEYSTORE_BASE64, RELEASE_KEYSTORE_PASSWORD and RELEASE_KEY_ALIAS
 # secrets are set, in which case it builds a signed release APK.
@@ -13,15 +14,16 @@ on:
       tag:
         description: "Tag to create, e.g. v1.1.0 (must match config/version)"
         required: true
+      play_upload:
+        description: "Tag already released: send its bundle to Play internal testing again"
+        type: boolean
+        default: false
   pull_request:
     paths: [".github/workflows/release.yml"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-permissions:
-  contents: write
 
 env:
   GODOT_VERSION: 4.6.3
@@ -30,6 +32,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    permissions:
+      contents: write
+      id-token: write
     env:
       TAG: ${{ inputs.tag }}
       HAS_KEY: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
@@ -37,6 +42,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAY_UPLOAD: ${{ inputs.play_upload }}
         run: |
           version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
           if [ -z "$TAG" ]; then TAG="v$version"; fi
@@ -44,16 +52,27 @@ jobs:
             echo "Tag $TAG does not match config/version $version in project.godot"
             exit 1
           fi
-          if [ "${{ github.event_name }}" = workflow_dispatch ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
-            echo "Tag $TAG already exists"
-            exit 1
-          fi
           if [ "$HAS_KEY" = true ]; then kind=release; else kind=debug; fi
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            if [ "$PLAY_UPLOAD" = true ] && gh release view "$TAG" > /dev/null; then
+              # Only signed releases have a bundle, so this stops on a debug release.
+              aab="siege-stack-$TAG.aab"
+              gh release download "$TAG" --pattern "$aab" --dir build
+              kind=release
+              echo "REUSE=true" >> "$GITHUB_ENV"
+              echo "AAB=build/$aab" >> "$GITHUB_ENV"
+            elif git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+              echo "Tag $TAG already exists. Bump the version, or tick the Play upload box to send its bundle to Play again."
+              exit 1
+            fi
+          fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "KIND=$kind" >> "$GITHUB_ENV"
           echo "APK=build/siege-stack-$TAG-$kind.apk" >> "$GITHUB_ENV"
 
       - name: Cache Godot and export templates
+        if: env.REUSE != 'true'
         id: godot-cache
         uses: actions/cache@v4
         with:
@@ -63,7 +82,7 @@ jobs:
           key: godot-${{ env.GODOT_VERSION }}-android
 
       - name: Download Godot and Android templates
-        if: steps.godot-cache.outputs.cache-hit != 'true'
+        if: env.REUSE != 'true' && steps.godot-cache.outputs.cache-hit != 'true'
         run: |
           base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
           mkdir -p ~/godot
@@ -77,11 +96,13 @@ jobs:
           mv /tmp/tpl/templates/* "$dest/"
 
       - name: Tests
+        if: env.REUSE != 'true'
         run: |
           ~/godot/godot --headless --path . --import > /dev/null 2>&1 || true
           ~/godot/godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit -glog=1
 
       - name: Export APK
+        if: env.REUSE != 'true'
         run: |
           mkdir -p build
           ~/godot/godot --headless --path . --export-$KIND Android build/unsigned.apk
@@ -89,13 +110,14 @@ jobs:
 
       # Kept in the Actions cache so a new debug build installs over the last one.
       - name: Cache debug key
-        if: env.KIND == 'debug'
+        if: env.REUSE != 'true' && env.KIND == 'debug'
         uses: actions/cache@v4
         with:
           path: ~/debug-key
           key: debug-signing-key-v1
 
       - name: Sign APK
+        if: env.REUSE != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -129,6 +151,7 @@ jobs:
       # only checks that a signed release export works, with a throwaway key, and
       # keeps nothing: a bundle signed with that key must never reach Play.
       - name: Build Play bundle
+        if: env.REUSE != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -160,7 +183,7 @@ jobs:
           echo "AAB=$aab" >> "$GITHUB_ENV"
 
       - name: Publish release
-        if: github.event_name == 'workflow_dispatch'
+        if: env.REUSE != 'true' && github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -177,6 +200,30 @@ jobs:
           if [ "$KIND" = release ]; then files+=("$AAB"); fi
           gh release create "$TAG" "${files[@]}" --target "$GITHUB_SHA" \
             --title "Siege Stack ${TAG#v}" --notes-file "$RUNNER_TEMP/body.md"
+
+      # A manual run that gets this far has a new release or a bundle to send again.
+      - name: Sign in to Google Cloud
+        id: gcp
+        if: github.event_name == 'workflow_dispatch' && env.KIND == 'release' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && vars.PLAY_SERVICE_ACCOUNT != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+
+      - name: Upload to Play internal testing
+        if: steps.gcp.outcome == 'success'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJson: ${{ steps.gcp.outputs.credentials_file_path }}
+          packageName: com.redbrickdev.siegestack
+          releaseFiles: ${{ env.AAB }}
+          releaseName: ${{ env.VERSION }}
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+
+      - name: Note a skipped Play upload
+        if: github.event_name == 'workflow_dispatch' && steps.gcp.outcome == 'skipped'
+        run: echo "::notice::Not sent to Play. It needs the upload key secrets and the GCP_WORKLOAD_IDENTITY_PROVIDER and PLAY_SERVICE_ACCOUNT variables."
 
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'pull_request'

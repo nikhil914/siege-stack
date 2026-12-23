@@ -5,6 +5,7 @@ The one checklist for putting Siege Stack on Google Play. Everything to paste or
 - [listing.md](listing.md): store text, category, tags, contact details, "What's new"
 - [app-content.md](app-content.md): answers for every declaration, with the reason for each
 - [graphics/](graphics): icon, feature graphic, phone screenshots
+- [play-upload.md](play-upload.md): automatic upload to internal testing, setup and use
 - [video-shot-list.md](video-shot-list.md): plan for an optional 30-second video
 
 | | |
@@ -47,7 +48,7 @@ Needed only for a personal developer account created after 13 November 2023. Wit
 ## Every later upload
 
 1. Raise `config/version` in `project.godot`. In `export_presets.cfg` set `version/code` in both presets and `version/name` in the Android preset. The code comes from the name: 1.9.2 is 10902. A unit test fails if they don't match, and Play refuses a code it has already seen.
-2. Add `docs/release-notes/v<version>.md`, merge, and run Release with the new tag. A tag can be used only once.
+2. Add `docs/release-notes/v<version>.md`, merge, and run Release with the new tag. A tag can be used only once. Once [play-upload.md](play-upload.md) is set up, this also sends the bundle to internal testing.
 3. If the update adds network access, ads, analytics or purchases, first update [app-content.md](app-content.md), the Data safety form and the privacy policy.
 
 ## Building on your own PC
