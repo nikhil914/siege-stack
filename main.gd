@@ -256,10 +256,13 @@ func _armory_row(id: String, chapter: int) -> PanelContainer:
 	var lvl: int = Save.gear_level(id)
 	var panel: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
 	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	var open: bool = Armory.is_open(id, chapter)
+	var art: Texture2D = Sprites.item(id)
+	if art != null:
+		row.add_child(Sprites.picture(art, 96.0, not open))
 	var words: VBoxContainer = Ui.vbox(0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_child(Ui.label(title, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
-	var open: bool = Armory.is_open(id, chapter)
 	var sub: String = Str.ARMORY_LEVEL % [lvl, Armory.MAX_LEVEL] if open else Str.ARMORY_LOCKED % (ShotKind.unlock_chapter(kind, SiegeGame.PLAYER) + 1)
 	words.add_child(Ui.label(sub, Ui.FONT_SMALL, Ui.GOLD if open else Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	var what: Label = Ui.label(str(Str.ARMORY_TEXT[id]), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
@@ -297,11 +300,7 @@ func _tank_panel(chapter: int) -> PanelContainer:
 	for t: int in TankKind.COUNT:
 		var tank: int = t
 		var row: HBoxContainer = Ui.hbox(Ui.S2)
-		var swatch: ColorRect = ColorRect.new()
-		swatch.color = TankKind.HULL[t]
-		swatch.custom_minimum_size = Vector2(28, 28)
-		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(swatch)
+		row.add_child(Sprites.picture(Sprites.tank(t), 144.0, not TankKind.is_open(t, chapter)))
 		var words: VBoxContainer = Ui.vbox(0)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var open: bool = TankKind.is_open(t, chapter)
@@ -367,6 +366,9 @@ func _loadout_panel(chapter: int) -> PanelContainer:
 				now.append(kind)
 				Save.set_loadout(now)
 				show_armory())
+		b.icon = Sprites.shot(kind)
+		b.add_theme_constant_override("icon_max_width", 56)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		b.toggle_mode = true
 		b.button_pressed = on
 		b.accessibility_name = Str.LOADOUT_A11Y % [Str.SHOTS[k], Str.LOADOUT_ON if on else Str.LOADOUT_OFF]

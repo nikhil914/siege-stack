@@ -24,10 +24,9 @@ const LOADOUT: Array[int] = [3, 3, 3, 4, 3]
 ## Shots a tank is built for: the Mortar's Firepot and Airstrike hit harder, the Rocket Tank
 ## carries an extra Homing Missile.
 const MORTAR_BONUS: float = 1.25
-## Look: barrel length and width in world units, and hull colour.
+## Look: barrel length and width in world units.
 const BARREL_LEN: Array[float] = [0.85, 0.62, 1.15, 0.8, 0.95]
 const BARREL_W: Array[float] = [0.24, 0.36, 0.16, 0.22, 0.32]
-const HULL: Array[Color] = [Color("#5b7a4a"), Color("#7a6a4a"), Color("#4a5f7a"), Color("#7a4a4a"), Color("#4f4f58")]
 
 
 static func is_open(tank: int, chapter: int) -> bool:
