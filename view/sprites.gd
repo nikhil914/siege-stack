@@ -30,10 +30,18 @@ static func shot(kind: int) -> Texture2D:
 	return texture("shots/" + Armory.SHOT_IDS[kind])
 
 
-## Picture for an Armory item, or null for one that has none (the keep).
+## Drawn icons (SVG): the keep, the chests and the coin.
+static func icon(id: String) -> Texture2D:
+	var key: String = "icons/%s.svg" % id
+	if not _cache.has(key):
+		_cache[key] = load("res://art/" + key)
+	return _cache[key]
+
+
+## Picture for an Armory item: a shot, the cannon or the keep.
 static func item(id: String) -> Texture2D:
 	if id == Armory.KEEP:
-		return null
+		return icon(id)
 	return texture(("shots/" if Armory.SHOT_IDS.has(id) else "icons/") + id)
 
 

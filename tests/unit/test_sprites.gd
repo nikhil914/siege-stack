@@ -25,12 +25,15 @@ func test_every_shot_has_a_sprite() -> void:
 		_check(Sprites.shot(k), Vector2(128, 128), Armory.SHOT_IDS[k])
 
 
-func test_armory_items_have_pictures_except_the_keep() -> void:
+func test_every_icon_is_there() -> void:
+	_check(Sprites.item(Armory.CANNON), Vector2(128, 128), Armory.CANNON)
+	for id: String in [Armory.KEEP, "chest_closed", "chest_open", "coin"]:
+		_check(Sprites.icon(id), Vector2(128, 128), id)
+
+
+func test_every_armory_item_has_a_picture() -> void:
 	for id: String in Armory.items():
-		if id == Armory.KEEP:
-			assert_null(Sprites.item(id))
-		else:
-			assert_not_null(Sprites.item(id), id)
+		assert_not_null(Sprites.item(id), id)
 
 
 func test_pointed_shots_follow_their_path_and_round_ones_do_not() -> void:
