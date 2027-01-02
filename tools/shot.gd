@@ -161,11 +161,13 @@ func _run() -> void:
 	sv.data["gold"] = 260
 	sv.data["gear"] = {"ball": 3, "boulder": 2, "keep": 2}
 	_main.call("show_armory")
+	await _scroll(800)
 	await _snap(out + "/20-armory.png")
 	for i: int in 63:
 		sv.data["stars"][str(i)] = 1
 	sv.data["loadout"] = [ShotKind.HOMING, ShotKind.DRILL, ShotKind.REPAIR]
 	_main.call("show_armory")
+	await _scroll(640)
 	await _snap(out + "/21-loadout.png")
 	_main.call("start_game", 63)
 	await _snap(out + "/22-new-shot-chips.png", 40)
@@ -205,6 +207,13 @@ func _run() -> void:
 	_main.call("start_game", 39)
 	await _snap(out + "/28-boss-barge.png", 40)
 	quit()
+
+
+## Scrolls the open menu down.
+func _scroll(to: int) -> void:
+	await process_frame
+	await process_frame
+	(_main.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).scroll_vertical = to
 
 
 ## A shot from `side` that flies straight at block `index` of the other tower.

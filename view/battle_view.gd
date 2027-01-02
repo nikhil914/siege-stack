@@ -778,6 +778,7 @@ class ShotFace:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func _draw() -> void:
 		var tint: Color = Color(1, 1, 1, 0.35) if dim else Color.WHITE
@@ -791,11 +792,11 @@ class ShotFace:
 			_say(Str.SHOT_LOCKED % unlock, at, Ui.MUTED)
 			return
 		if left < 0:
-			BattleCanvas.draw_shot(self, at, kind, 12.0, 0.0, 0.0)
+			BattleCanvas.draw_shot(self, at, kind, 13.0, 0.0, 0.0, Transform2D.IDENTITY, tint.a)
 			return
 		# The Kite tilts nose up so its tail stays on the chip.
 		var kite: bool = kind == ShotKind.KITE
-		BattleCanvas.draw_shot(self, at + Vector2(-18.0 if kite else -22.0, 0.0), kind, 9.0 if kite else 12.0, -0.7 if kite else 0.0, 0.0)
+		BattleCanvas.draw_shot(self, at + Vector2(-18.0 if kite else -22.0, 0.0), kind, 9.0 if kite else 12.0, -0.7 if kite else 0.0, 0.0, Transform2D.IDENTITY, tint.a)
 		_say(Str.SHOT_LEFT % left, at + Vector2(18.0, 0.0), Ui.TEXT if left > 0 else Ui.MUTED)
 
 	## The top of the drawn figure, as wide as it is and a little taller, where the face is.

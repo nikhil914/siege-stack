@@ -10,11 +10,12 @@ const KEEP: Color = Color("#6b6b76")
 const BARREL: Color = Color(0.16, 0.17, 0.2)
 const BALL: Color = Color(0.1, 0.1, 0.12)
 ## Shot looks by ShotKind: body colour and size against the Ball.
-const SHOT_COLOURS: Array[Color] = [Color(0.1, 0.1, 0.12), Color("#7a6a5c"), Color("#d9622b"), Color("#e8e2d0"), Color("#5c6a8a"),
-		Color("#c94f4f"), Color("#8a8f99"), Color("#3d4a5c"), Color("#b0863c"), Color("#2b2b30"), Color("#5fa06a")]
 const SHOT_SIZES: Array[float] = [1.0, 1.45, 1.15, 1.2, 1.0, 1.1, 1.05, 1.15, 0.9, 0.8, 1.2]
 const FIRE: Color = Color("#ff9a3c")
 const WALL: Color = Color("#8f8f9c")
+## Width of a bought tank on the crown, and how far its tracks sink behind the crown's points.
+const TANK_WIDTH: float = 1.45
+const TANK_SINK: float = 0.16
 const WATER: Color = Color("#3d6f9c")
 const BAND: Color = Color(0.22, 0.24, 0.28, 0.9)
 ## Flight playback speed against real time, and the longest a flight may take on screen.
@@ -132,6 +133,7 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_pal = Backdrop.palette(Backdrop.for_level(level_index, game.bal.levels_per_chapter if game != null else 10))
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 7 + level_index
@@ -1098,19 +1100,10 @@ func _draw_tower(side: int) -> void:
 			_draw_cracks(r, 1.0 - b.hp / b.full_hp(), b.def.colour.darkened(0.7))
 
 
-## A small tank body on the crown under the barrel, so each tank reads at a glance.
-func _draw_hull(base: Vector2, colour: Color, ink_w: float) -> void:
-	var top_left: Vector2 = _to_screen(base + Vector2(-0.46, 0.1))
-	var bottom_right: Vector2 = _to_screen(base + Vector2(0.46, -0.12))
-	var r: Rect2 = Rect2(top_left, bottom_right - top_left).abs()
-	draw_rect(r.grow(ink_w), BlockArt.INK)
-	draw_rect(r, colour)
-	draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.3)), colour.lightened(0.2))
-	var wheel: float = maxf(r.size.y * 0.32, 3.0)
-	for i: int in 3:
-		var c: Vector2 = Vector2(r.position.x + r.size.x * (0.2 + 0.3 * float(i)), r.end.y)
-		draw_circle(c, wheel + ink_w, BlockArt.INK)
-		draw_circle(c, wheel, colour.darkened(0.35))
+## The bought tank on the crown, with `hub` (where its barrel turns) in world units.
+func _draw_tank(tank: int, hub: Vector2) -> void:
+	var k: float = TANK_WIDTH * _px / Sprites.TANK_SIZE.x
+	draw_texture_rect(Sprites.tank(tank), Rect2(_to_screen(hub) - Sprites.TANK_HUB * k, Sprites.TANK_SIZE * k), false)
 
 
 func _draw_barrel(side: int, lift: float) -> void:
@@ -1126,8 +1119,9 @@ func _draw_barrel(side: int, lift: float) -> void:
 	var ink_w: float = maxf(_px * 0.05, 2.0)
 	if tank != TankKind.FIELD:
 		# A bought tank rides on top of the crown, so its body shows.
-		base.y = crown.position.y + crown.size.y + 0.3 + lift - dir.y * 0.22 * kick
-		_draw_hull(base + dir * 0.22 * kick, TankKind.HULL[tank], ink_w)
+		var hub_h: float = (Sprites.TANK_FEET - Sprites.TANK_HUB.y) / Sprites.TANK_SIZE.x * TANK_WIDTH - TANK_SINK
+		base.y = crown.position.y + crown.size.y + hub_h + lift - dir.y * 0.22 * kick
+		_draw_tank(tank, base + dir * 0.22 * kick)
 	var a: Vector2 = _to_screen(base)
 	var b: Vector2 = _to_screen(base + dir * TankKind.BARREL_LEN[tank])
 	var w: float = maxf(TankKind.BARREL_W[tank] * _px * (1.0 + 0.25 * kick), 5.0)
@@ -1318,104 +1312,25 @@ func _draw_flying(path: PackedVector2Array, t: float, arrow: bool, scale_by: flo
 		if sp.y < 0.0:
 			return
 	var dir: Vector2 = (path[j] - path[i]) if j > i else Vector2(game.facing(_flight_side), 0.0)
-	draw_shot(self, sp, _flight_kind, maxf(game.bal.shot_radius * _px, 5.0) * scale_by, Vector2(dir.x, -dir.y).angle(), _t)
+	# The Chain Shot flies as two separate balls.
+	var kind: int = ShotKind.BALL if _flight_kind == ShotKind.CHAIN else _flight_kind
+	draw_shot(self, sp, kind, maxf(game.bal.shot_radius * _px, 5.0) * scale_by, Vector2(dir.x, -dir.y).angle(), _t, _base_xform)
 
 
 ## Draws one shot of a kind at screen point `at`, `r` pixels across the Ball's radius, flying
 ## along screen angle `heading`. Also used by the shot chips in the bar.
-static func draw_shot(ci: CanvasItem, at: Vector2, kind: int, r: float, heading: float, time: float) -> void:
-	var col: Color = SHOT_COLOURS[clampi(kind, 0, ShotKind.COUNT - 1)]
-	var rr: float = r * SHOT_SIZES[clampi(kind, 0, ShotKind.COUNT - 1)]
-	var ink: Color = BlockArt.INK
-	match kind:
-		ShotKind.BOULDER:
-			# A lumpy rock that tumbles as it flies.
-			var pts: PackedVector2Array = PackedVector2Array()
-			for k: int in 9:
-				var a: float = TAU * float(k) / 9.0 + time * 6.0
-				pts.append(at + Vector2(cos(a), sin(a)) * rr * (0.86 + 0.14 * sin(float(k) * 2.7)))
-			ci.draw_colored_polygon(pts, col.darkened(0.35))
-			var lit: PackedVector2Array = PackedVector2Array()
-			for q: Vector2 in pts:
-				lit.append(at + (q - at) * 0.8 - Vector2(rr, rr) * 0.12)
-			ci.draw_colored_polygon(lit, col)
-			pts.append(pts[0])
-			ci.draw_polyline(pts, ink, maxf(rr * 0.16, 1.5), true)
-			ci.draw_circle(at + Vector2(-rr * 0.3, -rr * 0.3), rr * 0.22, col.lightened(0.3))
-		ShotKind.FIREPOT:
-			# A clay pot with a lit fuse.
-			_sphere(ci, at, rr, col)
-			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
-			ci.draw_rect(Rect2(at + Vector2(-rr * 0.45, -rr * 1.15), Vector2(rr * 0.9, rr * 0.35)), col.darkened(0.3))
-			var spark: Vector2 = at + Vector2(rr * 0.2, -rr * 1.5)
-			ci.draw_line(at + Vector2(0.0, -rr * 1.1), spark, ink, maxf(rr * 0.12, 1.2), true)
-			ci.draw_circle(spark, rr * (0.28 + 0.08 * sin(time * 30.0)), FIRE)
-			ci.draw_circle(spark, rr * 0.12, Color(1, 0.95, 0.7))
-		ShotKind.KITE:
-			# A diamond kite, nose first, with a fluttering tail.
-			var fwd: Vector2 = Vector2.from_angle(heading)
-			var side: Vector2 = fwd.orthogonal()
-			var nose: Vector2 = at + fwd * rr * 1.3
-			var back: Vector2 = at - fwd * rr * 1.1
-			var poly: PackedVector2Array = PackedVector2Array([nose, at + side * rr * 0.8, back, at - side * rr * 0.8])
-			ci.draw_colored_polygon(poly, col)
-			ci.draw_colored_polygon(PackedVector2Array([nose, at + side * rr * 0.8, back]), Color("#3f8ed8"))
-			poly.append(nose)
-			ci.draw_polyline(poly, ink, maxf(rr * 0.14, 1.5), true)
-			var tail: PackedVector2Array = PackedVector2Array()
-			for k: int in 5:
-				tail.append(back - fwd * rr * 0.4 * float(k) + side * rr * 0.3 * sin(time * 14.0 + float(k)))
-			ci.draw_polyline(tail, ink, maxf(rr * 0.1, 1.2), true)
-		ShotKind.SPLITTER:
-			# A banded shell that shows the three pieces it will become.
-			_sphere(ci, at, rr, col)
-			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
-			for k: int in 3:
-				var a: float = TAU * float(k) / 3.0 + time * 4.0
-				ci.draw_line(at, at + Vector2(cos(a), sin(a)) * rr, ink, maxf(rr * 0.12, 1.2), true)
-		ShotKind.HOMING, ShotKind.RAM_BOLT, ShotKind.DRILL:
-			# A finned missile, a bolt or a drill bit, nose first.
-			var fwd: Vector2 = Vector2.from_angle(heading)
-			var side: Vector2 = fwd.orthogonal()
-			var nose: Vector2 = at + fwd * rr * 1.5
-			var tail: Vector2 = at - fwd * rr * 1.2
-			var body: PackedVector2Array = PackedVector2Array([nose, at + side * rr * 0.55, tail + side * rr * 0.55, tail - side * rr * 0.55, at - side * rr * 0.55])
-			ci.draw_colored_polygon(body, col)
-			# A lit stripe along the upper flank rounds the body.
-			var up: Vector2 = side if side.y < 0.0 else -side
-			ci.draw_line(tail + up * rr * 0.28, at + fwd * rr * 0.9 + up * rr * 0.2, col.lightened(0.35), maxf(rr * 0.18, 1.2), true)
-			ci.draw_line(tail - up * rr * 0.3, at + fwd * rr * 0.9 - up * rr * 0.25, col.darkened(0.3), maxf(rr * 0.2, 1.2), true)
-			body.append(nose)
-			ci.draw_polyline(body, ink, maxf(rr * 0.14, 1.4), true)
-			if kind == ShotKind.HOMING:
-				ci.draw_colored_polygon(PackedVector2Array([tail, tail + side * rr, tail - fwd * rr * 0.5]), col.darkened(0.3))
-				ci.draw_colored_polygon(PackedVector2Array([tail, tail - side * rr, tail - fwd * rr * 0.5]), col.darkened(0.3))
-				ci.draw_circle(tail - fwd * rr * 0.6, rr * (0.35 + 0.1 * sin(time * 30.0)), FIRE)
-			elif kind == ShotKind.DRILL:
-				for k: int in 3:
-					var o: float = (float(k) - 1.0) * 0.4 + fmod(time * 3.0, 0.4)
-					ci.draw_line(at + fwd * rr * o + side * rr * 0.5, at + fwd * rr * (o + 0.3) - side * rr * 0.5, ink, maxf(rr * 0.1, 1.2), true)
-		ShotKind.AIRSTRIKE:
-			# A finned bomb.
-			_sphere(ci, at, rr, col)
-			ci.draw_arc(at, rr, 0.0, TAU, 20, ink, maxf(rr * 0.16, 1.5), true)
-			ci.draw_rect(Rect2(at + Vector2(-rr * 0.6, -rr * 1.5), Vector2(rr * 1.2, rr * 0.5)), col.lightened(0.2))
-		ShotKind.REPAIR:
-			# A green kit with a white cross.
-			ci.draw_rect(Rect2(at - Vector2(rr * 0.7, rr * 1.1), Vector2(rr * 2.0, rr * 1.6)), col.darkened(0.35))
-			ci.draw_rect(Rect2(at - Vector2(rr, rr * 0.8), Vector2(rr * 2.0, rr * 1.6)), col)
-			ci.draw_rect(Rect2(at - Vector2(rr * 0.2, rr * 0.55), Vector2(rr * 0.4, rr * 1.1)), Color.WHITE)
-			ci.draw_rect(Rect2(at - Vector2(rr * 0.55, rr * 0.2), Vector2(rr * 1.1, rr * 0.4)), Color.WHITE)
-		_:
-			_sphere(ci, at, rr, col)
-
-
-## A ball lit from the upper left: shaded rim, body, soft glow and a sharp glint.
-static func _sphere(ci: CanvasItem, at: Vector2, rr: float, col: Color) -> void:
-	ci.draw_circle(at, rr, col.darkened(0.45))
-	ci.draw_circle(at - Vector2(rr, rr) * 0.12, rr * 0.8, col.lightened(0.12))
-	ci.draw_circle(at - Vector2(rr, rr) * 0.3, maxf(rr * 0.38, 2.0), Color(1, 1, 1, 0.22))
-	ci.draw_circle(at - Vector2(rr, rr) * 0.38, maxf(rr * 0.14, 1.0), Color(1, 1, 1, 0.75))
+static func draw_shot(ci: CanvasItem, at: Vector2, kind: int, r: float, heading: float, time: float, base: Transform2D = Transform2D.IDENTITY, alpha: float = 1.0) -> void:
+	var k: int = clampi(kind, 0, ShotKind.COUNT - 1)
+	var rr: float = r * SHOT_SIZES[k]
+	Sprites.draw_shot(ci, at, k, rr, heading, time, base, alpha)
+	if k == ShotKind.KITE:
+		# The tail flutters behind the kite.
+		var fwd: Vector2 = Vector2.from_angle(heading)
+		var side: Vector2 = fwd.orthogonal()
+		var tail: PackedVector2Array = PackedVector2Array()
+		for i: int in 5:
+			tail.append(at - fwd * rr * (1.2 + 0.4 * float(i)) + side * rr * 0.3 * sin(time * 14.0 + float(i)))
+		ci.draw_polyline(tail, Color(BlockArt.INK, alpha), maxf(rr * 0.14, 1.5), true)
 
 
 ## Lingering trails of each side's last shot, so the next aim can be judged against it.
