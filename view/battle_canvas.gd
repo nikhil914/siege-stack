@@ -13,6 +13,7 @@ const BALL: Color = Color(0.1, 0.1, 0.12)
 const SHOT_SIZES: Array[float] = [1.0, 1.45, 1.15, 1.2, 1.0, 1.1, 1.05, 1.15, 0.9, 0.8, 1.2]
 const FIRE: Color = Color("#ff9a3c")
 const WALL: Color = Color("#8f8f9c")
+const DECOY: Color = Color("#a9adb8")
 ## Width of a bought tank on the crown, and how far its tracks sink behind the crown's points.
 const TANK_WIDTH: float = 1.45
 const TANK_SINK: float = 0.16
@@ -116,6 +117,8 @@ var _pops: Array[Dictionary] = []
 var _trails: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
 ## Crew members standing beside the keeps, two a side.
 var crews: Array[Crew.Member] = []
+## The captain on the rival's side (see Captains), or empty.
+var captain: Dictionary = {}
 var _crew_final: bool = false
 ## Transform of the whole drawing this frame (the punch zoom), so crew sprites can stack theirs on it.
 var _base_xform: Transform2D = Transform2D.IDENTITY
@@ -410,7 +413,9 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 			_burst(s.end, WALL, 8, 3.0)
 			_chips(s.end, WALL, 6, 3.5)
 			add_trauma(0.25)
-			_pop(Str.POP_WALL_DOWN if game.wall_hp <= 0.0 else Str.POP_WALL, s.end + Vector2(0.0, 0.8), Ui.GOLD)
+			var decoy: bool = game.boss == SiegeBoss.TWIN
+			var down: bool = game.wall_hp <= 0.0
+			_pop((Str.POP_DECOY_DOWN if down else Str.POP_DECOY) if decoy else Str.POP_WALL_DOWN if down else Str.POP_WALL, s.end + Vector2(0.0, 0.8), Ui.GOLD)
 	if s.hit != SiegeShot.Hit.MISS:
 		_flashes.append({"pos": s.end, "t": 0.0, "big": s.hit == SiegeShot.Hit.BLOCK})
 	# The Splitter's other pieces land too.
@@ -516,7 +521,11 @@ func _setup_crew() -> void:
 		var inner: float = t.base_x + game.facing(side) * (game.bal.keep_width * 0.5 + 0.55)
 		var outer: float = t.base_x - game.facing(side) * (game.bal.keep_width * 0.5 + 0.55)
 		crews.append(Crew.Member.new(ids[0], side, inner, float(side) * 1.7))
-		crews.append(Crew.Member.new(ids[1], side, outer, 0.9 + float(side)))
+		var second: Crew.Member = Crew.Member.new(ids[1], side, outer, 0.9 + float(side))
+		if side == SiegeGame.RIVAL and not captain.is_empty():
+			second.id = captain["art"]
+			second.captain = true
+		crews.append(second)
 
 
 ## Sets the mood of a side's crew. seconds 0 holds it until something else changes it.
@@ -541,6 +550,20 @@ func crew_say(side: int, lines: Array[String], chance: float) -> void:
 		var line: String = lines[randi() % lines.size()]
 		m.speak(line)
 		Sfx.chatter(Crew.voice(m.id), line)
+
+
+## The captain's own line. With crew speech off it shows as a plain note instead.
+func captain_say(line: String) -> void:
+	if not Save.crew_speech_on():
+		boss_note(line)
+		return
+	for m: Crew.Member in crews:
+		if m.captain:
+			m.speak(line)
+			Sfx.chatter(Crew.voice(m.id), line)
+		elif m.side == SiegeGame.RIVAL:
+			m.say = ""
+			m.say_t = -1.0
 
 
 func crew_mood(side: int) -> Crew.Mood:
@@ -576,7 +599,7 @@ func _draw_crew() -> void:
 		var tex: Texture2D = Crew.texture(m.id)
 		if tex == null:
 			continue
-		var h: float = Crew.HEIGHT * _px
+		var h: float = Crew.HEIGHT * _px * (Captains.SCALE if m.captain else 1.0)
 		var p: Dictionary = m.pose(_t, still)
 		var feet: Vector2 = _to_screen(Vector2(m.x, 0.0)) + (p["off"] as Vector2) * h
 		draw_set_transform_matrix(_base_xform)
@@ -588,7 +611,17 @@ func _draw_crew() -> void:
 		var sc: Vector2 = (p["scale"] as Vector2) * s
 		draw_set_transform_matrix(_base_xform * Transform2D(float(p["rot"]), sc, 0.0, feet))
 		draw_texture(tex, -Crew.ART_FEET)
+		if m.captain:
+			_draw_sash()
 	draw_set_transform_matrix(_base_xform)
+
+
+## A gold sash and star on the captain, in the art's own units with the feet at the origin.
+func _draw_sash() -> void:
+	draw_line(Vector2(-42.0, -112.0), Vector2(40.0, -46.0), BlockArt.INK, 22.0)
+	draw_line(Vector2(-42.0, -112.0), Vector2(40.0, -46.0), Ui.GOLD, 13.0)
+	draw_colored_polygon(StarRow.star_points(Vector2(0.0, -79.0), 27.0), BlockArt.INK)
+	draw_colored_polygon(StarRow.star_points(Vector2(0.0, -79.0), 19.0), Ui.GOLD)
 
 
 ## Speech bubbles over the crew's heads.
@@ -598,7 +631,7 @@ func _draw_speech() -> void:
 	for m: Crew.Member in crews:
 		if m.say == "":
 			continue
-		var head: Vector2 = _to_screen(Vector2(m.x, Crew.HEIGHT * 1.02))
+		var head: Vector2 = _to_screen(Vector2(m.x, Crew.HEIGHT * 1.02 * (Captains.SCALE if m.captain else 1.0)))
 		var w: float = font.get_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var pad: Vector2 = Vector2(18.0, 10.0)
 		var box: Rect2 = Rect2(head.x - w * 0.5 - pad.x, head.y - fs - pad.y * 2.0 - 14.0, w + pad.x * 2.0, fs + pad.y * 2.0)
@@ -933,6 +966,7 @@ func _draw() -> void:
 	_draw_crew()
 	for side: int in 2:
 		_draw_tower(side)
+	_draw_swap_sign()
 	_draw_plumb()
 	_draw_ghost()
 	_draw_aim()
@@ -984,7 +1018,9 @@ func _draw_shadows() -> void:
 ## The boss twist: a stone shield wall in front of the rival keep, or a raft under a drifting keep.
 func _draw_boss() -> void:
 	var ink_w: float = maxf(_px * 0.06, 2.5)
-	if game.wall_hp > 0.0:
+	if game.boss == SiegeBoss.TWIN and game.wall_hp > 0.0:
+		_draw_decoy(ink_w)
+	elif game.wall_hp > 0.0:
 		var w: Rect2 = game.wall_rect()
 		var r: Rect2 = _screen_rect(w)
 		BlockArt.draw_depth(self, _rect_points(r.grow(ink_w * 0.5)), WALL, _vp(), 1.0, ink_w * 0.8)
@@ -998,6 +1034,8 @@ func _draw_boss() -> void:
 		var lost: float = 1.0 - game.wall_hp / SiegeBoss.WALL_HP
 		if lost > 0.0:
 			_draw_cracks(w, lost, WALL.darkened(0.7))
+	if game.banner_up:
+		_draw_banner(ink_w)
 	if game.boss == SiegeBoss.BARGE:
 		var k: Rect2 = game.towers[SiegeGame.RIVAL].keep_rect()
 		var raft: Rect2 = _screen_rect(Rect2(k.position.x - 0.5, 0.0, k.size.x + 1.0, 0.5))
@@ -1013,6 +1051,71 @@ func _draw_boss() -> void:
 		for i: int in range(1, 6):
 			var x: float = raft.position.x + raft.size.x * float(i) / 6.0
 			draw_line(Vector2(x, raft.position.y), Vector2(x, raft.end.y), Color("#5e3b1f"), maxf(ink_w * 0.6, 1.5))
+
+
+## A post with something on top of it, standing in front of the rival keep.
+func _draw_post(top: Vector2, ink_w: float) -> void:
+	var foot: Vector2 = Vector2(top.x, _to_screen(Vector2.ZERO).y)
+	draw_line(foot, top, BlockArt.INK, _px * 0.16 + ink_w * 2.0)
+	draw_line(foot, top, Color("#8a5a32"), _px * 0.16)
+
+
+## The decoy crown: grey and struck through, so it can't be taken for the real one.
+func _draw_decoy(ink_w: float) -> void:
+	var w: Rect2 = game.wall_rect()
+	var r: Rect2 = _screen_rect(w)
+	_draw_post(Vector2(r.get_center().x, r.end.y), ink_w)
+	var pts: PackedVector2Array = _screen_poly(_shape(game.bal.crown, w))
+	BlockArt.draw_depth(self, pts, DECOY, _vp(), 1.0, ink_w * 0.8)
+	draw_colored_polygon(pts, DECOY)
+	pts.append(pts[0])
+	draw_polyline(pts, BlockArt.INK, ink_w, true)
+	var c: Vector2 = Vector2(r.get_center().x, r.position.y + r.size.y * 0.68)
+	var q: float = r.size.y * 0.24
+	for f: float in [-1.0, 1.0]:
+		draw_line(c + Vector2(-q * f, -q), c + Vector2(q * f, q), BlockArt.INK, ink_w * 1.4, true)
+	var lost: float = 1.0 - game.wall_hp / SiegeBoss.DECOY_HP
+	if lost > 0.0:
+		_draw_cracks(w, lost, DECOY.darkened(0.7))
+
+
+## The war banner: Redthorn's forked flag with a target ring on it.
+func _draw_banner(ink_w: float) -> void:
+	var r: Rect2 = _screen_rect(game.banner_rect())
+	_draw_post(Vector2(r.end.x, r.position.y - _px * 0.1), ink_w)
+	var sway: float = 0.0 if Ui.reduce_motion() else sin(_t * 2.4) * r.size.y * 0.05
+	var flag: PackedVector2Array = PackedVector2Array([r.position + Vector2(r.size.x, 0.0), r.position + Vector2(0.0, sway),
+			r.position + Vector2(r.size.x * 0.25, r.size.y * 0.5 + sway), r.position + Vector2(0.0, r.size.y + sway), r.end])
+	draw_colored_polygon(flag, Ui.RIVAL)
+	flag.append(flag[0])
+	draw_polyline(flag, BlockArt.INK, ink_w, true)
+	var c: Vector2 = r.position + Vector2(r.size.x * 0.64, r.size.y * 0.5)
+	draw_arc(c, r.size.y * 0.24, 0.0, TAU, 24, Color.WHITE, ink_w, true)
+	draw_circle(c, r.size.y * 0.09, Color.WHITE)
+
+
+## Two arrows beside the blocks the rival is about to swap.
+func _draw_swap_sign() -> void:
+	if not game.swap_due() or game.turn != SiegeGame.PLAYER or game.state != SiegeGame.State.PLAYING or is_animating():
+		return
+	var t: SiegeTower = game.towers[SiegeGame.RIVAL]
+	var low: Rect2 = t.block_rect(0)
+	var high: Rect2 = t.block_rect(1)
+	var left: float = minf(low.position.x, high.position.x) - 0.75
+	var c: Vector2 = _to_screen(Vector2(left, high.position.y))
+	var r: float = _px * 0.5
+	draw_circle(c, r * 1.12, BlockArt.INK)
+	draw_circle(c, r, Ui.GOLD)
+	for k: int in 2:
+		var f: float = 1.0 if k == 0 else -1.0
+		var x: float = r * 0.3 * f
+		draw_line(c + Vector2(x, -r * 0.6 * f), c + Vector2(x, r * 0.3 * f), BlockArt.INK, r * 0.2)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(x - r * 0.28, r * 0.15 * f), c + Vector2(x + r * 0.28, r * 0.15 * f), c + Vector2(x, r * 0.68 * f)]), BlockArt.INK)
+	var font: Font = get_theme_default_font()
+	var wide: float = font.get_string_size(Str.POP_SWAP_NEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT_SMALL).x
+	var at: Vector2 = c + Vector2(-r * 1.4 - wide, Ui.FONT_SMALL * 0.35)
+	draw_string_outline(font, at, Str.POP_SWAP_NEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT_SMALL, 10, BlockArt.INK)
+	draw_string(font, at, Str.POP_SWAP_NEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT_SMALL, Ui.GOLD)
 
 
 ## A short word over the rival keep when its boss twist acts.

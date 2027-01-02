@@ -31,6 +31,8 @@ const TUNING: Dictionary = {
 
 ## Battles per tuning step and for par.
 const BATTLES: int = 40
+## Boss levels get more, as their twists make single battles swing wider.
+const BOSS_BATTLES: int = 160
 ## Range searched for the rival's aim noise, in degrees.
 const AIM_MIN: float = 2.0
 const AIM_MAX: float = 14.0
@@ -128,7 +130,7 @@ func _tune(bal: SiegeBalance, lv: SiegeLevel, bot: SiegeBot, target: float) -> v
 		share = _search_aim(bal, lv, bot, target)
 	if lv.ai_aim_error >= AIM_MAX - 0.1 and share < target - SLACK:
 		share = _search_aim(bal, lv, bot, target, AIM_MAX, AIM_WIDE)
-	var turns: PackedInt32Array = bot.run(bal, lv, BATTLES)["won_turns"]
+	var turns: PackedInt32Array = bot.run(bal, lv, _battles(bal, lv))["won_turns"]
 	turns.sort()
 	var par: int = 8
 	if not turns.is_empty():
@@ -142,16 +144,20 @@ func _search_aim(bal: SiegeBalance, lv: SiegeLevel, bot: SiegeBot, target: float
 	for step: int in AIM_STEPS:
 		var mid: float = (lo + hi) * 0.5
 		_set_aim(lv, mid)
-		var share: float = float(bot.run(bal, lv, BATTLES)["wins"]) / float(BATTLES)
+		var share: float = float(bot.run(bal, lv, _battles(bal, lv))["wins"]) / float(_battles(bal, lv))
 		# A sloppier rival (more noise) is easier to beat.
 		if share < target:
 			lo = mid
 		else:
 			hi = mid
 	_set_aim(lv, (lo + hi) * 0.5)
-	return float(bot.run(bal, lv, BATTLES)["wins"]) / float(BATTLES)
+	return float(bot.run(bal, lv, _battles(bal, lv))["wins"]) / float(_battles(bal, lv))
 
 
 func _set_aim(lv: SiegeLevel, aim: float) -> void:
 	lv.ai_aim_error = snappedf(aim, 0.05)
 	lv.ai_power_error = snappedf(aim * 0.01, 0.001)
+
+
+func _battles(bal: SiegeBalance, lv: SiegeLevel) -> int:
+	return BATTLES if SiegeBoss.for_level(bal, bal.levels.find(lv)) == SiegeBoss.NONE else BOSS_BATTLES

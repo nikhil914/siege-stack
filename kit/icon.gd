@@ -63,6 +63,25 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-r, -r * 0.05), c + Vector2(r, -r * 0.05), c + Vector2(r * 0.65, r * 0.45), c + Vector2(-r * 0.65, r * 0.45)]), colour)
 			draw_rect(Rect2(c + Vector2(-r * 0.35, -r * 0.9), Vector2(r * 0.7, r * 0.7)), colour)
 			draw_polyline(PackedVector2Array([c + Vector2(-r, r * 0.85), c + Vector2(-r * 0.5, r * 0.65), c + Vector2(0.0, r * 0.85), c + Vector2(r * 0.5, r * 0.65), c + Vector2(r, r * 0.85)]), colour, w * 0.8, true)
+		"twin":
+			for k: int in 2:
+				var o: Vector2 = c + Vector2(r * (-0.45 if k == 0 else 0.5), r * (0.25 if k == 0 else -0.35))
+				var q: float = r * 0.55
+				var pts: PackedVector2Array = PackedVector2Array([o + Vector2(-q, q * 0.7), o + Vector2(-q, -q * 0.6), o + Vector2(-q * 0.5, 0.0), o + Vector2(0.0, -q * 0.9), o + Vector2(q * 0.5, 0.0), o + Vector2(q, -q * 0.6), o + Vector2(q, q * 0.7)])
+				if k == 0:
+					draw_colored_polygon(pts, colour)
+				else:
+					pts.append(pts[0])
+					draw_polyline(pts, colour, w * 0.8, true)
+		"swap":
+			for k: int in 2:
+				var f: float = 1.0 if k == 0 else -1.0
+				var x: float = r * 0.45 * f
+				draw_line(c + Vector2(x, -r * 0.8 * f), c + Vector2(x, r * 0.5 * f), colour, w * 1.2)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(x - r * 0.4, r * 0.3 * f), c + Vector2(x + r * 0.4, r * 0.3 * f), c + Vector2(x, r * 0.95 * f)]), colour)
+		"banner":
+			draw_line(c + Vector2(-r * 0.7, -r), c + Vector2(-r * 0.7, r), colour, w)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.6, -r * 0.9), c + Vector2(r, -r * 0.9), c + Vector2(r * 0.55, -r * 0.35), c + Vector2(r, r * 0.2), c + Vector2(-r * 0.6, r * 0.2)]), colour)
 		"crown":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.7), c + Vector2(-r, -r * 0.5), c + Vector2(-r * 0.5, r * 0.05), c + Vector2(0.0, -r * 0.8), c + Vector2(r * 0.5, r * 0.05), c + Vector2(r, -r * 0.5), c + Vector2(r, r * 0.7)]), colour)
 		"star":

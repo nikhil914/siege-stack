@@ -59,7 +59,7 @@ static func is_boss(round_no: int) -> bool:
 static func boss(round_no: int) -> int:
 	if not is_boss(round_no):
 		return SiegeBoss.NONE
-	return [SiegeBoss.WALL, SiegeBoss.REBUILD, SiegeBoss.BARGE][(floori(float(round_no) / float(BOSS_EVERY)) - 1) % 3]
+	return SiegeBoss.RUN_ORDER[(floori(float(round_no) / float(BOSS_EVERY)) - 1) % SiegeBoss.RUN_ORDER.size()]
 
 
 static func pay(round_no: int) -> int:
