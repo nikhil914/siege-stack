@@ -95,6 +95,12 @@ if [ "${SKIP_TESTS:-}" != 1 ]; then
   "$GODOT" --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit -glog=1
 fi
 
+# The Google Play in-app update bridge, which addons/app_update adds to the export.
+bridge=native/app_update
+"$bridge/gradlew" -p "$bridge" --no-daemon -q assembleRelease
+mkdir -p addons/app_update/bin
+cp "$bridge/build/outputs/aar/app_update-release.aar" addons/app_update/bin/app_update.aar
+
 mkdir -p "$(dirname "$out")"
 rm -f "$out"
 "$GODOT" --headless --path . --import > /dev/null 2>&1 || true
@@ -102,6 +108,20 @@ rm -f "$out"
 test -s "$out"
 if ! jarsigner -verify "$out" > /dev/null; then
   echo "$out is not signed" >&2
+  exit 1
+fi
+manifest=$(unzip -p "$out" base/manifest/AndroidManifest.xml | tr -c '[:alnum:]._' '\n')
+for part in org.godotengine.plugin.v2.AppUpdate com.google.android.play.core; do
+  if [[ "$manifest" != *"$part"* ]]; then
+    echo "$out has no $part, so in-app updates would not work" >&2
+    exit 1
+  fi
+done
+# DUMP is not asked for: a receiver in androidx.profileinstaller demands it from its callers.
+permissions=$(grep -oE '[a-zA-Z.]*permission\.[A-Z_]+' <<< "$manifest" | sort -u | grep -vx android.permission.DUMP)
+echo "Permissions:" $permissions
+if [ "$permissions" != android.permission.VIBRATE ]; then
+  echo "Expected only android.permission.VIBRATE. Update docs/store/app-content.md if this is meant." >&2
   exit 1
 fi
 keytool -printcert -jarfile "$out" | sed -n '1,3p'
