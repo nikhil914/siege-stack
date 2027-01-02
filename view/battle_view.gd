@@ -63,6 +63,10 @@ var _hit_before: float = 0.0
 var _wind_card: PanelContainer
 ## The captain of this keep (see Captains), empty away from a chapter's last level.
 var captain: Dictionary = {}
+## The side playing by touch: the player's, or whoever's turn it is in a duel.
+var me: int = SiegeGame.PLAYER
+var is_duel: bool = false
+var _handover: Control
 var _captain_card: PanelContainer
 var _pulse: Tween
 var _pulsing: Control
@@ -125,13 +129,74 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: Siege
 	_set_mode(Mode.AIM)
 
 
+## Two people, one phone. Nothing about a duel is saved.
+func setup_duel(bal: SiegeBalance, duel: Dictionary) -> void:
+	balance = bal
+	is_duel = true
+	level_index = SiegeDuel.BACKDROP_LONG if duel["long"] else SiegeDuel.BACKDROP_SHORT
+	game = SiegeDuel.game(bal, duel)
+	_build_ui()
+	_hand_over()
+
+
+## Waits for a tap before the next side's turn, so nobody fires the other's shot.
+func _hand_over() -> void:
+	me = game.turn
+	canvas.take_side(me)
+	shot_kind = ShotKind.BALL
+	canvas.aim_kind = ShotKind.BALL
+	_set_mode(Mode.BUSY)
+	_handover = CenterContainer.new()
+	_handover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_handover.mouse_filter = Control.MOUSE_FILTER_STOP
+	var card: PanelContainer = Ui.panel(Color(Ui.SURFACE, 0.95))
+	var words: VBoxContainer = Ui.vbox(Ui.S1)
+	words.custom_minimum_size = Vector2(620, 0)
+	var head: HBoxContainer = Ui.hbox(Ui.S2)
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	var flag: FlagSwatch = FlagSwatch.new()
+	flag.colour = Ui.PLAYER if me == SiegeGame.PLAYER else Ui.RIVAL
+	flag.forked = me == SiegeGame.RIVAL
+	head.add_child(flag)
+	var title: Label = Ui.label(Str.SIDE_TURN % Str.SIDES[me], Ui.FONT_BIG)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.add_child(title)
+	words.add_child(head)
+	words.add_child(Ui.label(Str.DUEL_TAP, Ui.FONT_SMALL, Ui.MUTED))
+	card.add_child(Ui.margin(words, Ui.S3))
+	_handover.add_child(card)
+	for c: Control in _handover.find_children("*", "Control", true, false):
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_handover.focus_mode = Control.FOCUS_ALL
+	_handover.accessibility_name = "%s. %s" % [Str.SIDE_TURN % Str.SIDES[me], Str.DUEL_TAP]
+	_handover.gui_input.connect(func(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and e.pressed) or e.is_action_pressed("ui_accept"):
+			_handover.accept_event()
+			take_over())
+	add_child(_handover)
+	# Above the field, below the pause button.
+	move_child(_handover, canvas.get_index() + 1)
+	if is_inside_tree():
+		_handover.grab_focus.call_deferred()
+
+
+func take_over() -> void:
+	if _handover == null:
+		return
+	_handover.queue_free()
+	_handover = null
+	Sfx.play("tap")
+	Sfx.touch("tick")
+	_set_mode(Mode.AIM)
+
+
 ## Whether the player has won the whole first chapter, so Bruna's Boulder is theirs.
 func _boulder_open() -> bool:
 	return Save.stars(balance.levels_per_chapter * ShotKind.unlock_chapter(ShotKind.BOULDER, SiegeGame.PLAYER) - 1) > 0
 
 
 func _pick_lesson() -> void:
-	if _taught or coach != Coach.OFF or is_daily or is_run:
+	if _taught or coach != Coach.OFF or is_daily or is_run or is_duel:
 		return
 	var id: String = Lessons.due(level_index, game, Save.lesson_seen)
 	# A level's own note goes first. The loan can't wait, as it is there to be used.
@@ -153,6 +218,8 @@ func _end_lesson() -> void:
 
 ## What is new or unusual about this level, in a sentence or two. Empty for a plain level.
 func level_note() -> String:
+	if is_duel:
+		return ""
 	if is_daily:
 		return Str.TWIST_TEXT[SiegeDaily.twist(daily_day)]
 	var lv: SiegeLevel = game.level
@@ -204,6 +271,8 @@ func level_note() -> String:
 
 
 func level_title() -> String:
+	if is_duel:
+		return Str.DUEL
 	if is_daily:
 		return Str.DAILY_TITLE % Str.TWIST_NAMES[SiegeDaily.twist(daily_day)]
 	if is_run:
@@ -351,7 +420,7 @@ func _build_hud() -> HBoxContainer:
 
 	var you: PanelContainer = _card(Ui.PLAYER, false)
 	var you_text: VBoxContainer = you.get_child(0).get_child(1)
-	you_text.add_child(Ui.label(Str.YOU, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	you_text.add_child(Ui.label(Str.SIDES[0] if is_duel else Str.YOU, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	_you_weight = _hud_text(you_text)
 	_you_blocks = Ui.label("", Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	you_text.add_child(_you_blocks)
@@ -381,7 +450,7 @@ func _build_hud() -> HBoxContainer:
 
 	var rival: PanelContainer = _card(Ui.RIVAL, true)
 	var rival_text: VBoxContainer = rival.get_child(0).get_child(1)
-	rival_text.add_child(Ui.label(Str.RIVAL, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	rival_text.add_child(Ui.label(Str.SIDES[1] if is_duel else Str.RIVAL, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	_rival_weight = _hud_text(rival_text)
 	hud.add_child(rival)
 	return hud
@@ -463,7 +532,7 @@ func _build_bar() -> HBoxContainer:
 	_shots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shots.visible = game.has_powers(SiegeGame.PLAYER)
 	_shot_ids = [ShotKind.BALL]
-	_shot_ids.append_array(game.loadout)
+	_shot_ids.append_array(SiegeDuel.POWERS if is_duel else game.loadout)
 	if game.loan != ShotKind.BALL and not _shot_ids.has(game.loan):
 		_shot_ids.append(game.loan)
 	for k: int in _shot_ids:
@@ -504,7 +573,7 @@ func select_kind(kind: int) -> void:
 
 ## Picks the shot to fire next. Ignored outside the player's aiming turn or without a charge.
 func select_shot(kind: int) -> void:
-	if mode != Mode.AIM or not _player_free() or not game.can_use(SiegeGame.PLAYER, kind):
+	if mode != Mode.AIM or not _player_free() or not game.can_use(me, kind):
 		return
 	if ShotKind.is_kit(kind):
 		_repair()
@@ -516,15 +585,15 @@ func select_shot(kind: int) -> void:
 
 ## Uses the Repair Kit at once; it needs no aim and the turn goes on.
 func _repair() -> void:
-	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
+	var t: SiegeTower = game.towers[me]
 	var o: SiegeGame.Outcome = game.repair()
 	if not o.built:
 		Sfx.play("invalid")
 		return
 	Sfx.play("place")
 	Sfx.touch("tick")
-	canvas.repair_fx(SiegeGame.PLAYER)
-	canvas.crew_say(SiegeGame.PLAYER, Str.SAY_REPAIR, 1.0)
+	canvas.repair_fx(me)
+	canvas.crew_say(me, Str.SAY_REPAIR, 1.0)
 	if not t.has_crown():
 		_check_end()
 	_refresh()
@@ -542,7 +611,7 @@ func cancel_place() -> void:
 func confirm_place() -> bool:
 	if mode != Mode.PLACE or not _player_free():
 		return false
-	_hit_before = game.shot_damage(SiegeGame.PLAYER, ShotKind.BALL)
+	_hit_before = game.shot_damage(me, ShotKind.BALL)
 	var o: SiegeGame.Outcome = game.build(place_kind, canvas.ghost_x)
 	if not o.built:
 		Sfx.play("invalid")
@@ -554,10 +623,10 @@ func confirm_place() -> bool:
 	_acted = true
 	if coach == Coach.PLACE:
 		_finish_coach()
-		if not Save.lesson_seen(Lessons.WEIGHT) and _num(game.shot_damage(SiegeGame.PLAYER, ShotKind.BALL)) != _num(_hit_before):
+		if not Save.lesson_seen(Lessons.WEIGHT) and _num(game.shot_damage(me, ShotKind.BALL)) != _num(_hit_before):
 			_teach(Lessons.WEIGHT)
 	_set_mode(Mode.BUSY)
-	_after_build(SiegeGame.PLAYER)
+	_after_build(me)
 	return true
 
 
@@ -570,12 +639,13 @@ func fire(angle: float, power: float) -> bool:
 	if coach == Coach.AIM:
 		_coach_fired = true
 	_acted = true
-	_end_lesson()
-	Save.log_first(PlayLog.SHOT)
-	var kind: int = shot_kind if game.can_use(SiegeGame.PLAYER, shot_kind) else ShotKind.BALL
+	if not is_duel:
+		_end_lesson()
+		Save.log_first(PlayLog.SHOT)
+	var kind: int = shot_kind if game.can_use(me, shot_kind) else ShotKind.BALL
 	shot_kind = ShotKind.BALL
 	canvas.aim_kind = ShotKind.BALL
-	play_shot(game.plan_shot(SiegeGame.PLAYER, canvas.aim_angle, canvas.aim_power, -1, kind))
+	play_shot(game.plan_shot(me, canvas.aim_angle, canvas.aim_power, -1, kind))
 	return true
 
 
@@ -588,12 +658,12 @@ func _on_ghost_moved(ok: bool) -> void:
 
 
 func _player_free() -> bool:
-	return not _done and game.state == SiegeGame.State.PLAYING and game.turn == SiegeGame.PLAYER
+	return not _done and game.state == SiegeGame.State.PLAYING and game.turn == me
 
 
 func _can_build(kind: int) -> bool:
-	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
-	return not game.built and game.kinds(SiegeGame.PLAYER).has(kind) and t.has_crown() and t.block_count() < balance.max_blocks
+	var t: SiegeTower = game.towers[me]
+	return not game.built and game.kinds(me).has(kind) and t.has_crown() and t.block_count() < balance.max_blocks
 
 
 func _finish_coach() -> void:
@@ -655,7 +725,7 @@ func _land(s: SiegeShot) -> void:
 		Sfx.play("crown_down", 4.0)
 		Music.duck()
 	if not target.has_crown() and crown_at != Vector2.ZERO:
-		canvas.mark(crown_at, Ui.BAD if target == game.towers[SiegeGame.PLAYER] else Ui.GOLD)
+		canvas.mark(crown_at, Ui.BAD if target == game.towers[SiegeGame.PLAYER] and not is_duel else Ui.GOLD)
 	if o.banner:
 		canvas.boss_note(Str.POP_BANNER)
 	if had_crown and not target.has_crown() and s.shooter == SiegeGame.PLAYER and not captain.is_empty():
@@ -672,6 +742,12 @@ func _after_build(side: int) -> void:
 func _next_turn() -> void:
 	_refresh()
 	if _check_end():
+		return
+	if is_duel:
+		if game.built:
+			_set_mode(Mode.AIM)
+		else:
+			_hand_over()
 		return
 	if game.turn == SiegeGame.RIVAL:
 		_set_mode(Mode.BUSY)
@@ -714,7 +790,8 @@ func _check_end() -> bool:
 	_set_mode(Mode.BUSY)
 	if not _done:
 		_done = true
-		_pay()
+		if not is_duel:
+			_pay()
 		_refresh()
 		var won: bool = game.state == SiegeGame.State.WON
 		var stars: int = game.stars()
@@ -754,16 +831,16 @@ func _set_mode(m: Mode) -> void:
 	var placing: bool = m == Mode.PLACE
 	_place_button.visible = placing
 	_cancel_button.visible = placing
-	_shots.visible = not placing and game.has_powers(SiegeGame.PLAYER)
+	_shots.visible = not placing and (is_duel or game.has_powers(SiegeGame.PLAYER))
 	if placing:
 		_place_button.disabled = not canvas.ghost_ok()
 	_refresh()
 
 
 func _refresh() -> void:
-	Music.set_tense(game.is_sudden() and game.state == SiegeGame.State.PLAYING)
 	if game == null or _you_weight == null:
 		return
+	Music.set_tense(game.is_sudden() and game.state == SiegeGame.State.PLAYING)
 	var you: SiegeTower = game.towers[SiegeGame.PLAYER]
 	var them: SiegeTower = game.towers[SiegeGame.RIVAL]
 	_you_weight.text = "%s   %s" % [Str.WEIGHT % _num(you.weight()), Str.HIT % _num(game.shot_damage(SiegeGame.PLAYER, shot_kind))]
@@ -772,11 +849,17 @@ func _refresh() -> void:
 	_you_weight.add_theme_color_override("font_color", Ui.GOLD if lesson == Lessons.WEIGHT else Ui.TEXT)
 	_you_blocks.text = Str.BLOCKS_LEFT % [you.block_count(), balance.max_blocks]
 	_rival_weight.text = Str.WEIGHT % _num(them.weight())
+	if is_duel:
+		_you_weight.text = "%s   %s" % [Str.WEIGHT % _num(you.weight()), Str.HIT % _num(game.shot_damage(SiegeGame.PLAYER, shot_kind if me == SiegeGame.PLAYER else ShotKind.BALL))]
+		_rival_weight.text += "   " + Str.HIT % _num(game.shot_damage(SiegeGame.RIVAL, shot_kind if me == SiegeGame.RIVAL else ShotKind.BALL))
+		_rival_weight.text += "\n" + Str.BLOCKS_LEFT % [them.block_count(), balance.max_blocks]
 	var playing: bool = game.state == SiegeGame.State.PLAYING
-	var mine: bool = game.turn == SiegeGame.PLAYER and playing
+	var mine: bool = game.turn == me and playing
 	_turn_label.text = Str.YOUR_TURN if mine else (Str.RIVAL_TURN if playing else "")
+	if is_duel:
+		_turn_label.text = Str.SIDE_TURN % Str.SIDES[game.turn]
 	_turn_pill.visible = playing
-	var pill: StyleBoxFlat = Ui.box(Ui.PLAYER if mine else Ui.RIVAL, HUD_H / 4)
+	var pill: StyleBoxFlat = Ui.box(Ui.PLAYER if game.turn == SiegeGame.PLAYER else Ui.RIVAL, HUD_H / 4)
 	pill.content_margin_top = 6
 	pill.content_margin_bottom = 6
 	_turn_pill.add_theme_stylebox_override("panel", pill)
@@ -786,13 +869,15 @@ func _refresh() -> void:
 		create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_turn_pill, "scale", Vector2.ONE, Ui.NORMAL)
 	_was_mine = mine
 	var turn_now: int = mini(game.turns + 1, game.max_turns())
-	if game.level.turn_limit > 0:
+	if is_duel:
+		_turn_count.text = Str.DUEL_TURN % turn_now
+	elif game.level.turn_limit > 0:
 		_turn_count.text = Str.TURN_LIMIT_PAR % [turn_now, game.max_turns(), game.level.par_turns]
 	else:
 		_turn_count.text = Str.TURN_PAR % [turn_now, game.level.par_turns]
 	if game.is_sudden():
 		_turn_count.text += "  " + Str.SUDDEN
-	var over_par: bool = game.turns >= game.level.par_turns
+	var over_par: bool = not is_duel and game.turns >= game.level.par_turns
 	_turn_count.add_theme_color_override("font_color", Ui.GOLD if over_par else Ui.TEXT)
 	_wind.queue_redraw()
 	_wind.refresh_a11y()
@@ -810,11 +895,11 @@ func _refresh() -> void:
 		var k: int = _shot_ids[n]
 		var b: Button = _shot_buttons[n]
 		var face: ShotFace = b.get_child(0)
-		var left: int = game.charges(SiegeGame.PLAYER, k)
-		face.locked = ShotKind.unlock_chapter(k, SiegeGame.PLAYER) > chapter and left == 0
-		face.unlock = ShotKind.unlock_chapter(k, SiegeGame.PLAYER) + 1
+		var left: int = game.charges(me, k)
+		face.locked = ShotKind.unlock_chapter(k, me) > chapter and left == 0
+		face.unlock = ShotKind.unlock_chapter(k, me) + 1
 		face.left = left
-		b.disabled = mode != Mode.AIM or not mine or not game.can_use(SiegeGame.PLAYER, k)
+		b.disabled = mode != Mode.AIM or not mine or not game.can_use(me, k)
 		face.dim = b.disabled
 		face.queue_redraw()
 		_style_kind(b, k == shot_kind and k != ShotKind.BALL)

@@ -40,6 +40,10 @@ var level: SiegeLevel
 var towers: Array[SiegeTower] = []
 ## Power shot lent to the player for this battle, or BALL. Set before start().
 var loan: int = ShotKind.BALL
+## A duel between two people (see SiegeDuel): turns count whole rounds, both sides meet the same
+## wind, and `first` opens. Then WON means the left side won and LOST the right. Set before start().
+var duel: bool = false
+var first: int = PLAYER
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var state: State = State.PLAYING
 var turn: int = PLAYER
@@ -110,10 +114,12 @@ func start() -> void:
 			if b.def != bal.crown:
 				b.fortify(tough)
 	_gear_keep(left)
+	if duel:
+		_even_out(left if first == RIVAL else right)
 	towers.append(left)
 	towers.append(right)
 	state = State.PLAYING
-	turn = PLAYER
+	turn = first
 	turns = 0
 	player_blocks_lost = 0
 	wall_hp = wall_full()
@@ -144,6 +150,12 @@ func start() -> void:
 		mine[loan] = maxi(mine[loan], 1)
 	shots[PLAYER] = mine
 	_roll_wind()
+
+
+## Gives the side that goes second its extra blocks.
+func _even_out(t: SiegeTower) -> void:
+	for i: int in SiegeDuel.SECOND_BLOCKS:
+		t.insert_block(bal.blocks[SiegeLevelPlan.WOOD], t.support_x())
 
 
 ## Armory level of an item for the player.
@@ -601,13 +613,17 @@ func _end_turn() -> void:
 		state = State.LOST
 		end_text = "Your crown fell."
 		return
-	if turn == PLAYER:
+	if turn == (other(first) if duel else PLAYER):
 		turns += 1
+		if duel and turns >= max_turns():
+			state = State.WON if _duel_judge() == PLAYER else State.LOST
+			end_text = "Out of turns."
+			return
 		if turns >= max_turns():
 			state = State.LOST
 			end_text = "Out of turns."
 			return
-	if turn == RIVAL:
+	if turn == RIVAL and not duel:
 		rival_turns += 1
 		no_build = false
 		_boss_turn()
@@ -657,7 +673,23 @@ func _can_swap(t: SiegeTower) -> bool:
 	return after.unstable_support() == -2
 
 
+## Who wins a duel that runs out of turns: the healthier crown, then the taller tower, then
+## whoever went second.
+func _duel_judge() -> int:
+	var l: SiegeTower = towers[PLAYER]
+	var r: SiegeTower = towers[RIVAL]
+	if not is_equal_approx(l.blocks[-1].hp, r.blocks[-1].hp):
+		return PLAYER if l.blocks[-1].hp > r.blocks[-1].hp else RIVAL
+	if l.block_count() != r.block_count():
+		return PLAYER if l.block_count() > r.block_count() else RIVAL
+	return other(first)
+
+
 func _roll_wind() -> void:
+	if duel and turn != first:
+		# The same wind as the side that opened the round just had, from this side's view.
+		wind = -wind
+		return
 	wind = level.wind + rng.randf_range(-level.gust, level.gust)
 	if is_sudden():
 		wind *= bal.sudden_wind
