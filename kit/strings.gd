@@ -120,6 +120,8 @@ const DAILY_AGAIN: String = "Play it again"
 const DAILY_STREAK: String = "Streak: %d days"
 const DAILY_BUTTON: String = "Daily   %s"
 const DAILY_READY: String = "New siege ready"
+const DAILY_NEW: String = "New"
+const DAILY_WON: String = "Won"
 const DAILY_TITLE: String = "Daily siege: %s"
 const DAILY_FAIR: String = "Everyone fights with the Field Tank and no upgrades. Powers today: %s."
 const DAILY_FAIR_BARE: String = "Everyone fights with the Field Tank and no upgrades."
@@ -149,6 +151,55 @@ const CARD_LOST_ONE: String = "1 block lost"
 const CARD_FIRST_TRY: String = "first try"
 const CARD_TRY: String = "try %d"
 const DAILY_PAID: String = "Daily siege: +%d Gold, streak %d"
+const RUN: String = "Siege Run"
+const RUN_BUTTON: String = "Siege Run   %s"
+const RUN_NEW: String = "New"
+const RUN_BEST: String = "Best %d"
+const RUN_ROUND: String = "Round %d"
+const RUN_BOSS_ROUND: String = "Round %d, boss"
+const RUN_NOTE: String = "Win battle after battle. Each win brings a boon that lasts for the run, and a harder rival. One loss ends it."
+const RUN_GEAR: String = "Your tank, powers and Armory upgrades come along. Each round won pays Gold."
+const RUN_BEST_LINE: String = "Best run: %d rounds won"
+const RUN_BEST_ONE: String = "Best run: 1 round won"
+const RUN_NO_BEST: String = "No rounds won yet"
+const RUN_START: String = "Start a run"
+const RUN_GO: String = "Fight round %d"
+const RUN_BOONS: String = "Your boons"
+const RUN_NO_BOONS: String = "None yet. Win a round to pick one."
+const RUN_PICK: String = "Pick a boon"
+const RUN_WON: String = "Round %d won"
+const RUN_OVER: String = "Run over"
+const RUN_SUMMARY: String = "Rounds won: %d"
+const RUN_RECORD: String = "A new best!"
+const RUN_AGAIN: String = "New run"
+const RUN_TASK: String = "Daily task done"
+const RUN_TASKS: String = "%d daily tasks done"
+const RUN_LATER: String = "Stop for now"
+const RUN_COUNT: String = "%s x%d"
+const BOON_NAMES: Dictionary = {
+	"blocks": "Sturdy blocks",
+	"crown": "Gilded crown",
+	"ball": "Heavy Ball",
+	"shove": "Big shove",
+	"steady": "Firm footing",
+	"guide": "Long sight",
+	"charge": "Spare powder",
+	"calm": "Calm air",
+	"taller": "Head start",
+	"sapper": "Sappers",
+}
+const BOON_TEXT: Dictionary = {
+	"blocks": "Your blocks get 20% more hit points.",
+	"crown": "Your crown gets 2 more hit points.",
+	"ball": "Your Ball deals 20% more damage.",
+	"shove": "Your shots shove blocks 12% further.",
+	"steady": "Rival shots shove your blocks 15% less.",
+	"guide": "Your aim guide is 30% longer.",
+	"charge": "One more charge of every power you bring.",
+	"calm": "Wind pushes your shots 30% less.",
+	"taller": "Start each battle with one more stone block.",
+	"sapper": "The rival's first blocks are 12% weaker.",
+}
 const TASKS_HEAD: String = "Today's tasks"
 const TASKS_NOTE: String = "%d Gold each. New tasks every day."
 const TASK_DONE: String = "Done"

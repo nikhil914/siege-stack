@@ -62,6 +62,30 @@ func title_buttons(_box: VBoxContainer) -> void:
 	pass
 
 
+## A menu button to share the title screen's last row with Settings, or null.
+func beside_settings() -> Button:
+	return null
+
+
+## Buttons side by side, each as wide as the others.
+func button_row(buttons: Array[Button]) -> HBoxContainer:
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	for b: Button in buttons:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	return row
+
+
+## What the pause card calls the way out of the battle on screen.
+func leave_label() -> String:
+	return Str.MENU
+
+
+## Whether the pause card offers Restart for the battle on screen.
+func can_restart() -> bool:
+	return true
+
+
 func play_label() -> String:
 	return Str.PLAY
 
@@ -107,13 +131,13 @@ func go_back() -> void:
 	if _overlay != null:
 		var kind: String = str(_overlay.get_meta("kind", ""))
 		_close_overlay()
-		if kind == "results":
+		if kind.ends_with("results"):
 			_leave_game()
 		return
 	match _screen:
 		"game":
 			show_pause()
-		"levels", "settings", "armory", "daily":
+		"levels", "settings", "armory", "daily", "run":
 			show_title()
 		_:
 			_ask_quit()
@@ -158,7 +182,12 @@ func show_title() -> void:
 		if level_count() > 1:
 			box.add_child(Ui.button_secondary(Str.LEVELS, show_levels))
 	title_buttons(box)
-	box.add_child(Ui.button_secondary(Str.SETTINGS, show_settings))
+	var settings: Button = Ui.button_secondary(Str.SETTINGS, show_settings)
+	var beside: Button = beside_settings()
+	if beside != null:
+		box.add_child(button_row([beside, settings]))
+	else:
+		box.add_child(settings)
 	box.add_child(Ui.spacer())
 	var center: CenterContainer = CenterContainer.new()
 	center.add_child(box)
@@ -302,10 +331,11 @@ func show_pause() -> void:
 	var resume: Button = Ui.button(Str.RESUME, _close_overlay)
 	box.add_child(resume)
 	var row: HBoxContainer = Ui.hbox(Ui.S2)
-	var restart: Button = Ui.button_secondary(Str.RESTART, func() -> void: start_game(_level))
-	restart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(restart)
-	var levels: Button = Ui.button_secondary(Str.MENU, func() -> void:
+	if can_restart():
+		var restart: Button = Ui.button_secondary(Str.RESTART, func() -> void: start_game(_level))
+		restart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(restart)
+	var levels: Button = Ui.button_secondary(leave_label(), func() -> void:
 		_close_overlay()
 		_leave_game())
 	levels.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -25,6 +25,7 @@ var level_index: int = 0
 var coach: Coach = Coach.OFF
 
 var _rival: SiegeAI
+var run_played: Dictionary = {}
 var _timer: Timer
 var _done: bool = false
 var _coach_fired: bool = false
@@ -59,14 +60,23 @@ var paid_lines: PackedStringArray = PackedStringArray()
 var is_daily: bool = false
 ## The day this battle started on, so one that runs past midnight still counts for it.
 var daily_day: int = 0
+## True for a Siege Run round, which saves no stars.
+var is_run: bool = false
 
 
-func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: SiegeLevel = null) -> void:
+func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: SiegeLevel = null, run: Dictionary = {}) -> void:
 	balance = bal
 	level_index = level
 	is_daily = daily != null
 	daily_day = SiegeDaily.today()
-	game = SiegeGame.new(bal, daily if daily != null else bal.levels[level])
+	is_run = not run.is_empty()
+	run_played = run
+	var lv: SiegeLevel = bal.levels[level]
+	if is_daily:
+		lv = daily
+	elif is_run:
+		lv = SiegeRun.level(bal, run)
+	game = SiegeGame.new(bal, lv)
 	if is_daily:
 		# The same for everyone: no upgrades, the first tank and the day's powers.
 		game.chapter = ShotKind.LAST_CHAPTER
@@ -76,6 +86,12 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: Siege
 		game.chapter = bal.chapter_of(level)
 		game.tank = Save.tank()
 		game.boss = SiegeBoss.for_level(bal, level)
+		if is_run:
+			# Powers follow the player's own progress, not the level the round is built on.
+			game.chapter = bal.chapter_of(Save.next_level(bal.levels.size()))
+			game.boss = SiegeRun.boss(SiegeRun.round_of(run))
+			game.boons = SiegeRun.boons(run)
+			game.rival_might = SiegeRun.might(run)
 		if ShotKind.opened(game.chapter).size() > 0:
 			game.loadout = ShotKind.loadout(game.chapter, Save.loadout(), TankKind.LOADOUT[game.tank])
 	game.start()
@@ -99,7 +115,7 @@ func level_note() -> String:
 		for k: int in kinds:
 			words.append(balance.blocks[k].title)
 		parts.append(Str.NOTE_KINDS % Str.AND.join(words))
-	if level_index % maxi(balance.levels_per_chapter, 1) == 0:
+	if not is_run and level_index % maxi(balance.levels_per_chapter, 1) == 0:
 		var chapter: int = balance.chapter_of(level_index)
 		for k: int in range(1, ShotKind.COUNT):
 			if ShotKind.unlock_chapter(k, SiegeGame.PLAYER) == chapter and game.has_powers(SiegeGame.PLAYER):
@@ -132,6 +148,8 @@ func level_note() -> String:
 func level_title() -> String:
 	if is_daily:
 		return Str.DAILY_TITLE % Str.TWIST_NAMES[SiegeDaily.twist(daily_day)]
+	if is_run:
+		return "%s  %s" % [Str.RUN, Str.RUN_ROUND % SiegeRun.round_of(run_played)]
 	return "%s  %s" % [Str.LEVEL_N % (level_index + 1), game.level.title]
 
 
@@ -170,6 +188,11 @@ func _pay() -> void:
 		if bonus > 0:
 			paid += bonus
 			paid_lines.append(Str.DAILY_PAID % [bonus, Save.daily_streak(daily_day)])
+	elif is_run:
+		if won:
+			paid = Save.win_run_round()
+		else:
+			Save.end_run()
 	else:
 		var before: int = Save.stars(level_index)
 		paid = Armory.pay(won, before == 0, game.stars(), maxi(0, game.stars() - before))

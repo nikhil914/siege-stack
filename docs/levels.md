@@ -174,3 +174,14 @@ Win share of the scripted player over 40 battles after tuning, against the targe
 ## Boss twists
 
 The last level of chapters 2 to 10 adds a twist on top of its tuning (`rules/siege_boss.gd`): a shield wall in chapters 2, 5 and 8, a keep that rebuilds a block every 3 rival turns in chapters 3, 6 and 9, and a barge that drifts the rival tower in chapters 4, 7 and 10. Levels are tuned without the twist. Played by the tuning bot with no upgrades, 16 battles per boss, the twists moved the win count by at most 2 either way, so they change how a boss plays more than how hard it is.
+
+## Siege Run
+
+A run climbs the campaign about seven levels a round from level 12, then stays among the last levels. On top of each level's own numbers the rival starts 30% sloppier and sharpens by 8% a round, its first blocks get 5% tougher a round and its shots hit 6% harder a round. A boon stacks three times at most, so the rival always outgrows the player in the end. The scripted player, picking boons at random over 150 runs, loses in these rounds:
+
+| Player | Early (1 in 10) | Middle | Late (1 in 10) | Longest |
+|---|---|---|---|---|
+| No upgrades, usual aim | 2 | 6 | 10 | 16 |
+| No upgrades, steadier aim | 4 | 8 | 14 | 18 |
+| Every upgrade, usual aim | 4 | 9 | 14 | 16 |
+| Every upgrade, very steady aim (60 runs) | 8 | 15 | 22 | 27 |

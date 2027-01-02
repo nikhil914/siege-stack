@@ -31,6 +31,7 @@ WHAT'S INSIDE
 - Six more powers of your own, from the Homing Missile and the Drill to the Airstrike and the Repair Kit.
 - The Armory: spend the Gold you win on upgrades and tanks. There are five tanks, from the Field Tank you start with to the Siege Tank.
 - A daily siege that is the same for everyone, with a new twist each day, a streak and a result to share. Three daily tasks and chapter chests.
+- Siege Run: an endless mode where every win brings a boon and a harder rival.
 - Three stars to earn on every level.
 
 PLAY YOUR WAY
