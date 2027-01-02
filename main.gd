@@ -191,6 +191,46 @@ func lose_help(box: VBoxContainer) -> bool:
 	return true
 
 
+func next_goal(info: Dictionary) -> String:
+	var chapter: int = balance.chapter_of(_level)
+	# The very first win points ahead rather than back at what was missed.
+	if _level == 0 and Save.stars(1) == 0:
+		return _next_unlock(chapter)
+	var missing: int = 0
+	if Save.stars(_level) < 3:
+		for i: int in (info["rows"] as Array).size():
+			if not info["rows"][i][1]:
+				missing = i
+				break
+	var have: int = Save.chapter_stars(chapter, levels_per_chapter())
+	var needs: int = SiegeGoal.chest_needs(have)
+	var unlock: String = _next_unlock(chapter)
+	match SiegeGoal.pick(missing > 0, needs, unlock != "", not Save.daily_won_today(SiegeDaily.today())):
+		SiegeGoal.STAR:
+			return Str.GOAL_STAR[missing] % balance.levels[_level].par_turns if missing == 1 else Str.GOAL_STAR[missing]
+		SiegeGoal.CHEST:
+			var pay: int = SiegeDaily.CHEST_PAY[SiegeGoal.next_chest(have)]
+			return Str.GOAL_CHEST_ONE % pay if needs == 1 else Str.GOAL_CHEST % [needs, pay]
+		SiegeGoal.UNLOCK:
+			return unlock
+		SiegeGoal.DAILY:
+			return Str.GOAL_DAILY
+	return ""
+
+
+## What winning this chapter opens, or "" when it is won already or opens nothing.
+func _next_unlock(chapter: int) -> String:
+	if Save.stars((chapter + 1) * levels_per_chapter() - 1) > 0:
+		return ""
+	if chapter == 0:
+		return Str.UNLOCK_LOAN % (Lessons.LOAN_LEVEL + 1) if _level < Lessons.LOAN_LEVEL else Str.UNLOCK_BOULDER
+	var kind: int = ShotKind.UNLOCK.find(chapter + 1)
+	if kind > 0:
+		return Str.UNLOCK_POWER % Str.SHOTS[kind]
+	var tank: int = TankKind.UNLOCK.find(chapter + 1)
+	return Str.UNLOCK_TANK % Str.TANKS[tank] if tank > 0 else ""
+
+
 func leave_label() -> String:
 	if _in_run:
 		return Str.RUN
@@ -245,7 +285,7 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 	else:
 		box.add_child(again)
 		box.add_child(back)
-	_show_overlay(box, "daily_results", true)
+	_show_overlay(box, "daily_results", true, won)
 	(back if won else again).grab_focus.call_deferred()
 
 
@@ -391,7 +431,7 @@ func _on_run_finished(won: bool) -> void:
 		focus = Ui.button(Str.RUN_AGAIN, start_run_round)
 		box.add_child(focus)
 		box.add_child(Ui.button_secondary(Str.RUN, show_run))
-	_show_overlay(box, "run_results", true)
+	_show_overlay(box, "run_results", true, won)
 	focus.grab_focus.call_deferred()
 
 

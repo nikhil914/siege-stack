@@ -268,6 +268,15 @@ const LESSONS: Dictionary = {
 }
 const UNLOCK_LOAN: String = "Win on to level %d: Bruna lends you her Boulder."
 const UNLOCK_BOULDER: String = "Win this chapter and Bruna's Boulder joins you for good."
+const UNLOCK_POWER: String = "Win this chapter to open the %s."
+const UNLOCK_TANK: String = "Win this chapter to open the %s in the Armory."
+const GOAL_STAR: Array[String] = ["", "Next star: win in %d turns or fewer.", "Next star: lose no blocks."]
+const GOAL_CHEST_ONE: String = "1 more star opens a chest with %d Gold."
+const GOAL_CHEST: String = "%d more stars open a chest with %d Gold."
+const GOAL_DAILY: String = "Today's daily siege is waiting."
+const CLOSE_CROWN_ONE: String = "So close: the rival's crown had 1 hit left."
+const CLOSE_CROWN: String = "So close: the rival's crown had %d hits left."
+const CLOSE_LEAN: String = "So close: the rival's tower leaned %d%% of the way over."
 
 const WIN_HEAD: String = "Victory"
 const LOSE_HEAD: String = "Your crown fell"
