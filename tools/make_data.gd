@@ -24,7 +24,7 @@ const CROWN: Array = ["Crown", "#f2c14e", 1.0, 0.7, 1.0, 6.0]
 const TUNING: Dictionary = {
 	"base_damage": 1.5,
 	"damage_per_weight": 0.08,
-	"base_push": 0.16,
+	"base_push": 0.096,
 	"push_per_weight": 0.04,
 	"sway_per_weight": 0.05,
 }
