@@ -191,6 +191,27 @@ func lose_help(box: VBoxContainer) -> bool:
 	return true
 
 
+func dress_map(map: LevelMap) -> void:
+	var per: int = levels_per_chapter()
+	for i: int in range(per - 1, level_count(), per):
+		map.bosses[i] = SiegeBoss.for_level(balance, i)
+	for i: int in level_count():
+		if balance.levels[i].new_kind >= 0:
+			map.news[i] = balance.blocks[balance.levels[i].new_kind].title
+	for k: int in range(1, ShotKind.COUNT):
+		var first: int = ShotKind.UNLOCK[k] * per
+		if first < level_count():
+			map.news[first] = Str.SHOTS[k] if not map.news.has(first) else "%s, %s" % [map.news[first], Str.SHOTS[k]]
+
+
+func level_card(level: int) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	if level % levels_per_chapter() == levels_per_chapter() - 1:
+		out.append(Str.CARD_BOSS % Str.BOSS_NAMES[SiegeBoss.for_level(balance, level)])
+	out.append(Str.CARD_DONE if Save.stars(level) >= 3 else Str.CARD_MISSING % balance.levels[level].par_turns)
+	return out
+
+
 func next_goal(info: Dictionary) -> String:
 	var chapter: int = balance.chapter_of(_level)
 	# The very first win points ahead rather than back at what was missed.

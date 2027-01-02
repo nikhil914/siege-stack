@@ -69,3 +69,40 @@ func test_single_page_without_chapters() -> void:
 	add_child_autofree(flat)
 	assert_eq(flat.chapter_count(), 1)
 	assert_eq(flat.page_levels().size(), 6)
+
+
+func test_chests_on_the_bar_match_the_stars() -> void:
+	var bar: LevelMap.StarBar = map.get("_bar")
+	for n: int in [0, 9, 10, 19, 20, 29, 30]:
+		bar.stars = n
+		for i: int in SiegeDaily.CHEST_STARS.size():
+			assert_eq(bar.is_open(i), SiegeDaily.chests_earned(n).has(i), "%d stars, chest %d" % [n, i])
+
+
+func test_boss_and_new_levels_say_so() -> void:
+	map.bosses = {19: SiegeBoss.WALL}
+	map.news = {10: "Boulder", 12: "Firepot"}
+	map.show_chapter(1)
+	var b: Array[Button] = map.get("_buttons")
+	assert_eq(b[9].custom_minimum_size.x, float(LevelMap.BOSS_NODE))
+	assert_string_contains(b[9].accessibility_name, Str.BOSS_NAMES[SiegeBoss.WALL])
+	assert_string_contains(b[9].accessibility_name, "Locked")
+	assert_string_contains(b[2].accessibility_name, "Firepot")
+	assert_false(b[0].accessibility_name.contains("Boulder"), "won already")
+
+
+func test_a_won_level_opens_its_card_and_the_next_one_starts() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(2)
+	main.call("show_levels")
+	await wait_process_frames(2)
+	main.call("pick_level", 3)
+	assert_eq(main.call("overlay_kind"), "level")
+	assert_eq(main.call("screen"), "levels")
+	await wait_process_frames(2)
+	main.call("go_back")
+	assert_eq(main.call("screen"), "levels")
+	main.call("pick_level", 12)
+	assert_eq(main.call("screen"), "game")
+	await wait_process_frames(2)
