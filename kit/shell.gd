@@ -7,11 +7,11 @@ extends Control
 ## Optional: signal pause_requested, result_info() -> Dictionary with keys
 ## head, rows ([text, ok] pairs), tip; and level_title() -> String.
 
-const TOP_SAFE: int = 24
 const TITLE_WIDTH: int = 860
 const SHEET_W: int = 820
 
 var _root: MarginContainer
+var _pad: int = 0
 var _art: Control
 var _overlay: Control
 var _screen: String = ""
@@ -110,13 +110,17 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_set_margins(Ui.PAD)
 	add_child(_root)
+	resized.connect(func() -> void: _set_margins(_pad))
 	show_title()
 
 
+## Padding around a screen, grown where a cutout or the gesture bar needs more. 0 is edge to edge.
 func _set_margins(pad: int) -> void:
-	for side: String in ["left", "right", "bottom"]:
-		_root.add_theme_constant_override("margin_" + side, pad)
-	_root.add_theme_constant_override("margin_top", mini(TOP_SAFE, pad) if pad > 0 else 0)
+	_pad = pad
+	var m: Vector4 = Vector4.ZERO
+	if pad > 0:
+		m = SafeArea.margins(get_viewport_rect().size, Vector4(pad, mini(Ui.S3, pad), pad, pad))
+	SafeArea.apply(_root, m)
 
 
 func _notification(what: int) -> void:
@@ -233,7 +237,7 @@ func show_levels() -> void:
 	bar.add_child(stars)
 	var bar_margin: MarginContainer = Ui.margin(bar, Ui.PAD)
 	bar_margin.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	bar_margin.add_theme_constant_override("margin_top", TOP_SAFE)
+	SafeArea.apply(bar_margin, SafeArea.margins(get_viewport_rect().size, Vector4(Ui.PAD, Ui.S3, Ui.PAD, Ui.PAD)))
 	stack.add_child(bar_margin)
 	_root.add_child(stack)
 	_fade_in(stack)
@@ -404,10 +408,13 @@ func _reveal_stars(row: StarRow, stars: int) -> void:
 	if Ui.reduce_motion():
 		row.filled = stars
 		return
+	# Held weakly: the sheet may be closed before the last star lands.
+	var held: WeakRef = weakref(row)
 	for i: int in stars:
 		get_tree().create_timer(0.35 + 0.3 * float(i)).timeout.connect(func() -> void:
-			if is_instance_valid(row):
-				row.filled = i + 1
+			var shown: StarRow = held.get_ref()
+			if shown != null:
+				shown.filled = i + 1
 				Sfx.play("coin"))
 
 

@@ -27,6 +27,7 @@ Small offline Android artillery game in Godot 4. Build your tower block by block
 - `rules/siege_bot.gd` a scripted player used to tune levels and to check that each one can be won
 - `tests/unit/` GUT tests
 - `tools/sim_bot.gd` plays many seeded battles per level and prints win rates
+- `tools/perf.gd` prints draw calls and script time per frame for a few battle scenes
 - `tools/shot.gd` saves a screenshot of every screen (needs a display or `xvfb-run`; overwrites the local save)
 - `docs/ui-redesign.md` the UI audit and design notes, `docs/levels.md` the chapters and difficulty curve, `docs/screenshots/` the current screens
 
@@ -41,6 +42,7 @@ godot --headless --path . --quit-after 600
 godot --headless --path . -s res://tools/make_data.gd    # after changing balance numbers or the level plan (takes several minutes)
 godot --headless --path . -s res://tools/sim_bot.gd -- 60   # level balance report
 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1920x1080 -s res://tools/shot.gd -- /tmp/shots
+xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1920x1080 -s res://tools/perf.gd
 ```
 
 ## APK

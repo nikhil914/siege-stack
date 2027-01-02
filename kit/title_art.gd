@@ -37,31 +37,27 @@ func _draw() -> void:
 func _tower(x: float, g: float, banner: Color, forked: bool, kinds: Array) -> void:
 	var u: float = size.y * 0.1
 	var keep: Rect2 = Rect2(x - u * 1.3, g - u, u * 2.6, u)
-	draw_rect(keep, Color("#6b6b76"))
-	draw_rect(Rect2(keep.position.x, keep.position.y + u * 0.62, keep.size.x, u * 0.38), Color(0, 0, 0, 0.18))
-	draw_rect(Rect2(x - u * 0.22, g - u * 0.65, u * 0.44, u * 0.65), Color("#2a2a33"))
-	draw_rect(keep, BlockArt.INK, false, 4.0)
+	# The same blocks, keep and crown as a battle, seen from high over the middle of the screen.
+	var vp: Vector2 = Vector2(size.x * 0.5, size.y * 0.16)
+	BlockArt.draw_shadow(self, Vector2(x, g), Vector2(keep.size.x * 0.82, u * 0.3), 0.6)
+	BlockArt.draw_keep(self, keep, BattleCanvas.KEEP, vp)
 	var y: float = g - u
 	for k: int in kinds:
 		var def: Array = BLOCKS[k]
 		var w: float = size.y * float(def[1])
 		var h: float = u * 0.55
 		y -= h
-		BlockArt.draw_block(self, Rect2(x - w * 0.5, y, w, h), Color(def[0]), def[2])
+		BlockArt.draw_block(self, Rect2(x - w * 0.5, y, w, h), Color(def[0]), def[2], 1.0, vp)
 	var cw: float = u
 	var ch: float = u * 0.7
 	y -= ch
-	var crown: PackedVector2Array = PackedVector2Array([
-		Vector2(x - cw * 0.5, y + ch), Vector2(x + cw * 0.5, y + ch), Vector2(x + cw * 0.5, y),
-		Vector2(x + cw * 0.28, y + ch * 0.38), Vector2(x, y), Vector2(x - cw * 0.28, y + ch * 0.38), Vector2(x - cw * 0.5, y)])
-	draw_colored_polygon(crown, Ui.GOLD)
-	var edge: PackedVector2Array = crown.duplicate()
-	edge.append(crown[0])
-	draw_polyline(edge, BlockArt.INK, 4.0, true)
+	var crown: Rect2 = Rect2(x - cw * 0.5, y, cw, ch)
+	BlockArt.draw_crown_back(self, crown, Ui.GOLD, vp)
 	var pole_top: Vector2 = Vector2(x + (cw * 0.7 if not forked else -cw * 0.7), y - u * 0.9)
 	var pole_base: Vector2 = Vector2(pole_top.x, y + ch)
 	draw_line(pole_base, pole_top, BlockArt.INK, 5.0)
 	Banner.draw_flag(self, pole_top, u * 0.75, u * 0.45, banner, forked, _t)
+	BlockArt.draw_crown(self, crown, Ui.GOLD)
 
 
 ## A crew member standing at feet, h pixels tall, gently bobbing unless motion is reduced.
