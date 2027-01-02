@@ -575,10 +575,7 @@ func _draw_crew() -> void:
 		var p: Dictionary = m.pose(_t, still)
 		var feet: Vector2 = _to_screen(Vector2(m.x, 0.0)) + (p["off"] as Vector2) * h
 		draw_set_transform_matrix(_base_xform)
-		var shadow: PackedVector2Array = PackedVector2Array()
-		for k: int in 16:
-			shadow.append(_to_screen(Vector2(m.x, 0.0)) + Vector2(cos(TAU * float(k) / 16.0) * h * 0.28, sin(TAU * float(k) / 16.0) * h * 0.05))
-		draw_colored_polygon(shadow, Color(0, 0, 0, 0.22))
+		BlockArt.draw_shadow(self, _to_screen(Vector2(m.x, 0.0)), Vector2(h * 0.34, h * 0.07), 0.45)
 		var s: float = h / (Crew.ART_SIZE.y * 0.92)
 		var sc: Vector2 = (p["scale"] as Vector2) * s
 		draw_set_transform_matrix(_base_xform * Transform2D(float(p["rot"]), sc, 0.0, feet))
@@ -691,14 +688,16 @@ func _add_fall(t: SiegeTower.Topple) -> void:
 		return
 	var shapes: Array[PackedVector2Array] = []
 	var cols: Array[Color] = []
+	var defs: Array[BlockDef] = []
 	for i: int in t.blocks.size():
 		var b: SiegeTower.Block = t.blocks[i]
 		var r: Rect2 = Rect2(b.x - b.def.width * 0.5, t.bottoms[i], b.def.width, b.def.height)
 		shapes.append(_shape(b.def, r))
 		cols.append(b.def.colour)
+		defs.append(b.def)
 	var first: SiegeTower.Block = t.blocks[0]
 	var pivot: Vector2 = Vector2(first.x + t.dir * first.def.width * 0.5, t.bottoms[0])
-	_falls.append({"shapes": shapes, "cols": cols, "pivot": pivot, "dir": t.dir, "t": 0.0})
+	_falls.append({"shapes": shapes, "cols": cols, "defs": defs, "pivot": pivot, "dir": t.dir, "t": 0.0})
 
 
 ## Where a falling block's centre is after `tt` seconds of its fall.
@@ -923,6 +922,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(_base_xform)
 	Backdrop.draw(self, Rect2(Vector2.ZERO, size), _ground_y(), _pal, float(level_index))
 	_draw_clouds()
+	_draw_ground()
 	_draw_shadows()
 	_draw_trails()
 	_draw_boss()
@@ -954,6 +954,14 @@ func _draw_clouds() -> void:
 		draw_rect(Rect2(x - r * 1.6, y + r * 0.3, r * 3.4, r * 0.6), col)
 
 
+## Shades the ground from its lit edge down to the bottom of the screen, so the field has a front face.
+func _draw_ground() -> void:
+	var g: float = _ground_y() + maxf(size.y * 0.008, 6.0)
+	BlockArt.draw_contact(self, Rect2(0.0, g, size.x, maxf(_px * 0.35, 12.0)), 0.3)
+	draw_polygon(PackedVector2Array([Vector2(0.0, g), Vector2(size.x, g), size, Vector2(0.0, size.y)]),
+			PackedColorArray([Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.4), Color(0, 0, 0, 0.4)]))
+
+
 ## Soft shadows on the ground under the keeps and under a shot in flight, which shrink and
 ## fade as the shot climbs.
 func _draw_shadows() -> void:
@@ -962,7 +970,7 @@ func _draw_shadows() -> void:
 	for side: int in 2:
 		var k: Rect2 = _screen_rect(game.towers[side].keep_rect())
 		var lean: float = (_vp().x - k.get_center().x) * BlockArt.DEPTH * 0.5
-		BlockArt.draw_shadow(self, Vector2(k.get_center().x + lean, g), Vector2(k.size.x * 0.72, maxf(_px * 0.22, 6.0)))
+		BlockArt.draw_shadow(self, Vector2(k.get_center().x + lean, g), Vector2(k.size.x * 0.82, maxf(_px * 0.3, 8.0)), 0.6)
 	if not _flying or _flight.is_empty():
 		return
 	var path: PackedVector2Array = _flight
@@ -975,7 +983,7 @@ func _draw_shadows() -> void:
 	var p: Vector2 = path[i].lerp(path[mini(i + 1, path.size() - 1)], t - float(i))
 	var r: float = maxf(game.bal.shot_radius * _px, 5.0)
 	var fade: float = clampf(1.0 - p.y / 14.0, 0.2, 1.0)
-	BlockArt.draw_shadow(self, Vector2(_to_screen(p).x, g), Vector2(r * (0.6 + 0.9 * fade), r * 0.35 * (0.6 + 0.6 * fade)), 0.3 * fade)
+	BlockArt.draw_shadow(self, Vector2(_to_screen(p).x, g), Vector2(r * (0.6 + 0.9 * fade), r * 0.35 * (0.6 + 0.6 * fade)), 0.5 * fade)
 
 
 ## The boss twist: a stone shield wall in front of the rival keep, or a raft under a drifting keep.
@@ -985,13 +993,16 @@ func _draw_boss() -> void:
 		var w: Rect2 = game.wall_rect()
 		var r: Rect2 = _screen_rect(w)
 		BlockArt.draw_depth(self, _rect_points(r.grow(ink_w * 0.5)), WALL, _vp(), 1.0, ink_w * 0.8)
-		draw_rect(r.grow(ink_w), BlockArt.INK)
-		draw_rect(r, WALL)
+		var m: ShapeMesh = ShapeMesh.new()
+		m.rect(r, WALL.lightened(0.14), WALL.darkened(0.28))
 		var rows: int = 4
 		for row: int in range(1, rows):
 			var y: float = r.position.y + r.size.y * float(row) / float(rows)
-			draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), WALL.darkened(0.3), maxf(ink_w * 0.5, 1.5))
-		draw_rect(Rect2(r.position, Vector2(r.size.x, maxf(r.size.y * 0.06, 3.0))), WALL.lightened(0.25))
+			m.line(Vector2(r.position.x, y + ink_w * 0.5), Vector2(r.end.x, y + ink_w * 0.5), Color(1, 1, 1, 0.2), ink_w * 0.5)
+			m.line(Vector2(r.position.x, y), Vector2(r.end.x, y), WALL.darkened(0.45), maxf(ink_w * 0.6, 1.5))
+		m.rect(Rect2(r.position, Vector2(r.size.x, maxf(r.size.y * 0.05, 3.0))), WALL.lightened(0.42), WALL.lightened(0.3))
+		m.stroke(_rect_points(r.grow(ink_w * 0.5)), BlockArt.INK, ink_w, true)
+		m.draw(self)
 		var lost: float = 1.0 - game.wall_hp / SiegeBoss.WALL_HP
 		if lost > 0.0:
 			_draw_cracks(w, lost, WALL.darkened(0.7))
@@ -1000,16 +1011,19 @@ func _draw_boss() -> void:
 		var raft: Rect2 = _screen_rect(Rect2(k.position.x - 0.5, 0.0, k.size.x + 1.0, 0.5))
 		var water: Rect2 = _screen_rect(Rect2(k.position.x - 1.6, 0.0, k.size.x + 3.2, 0.22))
 		BlockArt.draw_depth(self, _rect_points(water), WATER, _vp(), 1.0, 0.0)
-		draw_rect(water, WATER)
+		draw_polygon(_rect_points(water), PackedColorArray([WATER.lightened(0.2), WATER.lightened(0.2), WATER.darkened(0.25), WATER.darkened(0.25)]))
 		for i: int in 6:
 			var x: float = water.position.x + water.size.x * (float(i) + 0.5 + 0.2 * sin(_t * 2.0 + float(i))) / 6.0
 			draw_line(Vector2(x - 8.0, water.position.y), Vector2(x + 8.0, water.position.y), WATER.lightened(0.4), 2.0)
 		BlockArt.draw_depth(self, _rect_points(raft.grow(ink_w * 0.5)), Color("#8a5a32"), _vp(), 1.0, ink_w * 0.8)
-		draw_rect(raft.grow(ink_w), BlockArt.INK)
-		draw_rect(raft, Color("#8a5a32"))
+		var wood: Color = Color("#8a5a32")
+		var m: ShapeMesh = ShapeMesh.new()
+		m.rect(raft, wood.lightened(0.18), wood.darkened(0.25))
 		for i: int in range(1, 6):
 			var x: float = raft.position.x + raft.size.x * float(i) / 6.0
-			draw_line(Vector2(x, raft.position.y), Vector2(x, raft.end.y), Color("#5e3b1f"), maxf(ink_w * 0.6, 1.5))
+			m.line(Vector2(x, raft.position.y), Vector2(x, raft.end.y), wood.darkened(0.5), maxf(ink_w * 0.6, 1.5))
+		m.stroke(_rect_points(raft.grow(ink_w * 0.5)), BlockArt.INK, ink_w, true)
+		m.draw(self)
 
 
 ## A short word over the rival keep when its boss twist acts.
@@ -1019,43 +1033,11 @@ func boss_note(text: String) -> void:
 
 
 func _draw_keeps() -> void:
-	var ink_w: float = maxf(_px * 0.07, 3.0)
 	for side: int in 2:
 		var t: SiegeTower = game.towers[side]
 		var k: Rect2 = _screen_rect(t.keep_rect())
 		var merlon: float = k.size.x / 7.0
-		BlockArt.draw_depth(self, _rect_points(k), KEEP, _vp(), 1.0, ink_w * 0.8)
-		for m: int in 4:
-			var mr: Rect2 = Rect2(k.position.x + merlon * float(m) * 2.0, k.position.y - merlon * 0.55, merlon, merlon * 0.6)
-			BlockArt.draw_depth(self, _rect_points(mr), KEEP.lightened(0.08), _vp(), 1.0, ink_w * 0.6)
-			draw_rect(mr, KEEP.lightened(0.08))
-			draw_rect(mr, BlockArt.INK, false, ink_w * 0.8)
-		draw_rect(k, KEEP)
-		# Courses of stone, offset every other row, then a shade band along the bottom.
-		var rows: int = 3
-		var rh: float = k.size.y / float(rows)
-		var joint: Color = KEEP.darkened(0.3)
-		for row: int in rows:
-			var y: float = k.position.y + rh * float(row)
-			if row > 0:
-				draw_line(Vector2(k.position.x, y), Vector2(k.end.x, y), joint, maxf(ink_w * 0.5, 1.5))
-			var off: float = 0.0 if row % 2 == 0 else 0.5
-			for c: int in 7:
-				var x: float = k.position.x + (float(c) + off) * k.size.x / 6.0
-				if x > k.position.x + 2.0 and x < k.end.x - 2.0:
-					draw_line(Vector2(x, y), Vector2(x, y + rh), joint, maxf(ink_w * 0.5, 1.5))
-		draw_rect(Rect2(k.position.x, k.position.y + k.size.y * 0.62, k.size.x, k.size.y * 0.38), Color(0, 0, 0, 0.18))
-		draw_rect(Rect2(k.position.x, k.position.y, k.size.x, maxf(k.size.y * 0.08, 2.0)), Color(1, 1, 1, 0.12))
-		var dw: float = k.size.x * 0.18
-		var dh: float = k.size.y * 0.6
-		var door: Vector2 = Vector2(k.get_center().x, k.end.y)
-		var arch: PackedVector2Array = PackedVector2Array([door + Vector2(-dw * 0.5, 0.0)])
-		for i: int in 9:
-			arch.append(door + Vector2(0.0, -dh) + Vector2.from_angle(PI + PI * float(i) / 8.0) * dw * 0.5)
-		arch.append(door + Vector2(dw * 0.5, 0.0))
-		draw_colored_polygon(arch, Color("#2c2f3a"))
-		draw_polyline(arch, BlockArt.INK, ink_w * 0.8, true)
-		draw_rect(k, BlockArt.INK, false, ink_w)
+		BlockArt.draw_keep(self, k, KEEP, _vp())
 		var forked: bool = side == SiegeGame.RIVAL
 		var pole_x: float = k.position.x + merlon * 0.5 if not forked else k.end.x - merlon * 0.5
 		var pole_top: Vector2 = Vector2(pole_x, k.position.y - k.size.y * 1.1)
@@ -1076,6 +1058,8 @@ func _draw_tower(side: int) -> void:
 	if sq > 0.0 and _squash_index < t.blocks.size():
 		sq_drop = t.block_rect(_squash_index).size.y * sq
 	var vp: Vector2 = _vp()
+	if not t.blocks.is_empty() and not (_drop_side == side and _drop_index == 0):
+		_draw_contact(t.keep_rect(), t.block_rect(0))
 	for i: int in t.blocks.size():
 		var r: Rect2 = t.block_rect(i)
 		if _drop_side == side and i >= _drop_index:
@@ -1088,16 +1072,26 @@ func _draw_tower(side: int) -> void:
 		var b: SiegeTower.Block = t.blocks[i]
 		if b.def == game.bal.crown:
 			# Crown sides, then the cannon sitting on it, then the crown's face in front.
-			BlockArt.draw_depth(self, _screen_poly(_shape(b.def, r)), b.def.colour, vp, 1.0, maxf(_px * 0.05, 2.0))
+			BlockArt.draw_crown_back(self, _screen_rect(r), b.def.colour, vp)
 			if t.has_crown() and i == t.blocks.size() - 1:
 				_draw_barrel(side, lift - (sq_drop if _squash_index < t.blocks.size() - 1 else 0.0))
-			_draw_crown(r, b.def.colour)
+			BlockArt.draw_crown(self, _screen_rect(r), b.def.colour)
 		else:
 			BlockArt.draw_block(self, _screen_rect(r), b.def.colour, BlockArt.pattern_for(game.bal, b.def), 1.0, vp)
 		if b.armour > 1.0:
 			_draw_bands(_screen_rect(r))
 		if b.hp < b.full_hp():
 			_draw_cracks(r, 1.0 - b.hp / b.full_hp(), b.def.colour.darkened(0.7))
+		if i + 1 < t.blocks.size() and not (_drop_side == side and i + 1 >= _drop_index):
+			_draw_contact(r, t.block_rect(i + 1))
+
+
+## Shade on the front of a block (world rect) where the one above rests on it.
+func _draw_contact(below: Rect2, above: Rect2) -> void:
+	var x0: float = maxf(below.position.x, above.position.x)
+	var x1: float = minf(below.end.x, above.end.x)
+	if x1 > x0:
+		BlockArt.draw_contact(self, _screen_rect(Rect2(x0, below.end.y - below.size.y * 0.34, x1 - x0, below.size.y * 0.34)))
 
 
 ## The bought tank on the crown, with `hub` (where its barrel turns) in world units.
@@ -1137,28 +1131,6 @@ func _draw_barrel(side: int, lift: float) -> void:
 	draw_circle(a, hub + ink_w, BlockArt.INK)
 	draw_circle(a, hub, Color("#c98a4b"))
 	draw_circle(a, hub * 0.35, BlockArt.INK)
-
-
-## The crown: gold points with pearl tips, a darker band and three gems (blue in the middle).
-func _draw_crown(r: Rect2, col: Color) -> void:
-	var pts: PackedVector2Array = _screen_poly(_shape(game.bal.crown, r))
-	draw_colored_polygon(pts, col)
-	var band: Rect2 = _screen_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.34)))
-	draw_rect(band, col.darkened(0.15))
-	draw_rect(Rect2(band.position.x, band.position.y, band.size.x, maxf(band.size.y * 0.18, 1.5)), col.lightened(0.35))
-	var ink_w: float = maxf(_px * 0.06, 2.5)
-	_outline(pts, BlockArt.INK, ink_w)
-	draw_line(band.position, Vector2(band.end.x, band.position.y), BlockArt.INK, ink_w * 0.7)
-	var gem: float = maxf(0.075 * _px, 2.5)
-	for f: float in [0.22, 0.5, 0.78]:
-		var at: Vector2 = _to_screen(r.position + Vector2(r.size.x * f, r.size.y * 0.17))
-		draw_circle(at, gem + ink_w * 0.4, BlockArt.INK)
-		draw_circle(at, gem, Ui.PLAYER if f == 0.5 else Color(0.85, 0.25, 0.3))
-		draw_circle(at - Vector2(gem, gem) * 0.3, gem * 0.35, Color(1, 1, 1, 0.7))
-	for f: float in [0.0, 0.5, 1.0]:
-		var tip: Vector2 = _to_screen(r.position + Vector2(r.size.x * f, r.size.y))
-		draw_circle(tip, maxf(0.07 * _px, 2.5) + ink_w * 0.4, BlockArt.INK)
-		draw_circle(tip, maxf(0.07 * _px, 2.5), Color("#fff4c2"))
 
 
 ## Iron straps on a fortified block, so a tougher rival tower reads at a glance.
@@ -1269,18 +1241,23 @@ func _draw_falls() -> void:
 		var shift: Vector2 = Vector2(dir * 1.2 * tt, -0.5 * game.bal.gravity * tt * tt)
 		var shapes: Array[PackedVector2Array] = f["shapes"]
 		var cols: Array[Color] = f["cols"]
+		var defs: Array[BlockDef] = f["defs"]
 		for i: int in shapes.size():
 			var moved: PackedVector2Array = PackedVector2Array()
 			for p: Vector2 in shapes[i]:
 				moved.append(pivot + (p - pivot).rotated(turn) + shift)
 			var pts: PackedVector2Array = _screen_poly(moved)
-			var col: Color = cols[i]
-			col.a = 1.0 - k * k
-			BlockArt.draw_depth(self, pts, cols[i], _vp(), col.a, maxf(_px * 0.04, 2.0))
-			draw_colored_polygon(pts, col)
-			var edge: Color = BlockArt.INK
-			edge.a = col.a
-			_outline(pts, edge, maxf(_px * 0.06, 2.5))
+			var alpha: float = 1.0 - k * k
+			BlockArt.draw_depth(self, pts, cols[i], _vp(), alpha, maxf(_px * 0.04, 2.0))
+			# The front face turns with the fall and keeps its wood grain, joints or rivets.
+			var def: BlockDef = defs[i]
+			var s: Vector2 = (Vector2(def.width, def.height) * _px).round()
+			var mid: Vector2 = Vector2.ZERO
+			for p: Vector2 in _rect_points(_bounds(shapes[i])):
+				mid += p * 0.25
+			var centre: Vector2 = _to_screen(pivot + (mid - pivot).rotated(turn) + shift)
+			var mesh: ArrayMesh = BlockArt.crown_mesh(s, def.colour) if def == game.bal.crown else BlockArt.block_mesh(s, def.colour, BlockArt.pattern_for(game.bal, def))
+			draw_mesh(mesh, null, Transform2D(-turn, centre) * Transform2D(0.0, -s * 0.5), Color(1, 1, 1, alpha))
 
 
 func _draw_ball() -> void:
@@ -1497,6 +1474,13 @@ func _shape(def: BlockDef, r: Rect2) -> PackedVector2Array:
 	for u: Vector2 in unit:
 		out.append(r.position + u * r.size)
 	return out
+
+
+func _bounds(pts: PackedVector2Array) -> Rect2:
+	var r: Rect2 = Rect2(pts[0], Vector2.ZERO)
+	for p: Vector2 in pts:
+		r = r.expand(p)
+	return r
 
 
 func _rect_points(r: Rect2) -> PackedVector2Array:
