@@ -36,6 +36,8 @@ class Outcome:
 var bal: SiegeBalance
 var level: SiegeLevel
 var towers: Array[SiegeTower] = []
+## Power shot lent to the player for this battle, or BALL. Set before start().
+var loan: int = ShotKind.BALL
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var state: State = State.PLAYING
 var turn: int = PLAYER
@@ -127,6 +129,9 @@ func start() -> void:
 	for k: int in range(1, mine.size()):
 		if mine[k] > 0:
 			mine[k] += Armory.extra_charges(gear_level(Armory.shot_id(k))) + TankKind.extra_charges(tank, k) + boon("charge")
+	if loan != ShotKind.BALL:
+		mine.resize(maxi(mine.size(), ShotKind.COUNT))
+		mine[loan] = maxi(mine[loan], 1)
 	shots[PLAYER] = mine
 	_roll_wind()
 

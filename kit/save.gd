@@ -7,6 +7,8 @@ const PATH: String = "user://save.json"
 const VERSION: int = 5
 
 var data: Dictionary = {}
+## Seconds played since the log last took them in.
+var _played: float = 0.0
 
 
 func _ready() -> void:
@@ -24,6 +26,8 @@ static func defaults() -> Dictionary:
 		"crew_speech": true,
 		"fine_aim": true,
 		"tutorial_done": false,
+		"lessons": [],
+		"log": PlayLog.fresh(),
 		"last_level": 0,
 		"gold": 0,
 		"gear": {},
@@ -63,6 +67,11 @@ static func migrate(old: Dictionary) -> Dictionary:
 		for key: Variant in stars.keys():
 			last = maxi(last, int(str(key)))
 		d["last_level"] = last
+	if not (old.get("lessons") is Array):
+		# Players who have already won a battle know the game.
+		var won: Variant = d.get("stars", {})
+		d["lessons"] = Lessons.ALL.duplicate() if won is Dictionary and not won.is_empty() else []
+	d["log"] = PlayLog.clean(old.get("log"))
 	if not (d["gear"] is Dictionary):
 		d["gear"] = {}
 	if not (d["loadout"] is Array):
@@ -109,7 +118,12 @@ func load_data() -> void:
 		data = migrate(parsed)
 
 
+func _process(delta: float) -> void:
+	_played += delta
+
+
 func flush() -> void:
+	_count_time()
 	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
 		push_warning("Save: cannot write %s" % PATH)
@@ -308,6 +322,49 @@ func reduce_motion_on() -> bool:
 
 func tutorial_done() -> bool:
 	return bool(data.get("tutorial_done", false))
+
+
+func lesson_seen(id: String) -> bool:
+	return (data.get("lessons", []) as Array).has(id)
+
+
+func learn(id: String) -> void:
+	if not lesson_seen(id):
+		set_value("lessons", (data.get("lessons", []) as Array) + [id])
+
+
+## Plays the tutorial and every lesson again.
+func reset_tutorial() -> void:
+	data["lessons"] = []
+	set_value("tutorial_done", false)
+
+
+# --- Play log ---
+
+
+func play_log() -> Dictionary:
+	if not data.get("log") is Dictionary:
+		data["log"] = PlayLog.fresh()
+	return data["log"]
+
+
+func _count_time() -> void:
+	var log: Dictionary = play_log()
+	log["played"] = float(log["played"]) + _played
+	_played = 0.0
+
+
+func log_first(what: String) -> void:
+	_count_time()
+	if PlayLog.first(play_log(), what):
+		flush()
+
+
+func log_result(level: int, won: bool) -> void:
+	PlayLog.result(play_log(), level, won)
+	if won:
+		log_first(PlayLog.WIN)
+	flush()
 
 
 # --- Daily siege, tasks and chests ---

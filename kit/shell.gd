@@ -10,6 +10,8 @@ extends Control
 const TOP_SAFE: int = 24
 const TITLE_WIDTH: int = 860
 const SHEET_W: int = 820
+## Taps on the version in Settings that open the play log.
+const LOG_TAPS: int = 7
 
 var _root: MarginContainer
 var _art: Control
@@ -264,7 +266,7 @@ func show_settings() -> void:
 	var note: Label = Ui.label("", Ui.FONT_SMALL, Ui.GOOD)
 	var row: HBoxContainer = Ui.hbox(Ui.S2)
 	var replay: Button = Ui.button_secondary(Str.REPLAY_TUTORIAL, func() -> void:
-		Save.set_value("tutorial_done", false)
+		Save.reset_tutorial()
 		note.text = Str.TUTORIAL_RESET)
 	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(replay)
@@ -279,10 +281,37 @@ func show_settings() -> void:
 	box.add_child(list)
 	box.add_child(Ui.spacer())
 	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
-	box.add_child(Ui.label("%s  %s" % [app_title(), Str.VERSION % version], Ui.FONT_SMALL, Ui.MUTED))
+	var about: Label = Ui.label("%s  %s" % [app_title(), Str.VERSION % version], Ui.FONT_SMALL, Ui.MUTED)
+	about.mouse_filter = Control.MOUSE_FILTER_STOP
+	var taps: Array[int] = [0]
+	about.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			taps[0] += 1
+			if taps[0] == LOG_TAPS:
+				taps[0] = 0
+				show_play_log())
+	box.add_child(about)
 	_root.add_child(box)
 	_fade_in(box)
 	(grid.get_child(0) as Control).grab_focus.call_deferred()
+
+
+## Notes for testers, behind a few taps on the version in Settings.
+func show_play_log() -> void:
+	Save.flush()
+	var text: String = PlayLog.text(Save.play_log(), str(ProjectSettings.get_setting("application/config/version", "")))
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(Ui.label(Str.LOG, Ui.FONT_BIG))
+	box.add_child(Ui.label(text, Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var note: Label = Ui.label(Str.LOG_NOTE, Ui.FONT_SMALL, Ui.MUTED)
+	box.add_child(note)
+	var close: Button = Ui.button(Str.CLOSE, _close_overlay)
+	box.add_child(Ui.button_secondary(Str.DAILY_SHARE, func() -> void:
+		if not Sharing.share(text):
+			note.text = Str.DAILY_COPIED))
+	box.add_child(close)
+	_show_overlay(box, "log")
+	close.grab_focus.call_deferred()
 
 
 func show_credits() -> void:
@@ -378,6 +407,9 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 	var reward: String = str(info.get("reward", ""))
 	if reward != "":
 		box.add_child(Ui.label(reward, Ui.FONT, Ui.GOLD))
+	var unlock: String = str(info.get("unlock", ""))
+	if unlock != "":
+		box.add_child(Ui.label(unlock, Ui.FONT_SMALL, Ui.TEXT))
 	var tip: String = str(info.get("tip", ""))
 	if not won and not lose_help(box) and tip != "":
 		var tip_panel: PanelContainer = Ui.panel(Ui.SURFACE_HI, Ui.RADIUS_SMALL)
@@ -392,10 +424,14 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 	var again: Button = Ui.button(Str.RETRY, func() -> void: start_game(_level))
 	if has_next or won:
 		Ui.style_secondary(again)
-	box.add_child(again)
-	box.add_child(Ui.button_secondary(Str.MENU, func() -> void:
+	var menu: Button = Ui.button_secondary(Str.MENU, func() -> void:
 		_close_overlay()
-		_leave_game()))
+		_leave_game())
+	if has_next:
+		box.add_child(button_row([again, menu]))
+	else:
+		box.add_child(again)
+		box.add_child(menu)
 	_show_overlay(box, "results", true)
 	(focus if focus != null else again).grab_focus.call_deferred()
 
