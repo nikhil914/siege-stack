@@ -25,6 +25,7 @@ var level_index: int = 0
 var coach: Coach = Coach.OFF
 
 var _rival: SiegeAI
+var run_played: Dictionary = {}
 var _timer: Timer
 var _done: bool = false
 var _coach_fired: bool = false
@@ -57,19 +58,46 @@ var paid: int = 0
 var paid_lines: PackedStringArray = PackedStringArray()
 ## True for the daily siege, which saves no stars.
 var is_daily: bool = false
+## The day this battle started on, so one that runs past midnight still counts for it.
+var daily_day: int = 0
+## True for a Siege Run round, which saves no stars.
+var is_run: bool = false
+## The boost taken for this try (see SiegeHelp), or "".
+var help_id: String = ""
 
 
-func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: SiegeLevel = null) -> void:
+func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: SiegeLevel = null, run: Dictionary = {}, help: String = "") -> void:
 	balance = bal
 	level_index = level
 	is_daily = daily != null
-	game = SiegeGame.new(bal, daily if daily != null else bal.levels[level])
-	game.gear = Save.gear()
-	game.chapter = bal.chapter_of(level)
-	game.tank = Save.tank()
-	game.boss = SiegeBoss.for_level(bal, level) if daily == null else SiegeBoss.NONE
-	if ShotKind.opened(game.chapter).size() > 0:
-		game.loadout = ShotKind.loadout(game.chapter, Save.loadout(), TankKind.LOADOUT[game.tank])
+	daily_day = SiegeDaily.today()
+	is_run = not run.is_empty()
+	run_played = run
+	var lv: SiegeLevel = bal.levels[level]
+	if is_daily:
+		lv = daily
+	elif is_run:
+		lv = SiegeRun.level(bal, run)
+	game = SiegeGame.new(bal, lv)
+	if is_daily:
+		# The same for everyone: no upgrades, the first tank and the day's powers.
+		game.chapter = ShotKind.LAST_CHAPTER
+		game.loadout = SiegeDaily.daily_powers(daily_day)
+	else:
+		game.gear = Save.gear()
+		game.chapter = bal.chapter_of(level)
+		game.tank = Save.tank()
+		game.boss = SiegeBoss.for_level(bal, level)
+		help_id = help
+		game.boons = SiegeHelp.boons(help)
+		if is_run:
+			# Powers follow the player's own progress, not the level the round is built on.
+			game.chapter = bal.chapter_of(Save.next_level(bal.levels.size()))
+			game.boss = SiegeRun.boss(SiegeRun.round_of(run))
+			game.boons = SiegeRun.boons(run)
+			game.rival_might = SiegeRun.might(run)
+		if ShotKind.opened(game.chapter).size() > 0:
+			game.loadout = ShotKind.loadout(game.chapter, Save.loadout(), TankKind.LOADOUT[game.tank])
 	game.start()
 	_rival = SiegeAI.new(game)
 	coach = Coach.AIM if with_coach else Coach.OFF
@@ -79,8 +107,12 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: Siege
 
 ## What is new or unusual about this level, in a sentence or two. Empty for a plain level.
 func level_note() -> String:
+	if is_daily:
+		return Str.TWIST_TEXT[SiegeDaily.twist(daily_day)]
 	var lv: SiegeLevel = game.level
 	var parts: PackedStringArray = PackedStringArray()
+	if help_id != "":
+		parts.append(Str.NOTE_HELP % Str.HELP_NAMES[help_id])
 	if Str.NOTE_NEW_KIND.has(lv.new_kind):
 		parts.append(Str.NOTE_NEW_KIND[lv.new_kind])
 	var kinds: PackedInt32Array = game.kinds(SiegeGame.PLAYER)
@@ -89,7 +121,7 @@ func level_note() -> String:
 		for k: int in kinds:
 			words.append(balance.blocks[k].title)
 		parts.append(Str.NOTE_KINDS % Str.AND.join(words))
-	if not is_daily and level_index % maxi(balance.levels_per_chapter, 1) == 0:
+	if not is_run and level_index % maxi(balance.levels_per_chapter, 1) == 0:
 		var chapter: int = balance.chapter_of(level_index)
 		for k: int in range(1, ShotKind.COUNT):
 			if ShotKind.unlock_chapter(k, SiegeGame.PLAYER) == chapter and game.has_powers(SiegeGame.PLAYER):
@@ -120,6 +152,10 @@ func level_note() -> String:
 
 
 func level_title() -> String:
+	if is_daily:
+		return Str.DAILY_TITLE % Str.TWIST_NAMES[SiegeDaily.twist(daily_day)]
+	if is_run:
+		return "%s  %s" % [Str.RUN, Str.RUN_ROUND % SiegeRun.round_of(run_played)]
 	return "%s  %s" % [Str.LEVEL_N % (level_index + 1), game.level.title]
 
 
@@ -154,12 +190,17 @@ func _pay() -> void:
 	if is_daily:
 		paid = Armory.pay(won, false, game.stars(), 0)
 		Save.add_gold(paid)
+		var bonus: int = Save.finish_daily(daily_day, won, game.stars(), game.player_blocks_lost, game.marks)
+		if bonus > 0:
+			paid += bonus
+			paid_lines.append(Str.DAILY_PAID % [bonus, Save.daily_streak(daily_day)])
+	elif is_run:
 		if won:
-			var bonus: int = Save.win_daily(day)
-			if bonus > 0:
-				paid += bonus
-				paid_lines.append(Str.DAILY_PAID % [bonus, Save.daily_streak(day)])
+			paid = Save.win_run_round()
+		else:
+			Save.end_run()
 	else:
+		Save.count_result(level_index, won)
 		var before: int = Save.stars(level_index)
 		paid = Armory.pay(won, before == 0, game.stars(), maxi(0, game.stars() - before))
 		Save.add_gold(paid)
@@ -633,7 +674,7 @@ func _refresh() -> void:
 		sw.dim = off
 		sw.queue_redraw()
 		_style_kind(b, mode == Mode.PLACE and place_kind == k)
-	var chapter: int = balance.chapter_of(level_index)
+	var chapter: int = game.chapter
 	for n: int in _shot_buttons.size():
 		var k: int = _shot_ids[n]
 		var b: Button = _shot_buttons[n]
@@ -737,6 +778,7 @@ class ShotFace:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func _draw() -> void:
 		var tint: Color = Color(1, 1, 1, 0.35) if dim else Color.WHITE
@@ -750,11 +792,11 @@ class ShotFace:
 			_say(Str.SHOT_LOCKED % unlock, at, Ui.MUTED)
 			return
 		if left < 0:
-			BattleCanvas.draw_shot(self, at, kind, 12.0, 0.0, 0.0)
+			BattleCanvas.draw_shot(self, at, kind, 13.0, 0.0, 0.0, Transform2D.IDENTITY, tint.a)
 			return
 		# The Kite tilts nose up so its tail stays on the chip.
 		var kite: bool = kind == ShotKind.KITE
-		BattleCanvas.draw_shot(self, at + Vector2(-18.0 if kite else -22.0, 0.0), kind, 9.0 if kite else 12.0, -0.7 if kite else 0.0, 0.0)
+		BattleCanvas.draw_shot(self, at + Vector2(-18.0 if kite else -22.0, 0.0), kind, 9.0 if kite else 12.0, -0.7 if kite else 0.0, 0.0, Transform2D.IDENTITY, tint.a)
 		_say(Str.SHOT_LEFT % left, at + Vector2(18.0, 0.0), Ui.TEXT if left > 0 else Ui.MUTED)
 
 	## The top of the drawn figure, as wide as it is and a little taller, where the face is.

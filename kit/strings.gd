@@ -113,15 +113,93 @@ const NOTE_BOSS_REBUILD: String = "Boss: this keep rebuilds a block every %d tur
 const NOTE_BOSS_BARGE: String = "Boss: the rival's tower stands on a barge that drifts each turn."
 const DAILY: String = "Daily"
 const DAILY_HEAD: String = "Daily siege"
-const DAILY_NOTE: String = "One battle a day, the same all day. Win it for %d Gold and keep your streak going."
+const DAILY_NOTE: String = "One battle a day, the same for everyone. Win it for %d Gold or more and keep your streak going."
 const DAILY_DONE: String = "Won today. Come back tomorrow for a new siege."
 const DAILY_PLAY: String = "Play the daily siege"
 const DAILY_AGAIN: String = "Play it again"
 const DAILY_STREAK: String = "Streak: %d days"
 const DAILY_BUTTON: String = "Daily   %s"
 const DAILY_READY: String = "New siege ready"
+const DAILY_NEW: String = "New"
+const DAILY_WON: String = "Won"
 const DAILY_TITLE: String = "Daily siege: %s"
+const DAILY_FAIR: String = "Everyone fights with the Field Tank and no upgrades. Powers today: %s."
+const DAILY_FAIR_BARE: String = "Everyone fights with the Field Tank and no upgrades."
+const DAILY_AT_RISK: String = "You missed yesterday. Win today and your streak carries on."
+const DAILY_FORGIVES: String = "Miss a day and a win the next day saves your streak, once a week."
+const DAILY_SHARE: String = "Share"
+const DAILY_COPIED: String = "Copied. Paste it anywhere."
+const TWIST_NAMES: Array[String] = ["Iron only", "Timber only", "Gale", "Bare cannons", "Long shot", "Tall towers", "Beat the clock"]
+const TWIST_TEXT: Array[String] = [
+	"Both towers are built from iron alone.",
+	"Both towers are built from wood and beams alone.",
+	"The wind blows hard and shifts every turn.",
+	"No power shots for either side, only the Ball.",
+	"The rival's keep stands far away.",
+	"Both towers start six blocks high.",
+	"Win within 8 turns.",
+]
+## One mark per shot in a shared result: missed, hit, brought blocks down, felled the crown.
+const SHARE_MARKS: Array[String] = ["⬜", "🟦", "🟧", "👑"]
+const MARK_NAMES: Array[String] = ["Miss", "Hit", "Smash", "Crown"]
+const SHARE: String = "Siege Stack daily, %d %s %d\n%s  %s\n%s\n%s"
+const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+const CARD_SHOT: String = "1 shot"
+const CARD_SHOTS: String = "%d shots"
+const CARD_LOST: String = "%d blocks lost"
+const CARD_LOST_ONE: String = "1 block lost"
+const CARD_FIRST_TRY: String = "first try"
+const CARD_TRY: String = "try %d"
 const DAILY_PAID: String = "Daily siege: +%d Gold, streak %d"
+const RUN: String = "Siege Run"
+const RUN_BUTTON: String = "Siege Run   %s"
+const RUN_NEW: String = "New"
+const RUN_BEST: String = "Best %d"
+const RUN_ROUND: String = "Round %d"
+const RUN_BOSS_ROUND: String = "Round %d, boss"
+const RUN_NOTE: String = "Win battle after battle. Each win brings a boon that lasts for the run, and a harder rival. One loss ends it."
+const RUN_GEAR: String = "Your tank, powers and Armory upgrades come along. Each round won pays Gold."
+const RUN_BEST_LINE: String = "Best run: %d rounds won"
+const RUN_BEST_ONE: String = "Best run: 1 round won"
+const RUN_NO_BEST: String = "No rounds won yet"
+const RUN_START: String = "Start a run"
+const RUN_GO: String = "Fight round %d"
+const RUN_BOONS: String = "Your boons"
+const RUN_NO_BOONS: String = "None yet. Win a round to pick one."
+const RUN_PICK: String = "Pick a boon"
+const RUN_WON: String = "Round %d won"
+const RUN_OVER: String = "Run over"
+const RUN_SUMMARY: String = "Rounds won: %d"
+const RUN_RECORD: String = "A new best!"
+const RUN_AGAIN: String = "New run"
+const RUN_TASK: String = "Daily task done"
+const RUN_TASKS: String = "%d daily tasks done"
+const RUN_LATER: String = "Stop for now"
+const RUN_COUNT: String = "%s x%d"
+const BOON_NAMES: Dictionary = {
+	"blocks": "Sturdy blocks",
+	"crown": "Gilded crown",
+	"ball": "Heavy Ball",
+	"shove": "Big shove",
+	"steady": "Firm footing",
+	"guide": "Long sight",
+	"charge": "Spare powder",
+	"calm": "Calm air",
+	"taller": "Head start",
+	"sapper": "Sappers",
+}
+const BOON_TEXT: Dictionary = {
+	"blocks": "Your blocks get 20% more hit points.",
+	"crown": "Your crown gets 2 more hit points.",
+	"ball": "Your Ball deals 20% more damage.",
+	"shove": "Your shots shove blocks 12% further.",
+	"steady": "Rival shots shove your blocks 15% less.",
+	"guide": "Your aim guide is 30% longer.",
+	"charge": "One more charge of every power you bring.",
+	"calm": "Wind pushes your shots 30% less.",
+	"taller": "Start each battle with one more stone block.",
+	"sapper": "The rival's first blocks are 12% weaker.",
+}
 const TASKS_HEAD: String = "Today's tasks"
 const TASKS_NOTE: String = "%d Gold each. New tasks every day."
 const TASK_DONE: String = "Done"
@@ -189,6 +267,14 @@ const TURNS_TAKEN: String = "%d turns"
 const NEXT: String = "Next"
 const RETRY: String = "Retry"
 const MENU: String = "Levels"
+const HELP_HEAD: String = "A tough one. Take a boost for the next try?"
+const HELP_NAMES: Dictionary = {"sight": "Long sight", "powder": "Spare powder", "stone": "Head start"}
+const HELP_TEXT: Dictionary = {
+	"sight": "Aim guide +60%",
+	"powder": "+1 of each power",
+	"stone": "+1 stone block",
+}
+const NOTE_HELP: String = "Boost: %s."
 const TIP_TOPPLE: String = "Tip: keep the plumb line inside your tower. Place blocks back over the centre after a hit."
 const TIP_TURNS: String = "Tip: a heavier tower hits harder. Place iron or stone, then fire in the same turn."
 const TIP_SHOT: String = "Tip: wind pushes every shot. Watch the chevrons and the clouds before you let go."

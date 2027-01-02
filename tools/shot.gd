@@ -161,11 +161,13 @@ func _run() -> void:
 	sv.data["gold"] = 260
 	sv.data["gear"] = {"ball": 3, "boulder": 2, "keep": 2}
 	_main.call("show_armory")
+	await _scroll(800)
 	await _snap(out + "/20-armory.png")
 	for i: int in 63:
 		sv.data["stars"][str(i)] = 1
 	sv.data["loadout"] = [ShotKind.HOMING, ShotKind.DRILL, ShotKind.REPAIR]
 	_main.call("show_armory")
+	await _scroll(640)
 	await _snap(out + "/21-loadout.png")
 	_main.call("start_game", 63)
 	await _snap(out + "/22-new-shot-chips.png", 40)
@@ -182,14 +184,36 @@ func _run() -> void:
 	sv.data["task_day"] = -1
 	_main.call("show_daily")
 	await _snap(out + "/25-daily.png")
+	sv.call("finish_daily", SiegeDaily.today(), true, 2, 1, [0, 1, 2, 1, 3])
+	_main.call("show_daily")
+	await _snap(out + "/29-daily-result.png")
 	var dscroll: Node = _main.find_children("*", "ScrollContainer", true, false)[0]
 	(dscroll as ScrollContainer).scroll_vertical = 2000
 	await _snap(out + "/26-daily-chests.png")
+	_main.call("show_title")
+	await _snap(out + "/30-title-run.png")
+	sv.data["run"] = {"seed": 7, "round": 4, "boons": {"ball": 2, "steady": 1}, "offer": ["calm", "taller", "sapper"]}
+	sv.data["run_best"] = 6
+	_main.call("show_run")
+	await _snap(out + "/31-siege-run.png")
+	sv.data["losses"] = {"22": 2}
+	_main.call("start_game", 22)
+	v = _view()
+	(v.get("game") as SiegeGame).state = SiegeGame.State.LOST
+	v.call("_check_end")
+	await _snap(out + "/32-help.png", 90)
 	_main.call("start_game", 19)
 	await _snap(out + "/27-boss-wall.png", 40)
 	_main.call("start_game", 39)
 	await _snap(out + "/28-boss-barge.png", 40)
 	quit()
+
+
+## Scrolls the open menu down.
+func _scroll(to: int) -> void:
+	await process_frame
+	await process_frame
+	(_main.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).scroll_vertical = to
 
 
 ## A shot from `side` that flies straight at block `index` of the other tower.

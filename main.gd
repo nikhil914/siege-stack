@@ -54,25 +54,34 @@ func levels_per_chapter() -> int:
 
 ## True while the game on screen is the daily siege.
 var _daily: bool = false
+## True while the game on screen is a Siege Run round.
+var _in_run: bool = false
+## The boost picked for the battle about to start, used once.
+var _help: String = ""
 
 
 func make_game(level: int) -> Control:
 	var view: BattleView = BattleView.new()
-	if _daily:
-		view.setup(balance, level, false, SiegeDaily.daily_level(balance, SiegeDaily.today(), level))
+	if _in_run:
+		view.setup(balance, level, false, null, Save.siege_run())
+	elif _daily:
+		view.setup(balance, level, false, SiegeDaily.daily_level(balance, SiegeDaily.today()))
 	else:
-		view.setup(balance, level, not Save.tutorial_done() and level == 0)
+		view.setup(balance, level, not Save.tutorial_done() and level == 0, null, {}, _help)
+		_help = ""
 	return view
 
 
 func show_title() -> void:
 	_daily = false
+	_in_run = false
 	super()
 	_offer_update()
 
 
 func show_levels() -> void:
 	_daily = false
+	_in_run = false
 	super()
 
 
@@ -80,8 +89,16 @@ func title_buttons(box: VBoxContainer) -> void:
 	if Save.has_progress():
 		var day: int = SiegeDaily.today()
 		var sub: String = Str.DAILY_STREAK % Save.daily_streak(day) if Save.daily_won_today(day) else Str.DAILY_READY
-		box.add_child(Ui.button_secondary(Str.DAILY_BUTTON % sub, show_daily))
-		box.add_child(Ui.button_secondary("%s   %s" % [Str.ARMORY, Str.GOLD % Save.gold()], show_armory))
+		if Save.is_unlocked(SiegeRun.OPENS_AT):
+			var short: String = Str.DAILY_WON if Save.daily_won_today(day) else Str.DAILY_NEW
+			box.add_child(button_row([Ui.button_secondary(Str.DAILY_BUTTON % short, show_daily),
+					Ui.button_secondary(Str.RUN_BUTTON % (Str.RUN_BEST % Save.run_best() if Save.run_best() > 0 else Str.RUN_NEW), show_run)]))
+		else:
+			box.add_child(Ui.button_secondary(Str.DAILY_BUTTON % sub, show_daily))
+
+
+func beside_settings() -> Button:
+	return Ui.button_secondary("%s   %s" % [Str.ARMORY, Str.GOLD % Save.gold()], show_armory) if Save.has_progress() else null
 
 
 func _on_update_changed() -> void:
@@ -130,7 +147,7 @@ func go_back() -> void:
 
 
 func _daily_index() -> int:
-	return Save.daily_index(SiegeDaily.today(), Save.next_level(level_count()))
+	return SiegeDaily.daily_index(SiegeDaily.today(), levels_per_chapter())
 
 
 func start_daily() -> void:
@@ -140,6 +157,11 @@ func start_daily() -> void:
 
 func _start_daily_game(index: int) -> void:
 	_daily = true
+	_host_game(index)
+
+
+## Puts a daily siege or a run round on screen, without touching the last level played.
+func _host_game(index: int) -> void:
 	_set_screen("game", 0)
 	_level = index
 	_game = make_game(index)
@@ -152,6 +174,33 @@ func _start_daily_game(index: int) -> void:
 	_art.visible = false
 
 
+## After a few losses in a row, two boosts to pick from. Retry below them goes on without one.
+func lose_help(box: VBoxContainer) -> bool:
+	var powers: bool = not ShotKind.opened(balance.chapter_of(_level)).is_empty()
+	var ids: Array[String] = SiegeHelp.offer(Save.losses(_level), powers)
+	if ids.is_empty():
+		return false
+	box.add_child(Ui.label(Str.HELP_HEAD, Ui.FONT_SMALL, Ui.TEXT))
+	var picks: Array[Button] = []
+	for v: String in ids:
+		var id: String = v
+		picks.append(_choice(str(Str.HELP_NAMES[id]), str(Str.HELP_TEXT[id]), func() -> void:
+			_help = id
+			start_game(_level)))
+	box.add_child(button_row(picks))
+	return true
+
+
+func leave_label() -> String:
+	if _in_run:
+		return Str.RUN
+	return Str.DAILY if _daily else Str.MENU
+
+
+func can_restart() -> bool:
+	return not _in_run
+
+
 func start_game(level: int) -> void:
 	if _daily:
 		_start_daily_game(level)
@@ -160,24 +209,28 @@ func start_game(level: int) -> void:
 
 
 func _on_finished(won: bool, stars: int, text: String) -> void:
+	if _in_run:
+		_on_run_finished(won)
+		return
 	if not _daily:
 		super(won, stars, text)
 		return
 	Sfx.play("win" if won else "lose")
 	Sfx.pattern("win" if won else "lose")
 	var info: Dictionary = _game.call("result_info")
-	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	var box: VBoxContainer = Ui.vbox(Ui.S2 if won else Ui.S3)
 	box.add_child(Ui.label(str(info.get("head", "")), Ui.FONT_BIG, Ui.GOLD if won else Ui.BAD))
-	box.add_child(Ui.label(Str.DAILY_HEAD, Ui.FONT, Ui.MUTED))
+	if not won:
+		box.add_child(Ui.label(Str.DAILY_HEAD, Ui.FONT, Ui.MUTED))
 	var reward: String = str(info.get("reward", ""))
 	if reward != "":
-		var r: Label = Ui.label(reward, Ui.FONT, Ui.GOLD)
+		var r: Label = Ui.label(reward, Ui.FONT_SMALL, Ui.GOLD)
 		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(r)
 	box.add_child(Ui.spacer())
 	var again: Button = Ui.button(Str.RETRY if not won else Str.DAILY_AGAIN, func() -> void:
 		_close_overlay()
-		_start_daily_game(_level))
+		_start_daily_game(_daily_index()))
 	if won:
 		Ui.style_secondary(again)
 	var back: Button = Ui.button(Str.DAILY, func() -> void:
@@ -185,17 +238,183 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 		show_daily())
 	if not won:
 		Ui.style_secondary(back)
-	box.add_child(back if won else again)
-	box.add_child(again if won else back)
+	if won:
+		_add_card(box, int(_game.get("daily_day")), again)
+		box.add_child(Ui.spacer())
+		box.add_child(back)
+	else:
+		box.add_child(again)
+		box.add_child(back)
 	_show_overlay(box, "daily_results", true)
 	(back if won else again).grab_focus.call_deferred()
 
 
 func _leave_game() -> void:
+	if _in_run:
+		show_run()
+		return
 	if _daily:
 		show_daily()
 		return
 	super()
+
+
+# --- Siege Run ---
+
+
+func start_run_round() -> void:
+	_close_overlay()
+	if Save.siege_run().is_empty():
+		Save.start_run(randi())
+	_in_run = true
+	_host_game(SiegeRun.level_index(Save.siege_run(), level_count()))
+
+
+## Best run, the run in progress with its boons, and the way on.
+func show_run() -> void:
+	_daily = false
+	_in_run = false
+	_set_screen("run")
+	var run: Dictionary = Save.siege_run()
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(_top_bar(Str.RUN, show_title))
+	var best: int = Save.run_best()
+	var best_text: String = Str.RUN_BEST_LINE % best
+	if best <= 1:
+		best_text = Str.RUN_BEST_ONE if best == 1 else Str.RUN_NO_BEST
+	box.add_child(Ui.label(best_text, Ui.FONT, Ui.GOLD))
+	var focus: Button
+	if run.is_empty():
+		box.add_child(Ui.label(Str.RUN_NOTE, Ui.FONT, Ui.TEXT))
+		box.add_child(Ui.label(Str.RUN_GEAR, Ui.FONT_SMALL, Ui.MUTED))
+		box.add_child(Ui.spacer())
+		focus = Ui.button(Str.RUN_START, start_run_round, 720.0)
+		focus.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(focus)
+	else:
+		var round_no: int = SiegeRun.round_of(run)
+		box.add_child(Ui.label((Str.RUN_BOSS_ROUND if SiegeRun.is_boss(round_no) else Str.RUN_ROUND) % round_no, Ui.FONT_BIG, Ui.TEXT))
+		box.add_child(_boon_list(run))
+		box.add_child(Ui.spacer())
+		if not (run["offer"] as Array).is_empty():
+			box.add_child(Ui.label(Str.RUN_PICK, Ui.FONT, Ui.GOLD))
+			var row: HBoxContainer = Ui.hbox(Ui.S2)
+			_add_boons(row, run, start_run_round)
+			for b: Control in row.get_children():
+				b.custom_minimum_size.y = 168
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			box.add_child(row)
+			focus = row.get_child(0)
+		else:
+			focus = Ui.button(Str.RUN_GO % round_no, start_run_round, 720.0)
+			focus.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			box.add_child(focus)
+	box.add_child(Ui.spacer())
+	_root.add_child(box)
+	_fade_in(box)
+	focus.grab_focus.call_deferred()
+
+
+func _boon_list(run: Dictionary) -> Control:
+	var words: PackedStringArray = PackedStringArray()
+	for id: String in SiegeRun.BOONS:
+		var n: int = int(SiegeRun.boons(run).get(id, 0))
+		if n > 0:
+			words.append(str(Str.BOON_NAMES[id]) if n == 1 else Str.RUN_COUNT % [Str.BOON_NAMES[id], n])
+	var box: VBoxContainer = Ui.vbox(Ui.S1)
+	box.add_child(Ui.label(Str.RUN_BOONS, Ui.FONT, Ui.MUTED))
+	box.add_child(Ui.label(Str.RUN_NO_BOONS if words.is_empty() else ", ".join(words), Ui.FONT_SMALL, Ui.TEXT))
+	return box
+
+
+## One button per boon on offer. Picking one saves it and calls `after`.
+func _add_boons(box: Container, run: Dictionary, after: Callable) -> void:
+	for v: Variant in run.get("offer", []):
+		var id: String = str(v)
+		box.add_child(_choice(str(Str.BOON_NAMES[id]), str(Str.BOON_TEXT[id]), func() -> void:
+			Save.take_boon(id)
+			after.call()))
+
+
+## A button with a name and a line on what it does.
+func _choice(title: String, text: String, on_press: Callable) -> Button:
+	var b: Button = Ui.button_secondary("", on_press)
+	b.custom_minimum_size = Vector2(0, 140)
+	b.accessibility_name = "%s. %s" % [title, text]
+	var words: VBoxContainer = Ui.vbox(0)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	words.offset_left = Ui.S2
+	words.offset_right = -Ui.S2
+	words.add_child(Ui.label(title, Ui.FONT, Ui.GOLD))
+	words.add_child(Ui.label(text, Ui.FONT_SMALL, Ui.TEXT))
+	for c: Control in [words, words.get_child(0), words.get_child(1)]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(words)
+	return b
+
+
+func _on_run_finished(won: bool) -> void:
+	Sfx.play("win" if won else "lose")
+	Sfx.pattern("win" if won else "lose")
+	var played: Dictionary = _game.get("run_played")
+	var round_no: int = SiegeRun.round_of(played)
+	var paid: int = int(_game.get("paid"))
+	var reward: String = Str.GOLD_EARNED % paid if paid > 0 else ""
+	var tasks_done: int = (_game.get("paid_lines") as PackedStringArray).size()
+	if tasks_done > 0:
+		reward += "   " + (Str.RUN_TASK if tasks_done == 1 else Str.RUN_TASKS % tasks_done)
+	var box: VBoxContainer = Ui.vbox(Ui.S2)
+	box.add_child(Ui.label(Str.RUN_WON % round_no if won else Str.RUN_OVER, Ui.FONT_BIG, Ui.GOLD if won else Ui.BAD))
+	if reward != "":
+		box.add_child(Ui.label(reward, Ui.FONT_SMALL, Ui.GOLD))
+	var focus: Button
+	if won:
+		box.add_child(Ui.spacer())
+		var run: Dictionary = Save.siege_run()
+		if (run["offer"] as Array).is_empty():
+			focus = Ui.button(Str.RUN_GO % SiegeRun.round_of(run), start_run_round)
+			box.add_child(focus)
+		else:
+			box.add_child(Ui.label(Str.RUN_PICK, Ui.FONT, Ui.TEXT))
+			var at: int = box.get_child_count()
+			_add_boons(box, run, start_run_round)
+			focus = box.get_child(at)
+		box.add_child(Ui.spacer())
+		box.add_child(Ui.button_secondary(Str.RUN_LATER, show_run))
+	else:
+		box.add_child(Ui.label(Str.RUN_SUMMARY % (round_no - 1), Ui.FONT, Ui.TEXT))
+		if bool(played.get("record", false)):
+			box.add_child(Ui.label(Str.RUN_RECORD, Ui.FONT, Ui.GOLD))
+		box.add_child(_boon_list(played))
+		box.add_child(Ui.spacer())
+		focus = Ui.button(Str.RUN_AGAIN, start_run_round)
+		box.add_child(focus)
+		box.add_child(Ui.button_secondary(Str.RUN, show_run))
+	_show_overlay(box, "run_results", true)
+	focus.grab_focus.call_deferred()
+
+
+# --- Daily ---
+
+
+## The day's result and a button to share it, next to `beside`.
+func _add_card(box: VBoxContainer, day: int, beside: Button) -> void:
+	var card: Dictionary = Save.daily_card(day)
+	box.add_child(DailyCard.new(card))
+	var note: Label = Ui.label("", Ui.FONT_SMALL, Ui.GOOD)
+	note.visible = false
+	note.accessibility_live = DisplayServer.LIVE_POLITE
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	row.add_child(Ui.button_secondary(Str.DAILY_SHARE, func() -> void:
+		if not Sharing.share(SiegeDaily.share_text(day, card)):
+			note.text = Str.DAILY_COPIED
+			note.visible = true))
+	row.add_child(beside)
+	for b: Button in row.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(row)
+	box.add_child(note)
 
 
 ## The daily siege, today's three tasks and the chest progress of each chapter reached.
@@ -221,19 +440,26 @@ func show_daily() -> void:
 
 	var siege: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
 	var sbox: VBoxContainer = Ui.vbox(Ui.S1)
-	var index: int = _daily_index()
-	sbox.add_child(Ui.label(Str.DAILY_TITLE % level_name(index), Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var twist: int = SiegeDaily.twist(day)
+	sbox.add_child(Ui.label(Str.DAILY_TITLE % Str.TWIST_NAMES[twist], Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	sbox.add_child(Ui.label(Str.TWIST_TEXT[twist], Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var powers: PackedStringArray = PackedStringArray()
+	for k: int in SiegeDaily.daily_powers(day):
+		powers.append(Str.SHOTS[k])
+	sbox.add_child(Ui.label(Str.DAILY_FAIR_BARE if powers.is_empty() else Str.DAILY_FAIR % ", ".join(powers), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	var won: bool = Save.daily_won_today(day)
 	var streak: int = Save.daily_streak(day)
-	var next_streak: int = SiegeDaily.streak_after(int(Save.get_value("daily_won", -1)), int(Save.get_value("daily_streak", 0)), day)
-	var note: Label = Ui.label(Str.DAILY_DONE if won else Str.DAILY_NOTE % SiegeDaily.daily_pay(next_streak), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	var note: Label = Ui.label(Str.DAILY_DONE if won else Str.DAILY_NOTE % SiegeDaily.daily_pay(Save.daily_streak_next(day), 1), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sbox.add_child(note)
-	sbox.add_child(Ui.label(Str.DAILY_STREAK % streak, Ui.FONT_SMALL, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT))
+	sbox.add_child(Ui.label("%s   %s" % [Str.DAILY_STREAK % streak, Str.DAILY_AT_RISK if Save.daily_at_risk(day) else Str.DAILY_FORGIVES], Ui.FONT_SMALL, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT))
 	var play: Button = Ui.button(Str.DAILY_AGAIN if won else Str.DAILY_PLAY, start_daily)
 	if won:
 		Ui.style_secondary(play)
-	sbox.add_child(play)
+	if won and Save.daily_card(day).has("marks"):
+		_add_card(sbox, day, play)
+	else:
+		sbox.add_child(play)
 	siege.add_child(Ui.margin(sbox, Ui.S2))
 	list.add_child(siege)
 
@@ -269,9 +495,10 @@ func show_daily() -> void:
 		row.add_child(name)
 		for i: int in SiegeDaily.CHEST_STARS.size():
 			var open: bool = Save.chest_open(c, i)
-			var chest: Label = Ui.label("%d" % SiegeDaily.CHEST_PAY[i], Ui.FONT_SMALL, Ui.GOOD if open else Ui.MUTED)
+			var chest: Label = Ui.label("%d" % SiegeDaily.CHEST_PAY[i], Ui.FONT_SMALL, Ui.GOOD if open else Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 			chest.autowrap_mode = TextServer.AUTOWRAP_OFF
 			chest.custom_minimum_size = Vector2(90, 0)
+			row.add_child(Sprites.picture(Sprites.icon("chest_open" if open else "chest_closed"), 56.0, not open))
 			row.add_child(chest)
 		cbox.add_child(row)
 	chests.add_child(Ui.margin(cbox, Ui.S2))
@@ -289,7 +516,13 @@ func show_armory() -> void:
 	_set_screen("armory")
 	var box: VBoxContainer = Ui.vbox(Ui.S2)
 	box.add_child(_top_bar(Str.ARMORY, show_title))
-	box.add_child(Ui.label(Str.GOLD % Save.gold(), Ui.FONT_BIG, Ui.GOLD))
+	var purse: HBoxContainer = Ui.hbox(Ui.S1)
+	purse.alignment = BoxContainer.ALIGNMENT_CENTER
+	purse.add_child(Sprites.picture(Sprites.icon("coin"), 56.0))
+	var gold: Label = Ui.label(Str.GOLD % Save.gold(), Ui.FONT_BIG, Ui.GOLD)
+	gold.autowrap_mode = TextServer.AUTOWRAP_OFF
+	purse.add_child(gold)
+	box.add_child(purse)
 	box.add_child(Ui.label(Str.ARMORY_NOTE, Ui.FONT_SMALL, Ui.MUTED))
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -323,10 +556,11 @@ func _armory_row(id: String, chapter: int) -> PanelContainer:
 	var lvl: int = Save.gear_level(id)
 	var panel: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
 	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	var open: bool = Armory.is_open(id, chapter)
+	row.add_child(Sprites.picture(Sprites.item(id), 96.0, not open))
 	var words: VBoxContainer = Ui.vbox(0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_child(Ui.label(title, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
-	var open: bool = Armory.is_open(id, chapter)
 	var sub: String = Str.ARMORY_LEVEL % [lvl, Armory.MAX_LEVEL] if open else Str.ARMORY_LOCKED % (ShotKind.unlock_chapter(kind, SiegeGame.PLAYER) + 1)
 	words.add_child(Ui.label(sub, Ui.FONT_SMALL, Ui.GOLD if open else Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	var what: Label = Ui.label(str(Str.ARMORY_TEXT[id]), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
@@ -364,11 +598,7 @@ func _tank_panel(chapter: int) -> PanelContainer:
 	for t: int in TankKind.COUNT:
 		var tank: int = t
 		var row: HBoxContainer = Ui.hbox(Ui.S2)
-		var swatch: ColorRect = ColorRect.new()
-		swatch.color = TankKind.HULL[t]
-		swatch.custom_minimum_size = Vector2(28, 28)
-		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(swatch)
+		row.add_child(Sprites.picture(Sprites.tank(t), 144.0, not TankKind.is_open(t, chapter)))
 		var words: VBoxContainer = Ui.vbox(0)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var open: bool = TankKind.is_open(t, chapter)
@@ -434,6 +664,9 @@ func _loadout_panel(chapter: int) -> PanelContainer:
 				now.append(kind)
 				Save.set_loadout(now)
 				show_armory())
+		b.icon = Sprites.shot(kind)
+		b.add_theme_constant_override("icon_max_width", 56)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		b.toggle_mode = true
 		b.button_pressed = on
 		b.accessibility_name = Str.LOADOUT_A11Y % [Str.SHOTS[k], Str.LOADOUT_ON if on else Str.LOADOUT_OFF]

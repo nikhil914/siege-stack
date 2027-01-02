@@ -20,7 +20,7 @@ The page is served from the separate public repo `nikhil914/nikhil914.github.io`
 
 ## Content rating (IARC questionnaire)
 
-- Email for the certificate: your contact email
+- Email for the certificate: redbrickdev914@gmail.com
 - Category: Game
 
 | Question | Answer | Basis |
@@ -62,6 +62,7 @@ Basis:
 - The released bundle asks for one permission, `VIBRATE`. There is no internet permission.
 - Progress and settings are written only to `user://save.json` in the app's own storage (`kit/save.gd`). Android backup is off (`allowBackup` is false).
 - The daily siege reads the phone's date on the device and sends nothing.
+- Share hands the daily result, as text, to the app the player picks on the phone's share sheet. The game itself sends nothing.
 - From the first version after 1.9.2, the game asks the Play Store app on the phone whether an update is out. The Play Store does the network traffic, so the game still needs no internet permission. Google says the library uses device metadata, the app version and the list of installed modules, encrypted, not passed to third parties and deleted after a fixed period ([source](https://developer.android.com/guide/playcore/in-app-updates#data-safety)). None of these is a data type on the form as we read it, so the answer stays No. Google leaves that decision to the developer.
 - Settings > Privacy policy opens the page in the phone's browser. The game passes no data along.
 

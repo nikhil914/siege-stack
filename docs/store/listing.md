@@ -30,7 +30,8 @@ WHAT'S INSIDE
 - A crew of five by your tower. Four of them bring power shots: Boulder, Firepot, Kite and Splitter.
 - Six more powers of your own, from the Homing Missile and the Drill to the Airstrike and the Repair Kit.
 - The Armory: spend the Gold you win on upgrades and tanks. There are five tanks, from the Field Tank you start with to the Siege Tank.
-- A daily siege with a streak, three daily tasks and chapter chests.
+- A daily siege that is the same for everyone, with a new twist each day, a streak and a result to share. Three daily tasks and chapter chests.
+- Siege Run: an endless mode where every win brings a boon and a harder rival.
 - Three stars to earn on every level.
 
 PLAY YOUR WAY
@@ -62,7 +63,7 @@ First release on Google Play.
 
 ## Contact details
 
-- Email: your developer contact email (required, shown publicly)
+- Email: redbrickdev914@gmail.com (required, shown publicly)
 - Website: https://nikhil914.github.io/ (the GitHub repo link would stop working if the repo is made private)
 - Privacy policy URL: https://nikhil914.github.io/siege-stack/privacy/
 

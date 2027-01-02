@@ -14,6 +14,8 @@ const LOADOUT: int = 3
 const PLAYER_ONLY: int = HOMING
 ## Chapter index (0 = chapter 1) in which each kind unlocks for the player.
 const UNLOCK: Array[int] = [0, 1, 2, 3, 4, 1, 2, 3, 4, 5, 6]
+## Chapter index by which every kind is open with its full charges.
+const LAST_CHAPTER: int = 9
 ## Multipliers on the Ball's launch speed, gravity, wind, damage and push.
 const SPEED: Array[float] = [1.0, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.25, 1.0, 1.0]
 const GRAVITY: Array[float] = [1.0, 1.25, 1.0, 0.75, 1.0, 1.0, 1.0, 1.0, 0.6, 1.0, 1.0]
