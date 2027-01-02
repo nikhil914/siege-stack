@@ -51,17 +51,11 @@ func _tower(x: float, g: float, banner: Color, forked: bool, kinds: Array) -> vo
 	var cw: float = u
 	var ch: float = u * 0.7
 	y -= ch
-	var crown: PackedVector2Array = PackedVector2Array([
-		Vector2(x - cw * 0.5, y + ch), Vector2(x + cw * 0.5, y + ch), Vector2(x + cw * 0.5, y),
-		Vector2(x + cw * 0.28, y + ch * 0.38), Vector2(x, y), Vector2(x - cw * 0.28, y + ch * 0.38), Vector2(x - cw * 0.5, y)])
-	draw_colored_polygon(crown, Ui.GOLD)
-	var edge: PackedVector2Array = crown.duplicate()
-	edge.append(crown[0])
-	draw_polyline(edge, BlockArt.INK, 4.0, true)
+	Regalia.draw_crown(self, Rect2(x - cw * 0.5, y, cw, ch), u, "" if forked else Save.worn("crown"), Ui.GOLD)
 	var pole_top: Vector2 = Vector2(x + (cw * 0.7 if not forked else -cw * 0.7), y - u * 0.9)
 	var pole_base: Vector2 = Vector2(pole_top.x, y + ch)
 	draw_line(pole_base, pole_top, BlockArt.INK, 5.0)
-	Banner.draw_flag(self, pole_top, u * 0.75, u * 0.45, banner, forked, _t)
+	Banner.draw_flag(self, pole_top, u * 0.75, u * 0.45, banner, forked, _t, 0.0, Save.worn("banner"))
 
 
 ## A crew member standing at feet, h pixels tall, gently bobbing unless motion is reduced.

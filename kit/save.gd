@@ -49,6 +49,12 @@ static func defaults() -> Dictionary:
 		"task_progress": {},
 		"task_paid": [],
 		"chests": [],
+		"trophies": [],
+		"crown": "",
+		"banner": "",
+		"streak_best": 0,
+		"tasks_done": 0,
+		"untouched": 0,
 		"update_later_code": 0,
 		"update_later_at": 0,
 		"update_immediate_code": 0,
@@ -87,6 +93,7 @@ static func migrate(old: Dictionary) -> Dictionary:
 	d["tanks"] = owned
 	d["tank"] = int(d["tank"]) if (d["tank"] is int or d["tank"] is float) and owned.has(int(d["tank"])) else TankKind.FIELD
 	for key: String in ["daily_won", "daily_streak", "daily_pick_day", "daily_pick", "task_day",
+			"streak_best", "tasks_done", "untouched",
 			"update_later_code", "update_later_at", "update_immediate_code"]:
 		if not (d[key] is int or d[key] is float):
 			d[key] = defaults()[key]
@@ -94,13 +101,17 @@ static func migrate(old: Dictionary) -> Dictionary:
 	if not (d["daily_forgiven"] is int or d["daily_forgiven"] is float):
 		d["daily_forgiven"] = -1
 	d["daily_forgiven"] = int(d["daily_forgiven"])
+	d["streak_best"] = maxi(d["streak_best"], d["daily_streak"])
+	d["tasks_done"] = maxi(d["tasks_done"], (d["task_paid"] as Array).size() if d["task_paid"] is Array else 0)
+	for key: String in ["crown", "banner"]:
+		d[key] = str(d[key]) if d[key] is String else ""
 	d["run"] = SiegeRun.clean(d["run"])
 	if not (d["losses"] is Dictionary):
 		d["losses"] = {}
 	d["run_best"] = maxi(0, int(d["run_best"])) if (d["run_best"] is int or d["run_best"] is float) else 0
 	if not (d["daily_card"] is Dictionary):
 		d["daily_card"] = {}
-	for key: String in ["task_ids", "task_paid", "chests"]:
+	for key: String in ["task_ids", "task_paid", "chests", "trophies"]:
 		if not (d[key] is Array):
 			d[key] = []
 	if not (d["task_progress"] is Dictionary):
@@ -417,6 +428,7 @@ func finish_daily(day: int, won: bool, stars_won: int, lost: int, marks: Array) 
 			data["daily_forgiven"] = day - 1
 		data["daily_won"] = day
 		data["daily_streak"] = streak
+		data["streak_best"] = maxi(int(data.get("streak_best", 0)), streak)
 		pay = SiegeDaily.daily_pay(streak, stars_won)
 		data["gold"] = gold() + pay
 	flush()
@@ -456,6 +468,7 @@ func add_task_gains(day: int, gains: Dictionary, has_tanks: bool, has_powers: bo
 			done.append(id)
 	data["task_progress"] = p
 	data["task_paid"] = paid
+	data["tasks_done"] = int(data.get("tasks_done", 0)) + done.size()
 	data["gold"] = gold() + SiegeDaily.TASK_PAY * done.size()
 	flush()
 	return done
@@ -487,6 +500,35 @@ func chapter_stars(chapter: int, per: int) -> int:
 	for i: int in range(chapter * per, (chapter + 1) * per):
 		total += stars(i)
 	return total
+
+
+# --- Trophies ---
+
+
+func has_trophy(key: String) -> bool:
+	return (data.get("trophies", []) as Array).has(key)
+
+
+## Grants everything play has earned so far. Returns the keys that are new.
+func claim_trophies(levels_per_chapter: int) -> Array[String]:
+	var owned: Array = data.get("trophies", [])
+	var fresh: Array[String] = Trophies.due(Trophies.facts(data, levels_per_chapter), owned)
+	if not fresh.is_empty():
+		owned.append_array(fresh)
+		data["trophies"] = owned
+		flush()
+	return fresh
+
+
+## The crown or banner worn, or "" for the plain one.
+func worn(kind: String) -> String:
+	var id: String = str(data.get(kind, ""))
+	return id if has_trophy(Trophies.key(kind, id)) else ""
+
+
+func wear(kind: String, id: String) -> void:
+	if id == "" or has_trophy(Trophies.key(kind, id)):
+		set_value(kind, id)
 
 
 # --- Siege Run ---

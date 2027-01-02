@@ -302,6 +302,79 @@ const CLOSE_LEAN: String = "So close: the rival's tower leaned %d%% of the way o
 const WIN_HEAD: String = "Victory"
 const LOSE_HEAD: String = "Your crown fell"
 const LOSE_TURNS_HEAD: String = "Out of turns"
+const TROPHIES: String = "Trophies"
+const TROPHY_COUNT: String = "%d of %d"
+const TROPHY_NOTE: String = "Earned by playing, never bought. Crowns and banners change looks only."
+const TROPHY_HEADS: Dictionary = {"crown": "Crowns", "banner": "Banners", "feat": "Achievements"}
+const TROPHY_PLAIN: Dictionary = {"crown": "Gold crown", "banner": "Blue banner"}
+const TROPHY_NAMES: Dictionary = {
+	"crown:leaf": "Oak crown",
+	"crown:spike": "Iron crown",
+	"crown:jewel": "Jewel crown",
+	"crown:star": "Night crown",
+	"crown:sun": "Sun crown",
+	"crown:flame": "Ember crown",
+	"crown:moon": "Moon crown",
+	"crown:bolt": "Storm crown",
+	"banner:chevron": "Chevron banner",
+	"banner:cross": "Cross banner",
+	"banner:stripes": "Striped banner",
+	"banner:tower": "Tower banner",
+	"banner:waves": "River banner",
+	"banner:rays": "Dawn banner",
+	"banner:swords": "Marcher's banner",
+	"banner:diamonds": "Diamond banner",
+	"feat:first_win": "Crown down",
+	"feat:ten_keeps": "Ten keeps",
+	"feat:halfway": "Halfway there",
+	"feat:kingdom": "The whole kingdom",
+	"feat:polish": "Clean work",
+	"feat:perfectionist": "Perfectionist",
+	"feat:star_keeper": "Star keeper",
+	"feat:every_star": "Every last star",
+	"feat:captain": "Captain's hat",
+	"feat:five_captains": "Five hats",
+	"feat:two_days": "Back again",
+	"feat:week": "Week on the wall",
+	"feat:march": "On the march",
+	"feat:long_march": "The long march",
+	"feat:chest": "Treasure",
+	"feat:tinker": "Tinkerer",
+	"feat:master": "Master smith",
+	"feat:full_yard": "Full yard",
+	"feat:tasks": "Odd jobs",
+	"feat:untouched": "Not a scratch",
+}
+## How each kind of entry is earned. {n} is its goal.
+const TROPHY_HOW: Dictionary = {
+	"levels": "Win {n} different levels",
+	"threes": "Win 3 stars on {n} levels",
+	"stars": "Collect {n} stars",
+	"streak": "Reach a {n} day daily streak",
+	"run": "Win {n} rounds in one Siege Run",
+	"upgrades": "Buy {n} Armory upgrades",
+	"best_gear": "Take one Armory item to level {n}",
+	"tanks": "Own all {n} tanks",
+	"tasks": "Finish {n} daily tasks",
+}
+const TROPHY_HOW_CAPTAIN: String = "Beat %s on level %d"
+const TROPHY_HOW_FEATS: Dictionary = {
+	"first_win": "Win your first level",
+	"captain": "Beat a Redthorn captain",
+	"five_captains": "Beat 5 Redthorn captains",
+	"chest": "Open a chapter chest",
+	"untouched": "Win level 6 or later without losing a block",
+}
+const TROPHY_PROGRESS: String = "%s (%d of %d)"
+const TROPHY_WORN: String = "In use"
+const TROPHY_WEAR: String = "Tap to use"
+const TROPHY_LOCKED: String = "Locked"
+const TROPHY_DONE: String = "Done"
+const TROPHY_NEW: String = "Trophy earned"
+const TROPHIES_NEW: String = "%d trophies earned"
+const TROPHY_MORE: String = "and %d more"
+const TROPHIES_OPEN: String = "See trophies"
+const OK: String = "OK"
 const DUEL: String = "Duel"
 const DUEL_NOTE: String = "Two players, one phone. Blue is on the left, Red on the right. Both get the same tower, blocks and powers, and no upgrades. Whoever goes second gets one extra block."
 const DUEL_START: String = "Start"
