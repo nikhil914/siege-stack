@@ -351,6 +351,18 @@ const A11Y_STARS: String = "%d of 3 stars"
 const A11Y_PAUSE: String = "Pause"
 const A11Y_BACK: String = "Back"
 const A11Y_LEVEL: String = "Level %d, %s, %s"
+const A11Y_BOSS: String = "Boss, %s. "
+const A11Y_NEW: String = "New here: %s. "
+## Boss twists by SiegeBoss value.
+const BOSS_NAMES: Array[String] = ["chapter keep", "shield wall", "rebuilding keep", "drifting barge"]
+const NEW: String = "New"
+const CARD_BOSS: String = "Boss: %s"
+const CARD_DONE: String = "All stars won."
+const CARD_MISSING: String = "For 3 stars: win in %d turns or fewer and lose no blocks."
+const PLAY_AGAIN: String = "Play"
+const A11Y_CHEST: String = "Chest at %d stars, %d Gold, %s"
+const CHEST_OPENED: String = "opened"
+const CHEST_SHUT: String = "closed"
 
 # Words that pop up over hits.
 const POP_CRACK: String = "Crack!"

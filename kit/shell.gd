@@ -74,6 +74,16 @@ func lose_help(_box: VBoxContainer) -> bool:
 
 
 ## A menu button to share the title screen's last row with Settings, or null.
+## Marks bosses and new things on the level map before it is built.
+func dress_map(_map: LevelMap) -> void:
+	pass
+
+
+## Lines on a won level's card, under its stars.
+func level_card(_level_index: int) -> PackedStringArray:
+	return PackedStringArray()
+
+
 ## One line on what to go for after a win, or "".
 func next_goal(_info: Dictionary) -> String:
 	return ""
@@ -223,9 +233,10 @@ func show_levels() -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for i: int in level_count():
 		names.append(level_name(i))
+	dress_map(map)
 	map.setup(names, Save.next_level(level_count()), chapter_names(), levels_per_chapter())
 	map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	map.picked.connect(start_game)
+	map.picked.connect(pick_level)
 	stack.add_child(map)
 	var bar: HBoxContainer = _top_bar(Str.LEVELS, show_title)
 	var stars: HBoxContainer = Ui.hbox(Ui.S1)
@@ -249,6 +260,26 @@ func show_levels() -> void:
 	_root.add_child(stack)
 	_fade_in(stack)
 	map.focus_current.call_deferred()
+
+
+## A level not won yet starts at once. A won one shows its card first.
+func pick_level(level: int) -> void:
+	if Save.stars(level) == 0:
+		start_game(level)
+		return
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(Ui.label("%d  %s" % [level + 1, level_name(level)], Ui.FONT_BIG))
+	var row: StarRow = Ui.stars(Save.stars(level), 96.0)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.accessibility_name = Str.A11Y_STARS % Save.stars(level)
+	box.add_child(row)
+	for line: String in level_card(level):
+		box.add_child(Ui.label(line, Ui.FONT_SMALL, Ui.TEXT))
+	var play: Button = Ui.button(Str.PLAY_AGAIN, func() -> void: start_game(level))
+	box.add_child(play)
+	box.add_child(Ui.button_secondary(Str.CLOSE, _close_overlay))
+	_show_overlay(box, "level")
+	play.grab_focus.call_deferred()
 
 
 # --- Settings ---

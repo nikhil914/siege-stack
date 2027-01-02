@@ -48,6 +48,23 @@ func _draw() -> void:
 				draw_line(c + Vector2.from_angle(a) * r * 0.55, c + Vector2.from_angle(a) * r, colour, w * 1.6)
 			draw_circle(c, r * 0.68, colour)
 			draw_circle(c, r * 0.28, Ui.SURFACE_HI)
+		"wall":
+			for k: int in 3:
+				var y: float = -r + float(k) * r * 0.7
+				var half: float = r * 0.45
+				draw_rect(Rect2(c + Vector2(-r if k % 2 == 0 else -r * 0.55, y), Vector2(half * 2.0, r * 0.56)), colour)
+				draw_rect(Rect2(c + Vector2(r * 0.04 if k % 2 == 0 else r * 0.49, y), Vector2(r * 0.96 if k % 2 == 0 else r * 0.51, r * 0.56)), colour)
+		"rebuild":
+			draw_rect(Rect2(c + Vector2(-r, r * 0.45), Vector2(r * 2.0, r * 0.5)), colour)
+			draw_rect(Rect2(c + Vector2(-r * 0.75, -r * 0.15), Vector2(r * 1.5, r * 0.5)), colour)
+			draw_line(c + Vector2(0.0, -r), c + Vector2(0.0, -r * 0.3), colour, w * 1.1)
+			draw_line(c + Vector2(-r * 0.36, -r * 0.65), c + Vector2(r * 0.36, -r * 0.65), colour, w * 1.1)
+		"barge":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r, -r * 0.05), c + Vector2(r, -r * 0.05), c + Vector2(r * 0.65, r * 0.45), c + Vector2(-r * 0.65, r * 0.45)]), colour)
+			draw_rect(Rect2(c + Vector2(-r * 0.35, -r * 0.9), Vector2(r * 0.7, r * 0.7)), colour)
+			draw_polyline(PackedVector2Array([c + Vector2(-r, r * 0.85), c + Vector2(-r * 0.5, r * 0.65), c + Vector2(0.0, r * 0.85), c + Vector2(r * 0.5, r * 0.65), c + Vector2(r, r * 0.85)]), colour, w * 0.8, true)
+		"crown":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.7), c + Vector2(-r, -r * 0.5), c + Vector2(-r * 0.5, r * 0.05), c + Vector2(0.0, -r * 0.8), c + Vector2(r * 0.5, r * 0.05), c + Vector2(r, -r * 0.5), c + Vector2(r, r * 0.7)]), colour)
 		"star":
 			draw_colored_polygon(StarRow.star_points(c, r), colour)
 		"warn":

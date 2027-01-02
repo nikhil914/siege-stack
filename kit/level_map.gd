@@ -7,6 +7,9 @@ extends Control
 signal picked(level: int)
 
 const NODE: int = 140
+const BOSS_NODE: int = 184
+## Icon of each boss twist, by SiegeBoss value.
+const BOSS_ICONS: Array[String] = ["crown", "wall", "rebuild", "barge"]
 const LABEL_W: int = 300
 ## Levels per row before the road turns back.
 const ROW: int = 5
@@ -17,6 +20,9 @@ var names: PackedStringArray = PackedStringArray()
 var chapters: PackedStringArray = PackedStringArray()
 var per_chapter: int = 10
 var current: int = 0
+## Boss twist (SiegeBoss) of each boss level, and what each level brings that is new. Set before setup().
+var bosses: Dictionary = {}
+var news: Dictionary = {}
 ## Chapter on show.
 var page: int = 0
 
@@ -28,6 +34,7 @@ var _prev: Button
 var _next: Button
 var _chapter_title: Label
 var _chapter_stars: Label
+var _bar: StarBar
 var _t: float = 0.0
 var _drag_from: float = -1.0
 
@@ -97,8 +104,15 @@ func show_chapter(chapter: int) -> void:
 		_next.disabled = page >= chapter_count() - 1
 		var r: Vector2i = chapter_range(page)
 		_chapter_title.text = Str.CHAPTER_N % [page + 1, chapters[page] if page < chapters.size() else ""]
-		_chapter_stars.text = Str.CHAPTER_STARS % [chapter_stars(page), (r.y - r.x) * 3]
-		_nav.accessibility_name = Str.A11Y_CHAPTER % [page + 1, chapters[page] if page < chapters.size() else "", chapter_stars(page), (r.y - r.x) * 3]
+		var got: int = chapter_stars(page)
+		_chapter_stars.text = Str.CHAPTER_STARS % [got, (r.y - r.x) * 3]
+		_bar.stars = got
+		_bar.total = (r.y - r.x) * 3
+		_bar.queue_redraw()
+		var said: PackedStringArray = PackedStringArray([Str.A11Y_CHAPTER % [page + 1, chapters[page] if page < chapters.size() else "", got, (r.y - r.x) * 3]])
+		for i: int in SiegeDaily.CHEST_STARS.size():
+			said.append(Str.A11Y_CHEST % [SiegeDaily.CHEST_STARS[i], SiegeDaily.CHEST_PAY[i], Str.CHEST_OPENED if _bar.is_open(i) else Str.CHEST_SHUT])
+		_nav.accessibility_name = ". ".join(said)
 		if r.x > 0 and not Save.is_unlocked(r.x):
 			_note.text = Str.CHAPTER_LOCKED % names[r.x - 1]
 	if is_inside_tree():
@@ -130,17 +144,23 @@ func _build_nav() -> void:
 	_prev = Ui.icon_button("back", Str.A11Y_PREV_CHAPTER, turn_page.bind(-1), NAV_H)
 	_nav.add_child(_prev)
 	var words: VBoxContainer = Ui.vbox(0)
-	words.custom_minimum_size = Vector2(620, 0)
+	words.custom_minimum_size = Vector2(760, 0)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chapter_title = Ui.label("", Ui.FONT, Ui.TEXT)
 	_chapter_stars = Ui.label("", Ui.FONT_SMALL, Ui.GOLD)
+	_bar = StarBar.new()
+	var line: HBoxContainer = Ui.hbox(Ui.S2)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for l: Label in [_chapter_title, _chapter_stars]:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.add_theme_constant_override("outline_size", 8)
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		words.add_child(l)
+		line.add_child(l)
+	words.add_child(line)
+	words.add_child(_bar)
 	_nav.add_child(words)
 	_next = Ui.icon_button("next", Str.A11Y_NEXT_CHAPTER, turn_page.bind(1), NAV_H)
 	_nav.add_child(_next)
@@ -154,16 +174,20 @@ func _make_node(i: int) -> Control:
 	box.custom_minimum_size = Vector2(LABEL_W, 0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var b: Button = Button.new()
-	b.custom_minimum_size = Vector2(NODE, NODE)
+	var boss: bool = bosses.has(i)
+	var wide: int = BOSS_NODE if boss else NODE
+	b.custom_minimum_size = Vector2(wide, wide)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var fill: Color = Ui.PRIMARY if open else Ui.SURFACE_HI
 	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var sb: StyleBoxFlat = Ui.button_box(fill, st, NODE / 2)
+		var sb: StyleBoxFlat = Ui.button_box(fill, st, wide / 2)
 		if st != "focus":
 			sb.border_color = Ui.TEXT if i == current else fill.darkened(0.35)
 			sb.set_border_width_all(6 if i == current else 4)
 		b.add_theme_stylebox_override(st, sb)
-	if open:
+	if boss:
+		_boss_face(b, int(bosses[i]), i, open)
+	elif open:
 		b.text = str(i + 1)
 		b.add_theme_font_size_override("font_size", Ui.FONT_BIG if i < 99 else Ui.FONT_TITLE)
 	else:
@@ -174,7 +198,11 @@ func _make_node(i: int) -> Control:
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(ic)
 	var state: String = Str.A11Y_STARS % won if open else Str.LOCKED % names[maxi(i - 1, 0)]
-	b.accessibility_name = Str.A11Y_LEVEL % [i + 1, names[i], state]
+	var more: String = Str.A11Y_BOSS % Str.BOSS_NAMES[int(bosses[i])] if boss else ""
+	if news.has(i) and won == 0:
+		more += Str.A11Y_NEW % news[i]
+		_add_badge(b, wide)
+	b.accessibility_name = Str.A11Y_LEVEL % [i + 1, names[i], more + state]
 	b.pressed.connect(_on_press.bind(i))
 	box.add_child(b)
 	var name_label: Label = Ui.label(names[i], Ui.FONT_SMALL, Ui.TEXT if open else Ui.MUTED)
@@ -191,6 +219,48 @@ func _make_node(i: int) -> Control:
 	add_child(box)
 	_buttons.append(b)
 	return box
+
+
+## A boss's twist over its level number, with a small lock while it is shut.
+func _boss_face(b: Button, twist: int, i: int, open: bool) -> void:
+	var mark: Icon = Icon.new()
+	mark.kind = BOSS_ICONS[twist]
+	mark.colour = Ui.TEXT if open else Ui.MUTED
+	mark.fill = 0.85
+	mark.position = Vector2(BOSS_NODE * 0.25, BOSS_NODE * 0.14)
+	mark.size = Vector2(BOSS_NODE * 0.5, BOSS_NODE * 0.46)
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(mark)
+	if open:
+		var n: Label = Ui.label(str(i + 1), Ui.FONT, Ui.TEXT)
+		n.position = Vector2(0.0, BOSS_NODE * 0.58)
+		n.size = Vector2(BOSS_NODE, BOSS_NODE * 0.32)
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(n)
+		return
+	var lock: Icon = Icon.new()
+	lock.kind = "lock"
+	lock.colour = Ui.MUTED
+	lock.fill = 0.8
+	lock.position = Vector2(BOSS_NODE * 0.37, BOSS_NODE * 0.64)
+	lock.size = Vector2(BOSS_NODE * 0.26, BOSS_NODE * 0.26)
+	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(lock)
+
+
+func _add_badge(b: Button, wide: int) -> void:
+	var tag: PanelContainer = Ui.panel(Ui.GOLD, 20)
+	var sb: StyleBoxFlat = tag.get_theme_stylebox("panel").duplicate()
+	sb.set_content_margin_all(4)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	tag.add_theme_stylebox_override("panel", sb)
+	var l: Label = Ui.label(Str.NEW, Ui.FONT_SMALL, Ui.BG)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tag.add_child(l)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.position = Vector2(float(wide) - 52.0, -18.0)
+	b.add_child(tag)
 
 
 func _on_press(i: int) -> void:
@@ -262,7 +332,7 @@ func _layout() -> void:
 	for i: int in mini(_nodes.size(), pts.size()):
 		var box: Control = _nodes[i]
 		box.size = box.get_combined_minimum_size()
-		box.position = pts[i] - Vector2(box.size.x * 0.5, NODE * 0.5)
+		box.position = pts[i] - Vector2(box.size.x * 0.5, _buttons[i].custom_minimum_size.y * 0.5)
 	_note.size = Vector2(size.x, 60)
 	if _nav != null:
 		_nav.size = Vector2(size.x, NAV_H)
@@ -302,4 +372,43 @@ func _draw() -> void:
 		var k: float = 0.5 if Ui.reduce_motion() else 0.5 + 0.5 * sin(_t * 3.0)
 		var ring: Color = Ui.GOLD
 		ring.a = 0.25 + 0.5 * (1.0 - k)
-		draw_arc(pts[at], NODE * (0.62 + 0.12 * k), 0.0, TAU, 48, ring, 8.0, true)
+		draw_arc(pts[at], _buttons[at].custom_minimum_size.x * (0.62 + 0.12 * k), 0.0, TAU, 48, ring, 8.0, true)
+
+
+## A chapter's stars as a bar, with a chest and its Gold at each mark.
+class StarBar:
+	extends Control
+	const TALL: float = 16.0
+	const CHEST: float = 46.0
+	var stars: int = 0
+	var total: int = 30
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(760, 64)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	func is_open(chest: int) -> bool:
+		return stars >= SiegeDaily.CHEST_STARS[chest]
+
+	func _draw() -> void:
+		var y: float = size.y * 0.5
+		var end: float = size.x - 110.0
+		draw_rect(Rect2(0.0, y - TALL * 0.5, end, TALL), Color(Ui.BG, 0.75))
+		draw_rect(Rect2(0.0, y - TALL * 0.5, end * clampf(float(stars) / float(maxi(total, 1)), 0.0, 1.0), TALL), Ui.GOLD)
+		var font: Font = get_theme_default_font()
+		for i: int in SiegeDaily.CHEST_STARS.size():
+			if SiegeDaily.CHEST_STARS[i] > total:
+				continue
+			var x: float = end * float(SiegeDaily.CHEST_STARS[i]) / float(total)
+			var open: bool = is_open(i)
+			var tex: Texture2D = Sprites.icon("chest_open" if open else "chest_closed")
+			var tall: float = CHEST * tex.get_size().y / tex.get_size().x
+			draw_circle(Vector2(x, y), CHEST * 0.62, Ui.SURFACE)
+			draw_arc(Vector2(x, y), CHEST * 0.62, 0.0, TAU, 32, Ui.GOLD if open else Ui.LINE, 4.0, true)
+			draw_texture_rect(tex, Rect2(x - CHEST * 0.4, y - tall * 0.4, CHEST * 0.8, tall * 0.8), false)
+			var at: Vector2 = Vector2(x + CHEST * 0.72, y + Ui.FONT_SMALL * 0.36)
+			var text: String = str(SiegeDaily.CHEST_PAY[i])
+			var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT_SMALL).x
+			draw_rect(Rect2(x + CHEST * 0.6, y - 20.0, wide + 12.0, 40.0), Ui.SURFACE)
+			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT_SMALL, Ui.GOOD if open else Ui.TEXT)
