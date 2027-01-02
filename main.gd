@@ -38,7 +38,7 @@ var _daily: bool = false
 func make_game(level: int) -> Control:
 	var view: BattleView = BattleView.new()
 	if _daily:
-		view.setup(balance, level, false, SiegeDaily.daily_level(balance, SiegeDaily.today(), level))
+		view.setup(balance, level, false, SiegeDaily.daily_level(balance, SiegeDaily.today()))
 	else:
 		view.setup(balance, level, not Save.tutorial_done() and level == 0)
 	return view
@@ -63,7 +63,7 @@ func title_buttons(box: VBoxContainer) -> void:
 
 
 func _daily_index() -> int:
-	return Save.daily_index(SiegeDaily.today(), Save.next_level(level_count()))
+	return SiegeDaily.daily_index(SiegeDaily.today(), levels_per_chapter())
 
 
 func start_daily() -> void:
@@ -99,18 +99,19 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 	Sfx.play("win" if won else "lose")
 	Sfx.pattern("win" if won else "lose")
 	var info: Dictionary = _game.call("result_info")
-	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	var box: VBoxContainer = Ui.vbox(Ui.S2 if won else Ui.S3)
 	box.add_child(Ui.label(str(info.get("head", "")), Ui.FONT_BIG, Ui.GOLD if won else Ui.BAD))
-	box.add_child(Ui.label(Str.DAILY_HEAD, Ui.FONT, Ui.MUTED))
+	if not won:
+		box.add_child(Ui.label(Str.DAILY_HEAD, Ui.FONT, Ui.MUTED))
 	var reward: String = str(info.get("reward", ""))
 	if reward != "":
-		var r: Label = Ui.label(reward, Ui.FONT, Ui.GOLD)
+		var r: Label = Ui.label(reward, Ui.FONT_SMALL, Ui.GOLD)
 		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(r)
 	box.add_child(Ui.spacer())
 	var again: Button = Ui.button(Str.RETRY if not won else Str.DAILY_AGAIN, func() -> void:
 		_close_overlay()
-		_start_daily_game(_level))
+		_start_daily_game(_daily_index()))
 	if won:
 		Ui.style_secondary(again)
 	var back: Button = Ui.button(Str.DAILY, func() -> void:
@@ -118,8 +119,13 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 		show_daily())
 	if not won:
 		Ui.style_secondary(back)
-	box.add_child(back if won else again)
-	box.add_child(again if won else back)
+	if won:
+		_add_card(box, int(_game.get("daily_day")), again)
+		box.add_child(Ui.spacer())
+		box.add_child(back)
+	else:
+		box.add_child(again)
+		box.add_child(back)
 	_show_overlay(box, "daily_results", true)
 	(back if won else again).grab_focus.call_deferred()
 
@@ -129,6 +135,25 @@ func _leave_game() -> void:
 		show_daily()
 		return
 	super()
+
+
+## The day's result and a button to share it, next to `beside`.
+func _add_card(box: VBoxContainer, day: int, beside: Button) -> void:
+	var card: Dictionary = Save.daily_card(day)
+	box.add_child(DailyCard.new(card))
+	var note: Label = Ui.label("", Ui.FONT_SMALL, Ui.GOOD)
+	note.visible = false
+	note.accessibility_live = DisplayServer.LIVE_POLITE
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	row.add_child(Ui.button_secondary(Str.DAILY_SHARE, func() -> void:
+		if not Sharing.share(SiegeDaily.share_text(day, card)):
+			note.text = Str.DAILY_COPIED
+			note.visible = true))
+	row.add_child(beside)
+	for b: Button in row.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(row)
+	box.add_child(note)
 
 
 ## The daily siege, today's three tasks and the chest progress of each chapter reached.
@@ -154,19 +179,26 @@ func show_daily() -> void:
 
 	var siege: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
 	var sbox: VBoxContainer = Ui.vbox(Ui.S1)
-	var index: int = _daily_index()
-	sbox.add_child(Ui.label(Str.DAILY_TITLE % level_name(index), Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var twist: int = SiegeDaily.twist(day)
+	sbox.add_child(Ui.label(Str.DAILY_TITLE % Str.TWIST_NAMES[twist], Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	sbox.add_child(Ui.label(Str.TWIST_TEXT[twist], Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var powers: PackedStringArray = PackedStringArray()
+	for k: int in SiegeDaily.daily_powers(day):
+		powers.append(Str.SHOTS[k])
+	sbox.add_child(Ui.label(Str.DAILY_FAIR_BARE if powers.is_empty() else Str.DAILY_FAIR % ", ".join(powers), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	var won: bool = Save.daily_won_today(day)
 	var streak: int = Save.daily_streak(day)
-	var next_streak: int = SiegeDaily.streak_after(int(Save.get_value("daily_won", -1)), int(Save.get_value("daily_streak", 0)), day)
-	var note: Label = Ui.label(Str.DAILY_DONE if won else Str.DAILY_NOTE % SiegeDaily.daily_pay(next_streak), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	var note: Label = Ui.label(Str.DAILY_DONE if won else Str.DAILY_NOTE % SiegeDaily.daily_pay(Save.daily_streak_next(day), 1), Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sbox.add_child(note)
-	sbox.add_child(Ui.label(Str.DAILY_STREAK % streak, Ui.FONT_SMALL, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT))
+	sbox.add_child(Ui.label("%s   %s" % [Str.DAILY_STREAK % streak, Str.DAILY_AT_RISK if Save.daily_at_risk(day) else Str.DAILY_FORGIVES], Ui.FONT_SMALL, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT))
 	var play: Button = Ui.button(Str.DAILY_AGAIN if won else Str.DAILY_PLAY, start_daily)
 	if won:
 		Ui.style_secondary(play)
-	sbox.add_child(play)
+	if won and Save.daily_card(day).has("marks"):
+		_add_card(sbox, day, play)
+	else:
+		sbox.add_child(play)
 	siege.add_child(Ui.margin(sbox, Ui.S2))
 	list.add_child(siege)
 

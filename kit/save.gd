@@ -31,6 +31,8 @@ static func defaults() -> Dictionary:
 		"tank": TankKind.FIELD,
 		"daily_won": -1,
 		"daily_streak": 0,
+		"daily_forgiven": -1,
+		"daily_card": {},
 		"daily_pick_day": -1,
 		"daily_pick": 0,
 		"task_day": -1,
@@ -71,6 +73,11 @@ static func migrate(old: Dictionary) -> Dictionary:
 		if not (d[key] is int or d[key] is float):
 			d[key] = defaults()[key]
 		d[key] = int(d[key])
+	if not (d["daily_forgiven"] is int or d["daily_forgiven"] is float):
+		d["daily_forgiven"] = -1
+	d["daily_forgiven"] = int(d["daily_forgiven"])
+	if not (d["daily_card"] is Dictionary):
+		d["daily_card"] = {}
 	for key: String in ["task_ids", "task_paid", "chests"]:
 		if not (d[key] is Array):
 			d[key] = []
@@ -267,32 +274,50 @@ func tutorial_done() -> bool:
 # --- Daily siege, tasks and chests ---
 
 
-## The day's siege level index, fixed the first time it is asked for that day.
-func daily_index(day: int, newest: int) -> int:
-	if int(data.get("daily_pick_day", -1)) != day:
-		data["daily_pick_day"] = day
-		data["daily_pick"] = SiegeDaily.daily_index(day, newest)
-		flush()
-	return int(data.get("daily_pick", 0))
-
-
 func daily_won_today(day: int) -> bool:
 	return int(data.get("daily_won", -1)) == day
 
 
 func daily_streak(day: int) -> int:
-	return SiegeDaily.streak_now(int(data.get("daily_won", -1)), int(data.get("daily_streak", 0)), day)
+	return SiegeDaily.streak_now(int(data.get("daily_won", -1)), int(data.get("daily_streak", 0)), day, int(data.get("daily_forgiven", -1)))
 
 
-## Records a daily siege win and pays its Gold once a day. Returns the Gold paid.
-func win_daily(day: int) -> int:
+## The streak a win today would make.
+func daily_streak_next(day: int) -> int:
+	return SiegeDaily.streak_after(int(data.get("daily_won", -1)), int(data.get("daily_streak", 0)), day, int(data.get("daily_forgiven", -1)))
+
+
+## True when yesterday was missed and a win today still keeps the streak.
+func daily_at_risk(day: int) -> bool:
+	return SiegeDaily.at_risk(int(data.get("daily_won", -1)), int(data.get("daily_streak", 0)), day, int(data.get("daily_forgiven", -1)))
+
+
+## The day's result card: tries so far and, once won, the first win's stars, blocks lost and marks.
+func daily_card(day: int) -> Dictionary:
+	var c: Variant = data.get("daily_card", {})
+	return c if c is Dictionary and int((c as Dictionary).get("day", -1)) == day else {"day": day, "tries": 0}
+
+
+## Records a finished daily siege. The first win of the day fills the card, pays its Gold and
+## moves the streak on; later battles that day change nothing. Returns the Gold paid.
+func finish_daily(day: int, won: bool, stars_won: int, lost: int, marks: Array) -> int:
 	if daily_won_today(day):
 		return 0
-	var streak: int = SiegeDaily.streak_after(int(data.get("daily_won", -1)), int(data.get("daily_streak", 0)), day)
-	data["daily_won"] = day
-	data["daily_streak"] = streak
-	var pay: int = SiegeDaily.daily_pay(streak)
-	data["gold"] = gold() + pay
+	var card: Dictionary = daily_card(day)
+	card["tries"] = int(card.get("tries", 0)) + 1
+	data["daily_card"] = card
+	var pay: int = 0
+	if won:
+		card["stars"] = stars_won
+		card["lost"] = lost
+		card["marks"] = marks.duplicate()
+		var streak: int = daily_streak_next(day)
+		if daily_at_risk(day):
+			data["daily_forgiven"] = day - 1
+		data["daily_won"] = day
+		data["daily_streak"] = streak
+		pay = SiegeDaily.daily_pay(streak, stars_won)
+		data["gold"] = gold() + pay
 	flush()
 	return pay
 

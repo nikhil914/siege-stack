@@ -4,6 +4,8 @@ extends RefCounted
 ## On each turn a side may build one block, then fires one shot, which ends the turn.
 
 enum State { PLAYING, WON, LOST }
+## The best a player's shot did, from nothing to felling the crown.
+enum Mark { MISS, HIT, BROKE, CROWN }
 
 const PLAYER: int = 0
 const RIVAL: int = 1
@@ -65,6 +67,8 @@ var _barge_at: float = 0.0
 var crits_landed: int = 0
 var powers_fired: int = 0
 var blocks_built: int = 0
+## How each of the player's shots went, for the daily siege's result card.
+var marks: Array[int] = []
 ## True once the player has used the Repair Kit this turn.
 var repaired: bool = false
 
@@ -101,6 +105,7 @@ func start() -> void:
 	crits_landed = 0
 	powers_fired = 0
 	blocks_built = 0
+	marks.clear()
 	end_text = ""
 	built = false
 	shots = [level.player_shots.duplicate(), level.rival_shots.duplicate()]
@@ -421,6 +426,8 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 	if other(s.shooter) == PLAYER:
 		player_blocks_lost += o.broken
 	_count_losses(other(s.shooter), o.topples)
+	if s.shooter == PLAYER:
+		marks.append(_mark(o))
 	_end_turn()
 	return o
 
@@ -493,6 +500,14 @@ func build(kind: int, x: float) -> Outcome:
 	if turn == PLAYER:
 		blocks_built += 1
 	return o
+
+
+func _mark(o: Outcome) -> int:
+	if not towers[RIVAL].has_crown():
+		return Mark.CROWN
+	if o.broke or not o.topples.is_empty():
+		return Mark.BROKE
+	return Mark.HIT if o.hits > 0 or o.wall > 0.0 else Mark.MISS
 
 
 func _count_losses(side: int, topples: Array[SiegeTower.Topple]) -> void:
