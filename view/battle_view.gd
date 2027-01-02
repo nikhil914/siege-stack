@@ -51,6 +51,14 @@ var _cancel_button: Button
 var _was_mine: bool = true
 ## True once the player has fired or built, which hides the level note.
 var _acted: bool = false
+## The lesson on show (see Lessons), or "", and whether this battle has had its one.
+var lesson: String = ""
+var _taught: bool = false
+## The Ball's hit before the last build, for the weight lesson.
+var _hit_before: float = 0.0
+var _wind_card: PanelContainer
+var _pulse: Tween
+var _pulsing: Control
 
 
 ## Gold this battle paid, once it is over, and the lines saying where it came from.
@@ -90,6 +98,8 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: Siege
 		game.boss = SiegeBoss.for_level(bal, level)
 		help_id = help
 		game.boons = SiegeHelp.boons(help)
+		if not is_run and level == Lessons.LOAN_LEVEL and not _boulder_open():
+			game.loan = ShotKind.BOULDER
 		if is_run:
 			# Powers follow the player's own progress, not the level the round is built on.
 			game.chapter = bal.chapter_of(Save.next_level(bal.levels.size()))
@@ -102,7 +112,34 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: Siege
 	_rival = SiegeAI.new(game)
 	coach = Coach.AIM if with_coach else Coach.OFF
 	_build_ui()
+	_pick_lesson()
 	_set_mode(Mode.AIM)
+
+
+## Whether the player has won the whole first chapter, so Bruna's Boulder is theirs.
+func _boulder_open() -> bool:
+	return Save.stars(balance.levels_per_chapter * ShotKind.unlock_chapter(ShotKind.BOULDER, SiegeGame.PLAYER) - 1) > 0
+
+
+func _pick_lesson() -> void:
+	if _taught or coach != Coach.OFF or is_daily or is_run:
+		return
+	var id: String = Lessons.due(level_index, game, Save.lesson_seen)
+	# A level's own note goes first. The loan can't wait, as it is there to be used.
+	if id == Lessons.LOAN or _acted or level_note() == "":
+		_teach(id)
+
+
+func _teach(id: String) -> void:
+	lesson = id
+	_taught = _taught or id != ""
+
+
+## The player has done what the lesson was about, so it goes and stays gone.
+func _end_lesson() -> void:
+	if lesson != "":
+		Save.learn(lesson)
+		lesson = ""
 
 
 ## What is new or unusual about this level, in a sentence or two. Empty for a plain level.
@@ -178,7 +215,16 @@ func result_info() -> Dictionary:
 	var reward: String = Str.GOLD_EARNED % paid if paid > 0 else ""
 	if not paid_lines.is_empty():
 		reward += "\n" + "\n".join(paid_lines)
-	return {"head": head, "rows": rows, "tip": tip, "reward": reward}
+	return {"head": head, "rows": rows, "tip": tip, "reward": reward, "unlock": _next_unlock() if won else ""}
+
+
+## What the first chapter is leading up to, until it is won.
+func _next_unlock() -> String:
+	if is_daily or is_run or balance.chapter_of(level_index) > 0 or _boulder_open():
+		return ""
+	if level_index < Lessons.LOAN_LEVEL:
+		return Str.UNLOCK_LOAN % (Lessons.LOAN_LEVEL + 1)
+	return Str.UNLOCK_BOULDER if level_index < balance.levels_per_chapter - 1 else ""
 
 
 ## Pays the battle's Gold once, before the result sheet saves the stars: the battle itself, the
@@ -201,6 +247,7 @@ func _pay() -> void:
 			Save.end_run()
 	else:
 		Save.count_result(level_index, won)
+		Save.log_result(level_index, won)
 		var before: int = Save.stars(level_index)
 		paid = Armory.pay(won, before == 0, game.stars(), maxi(0, game.stars() - before))
 		Save.add_gold(paid)
@@ -289,9 +336,9 @@ func _build_hud() -> HBoxContainer:
 
 	_wind = WindGauge.new()
 	_wind.game = game
-	var wind_card: PanelContainer = Ui.panel(Color(Ui.SURFACE, 0.88), Ui.RADIUS_SMALL)
-	wind_card.add_child(_wind)
-	hud.add_child(wind_card)
+	_wind_card = Ui.panel(Color(Ui.SURFACE, 0.88), Ui.RADIUS_SMALL)
+	_wind_card.add_child(_wind)
+	hud.add_child(_wind_card)
 
 	var rival: PanelContainer = _card(Ui.RIVAL, true)
 	var rival_text: VBoxContainer = rival.get_child(0).get_child(1)
@@ -378,6 +425,8 @@ func _build_bar() -> HBoxContainer:
 	_shots.visible = game.has_powers(SiegeGame.PLAYER)
 	_shot_ids = [ShotKind.BALL]
 	_shot_ids.append_array(game.loadout)
+	if game.loan != ShotKind.BALL and not _shot_ids.has(game.loan):
+		_shot_ids.append(game.loan)
 	for k: int in _shot_ids:
 		var kind: int = k
 		var b: Button = Button.new()
@@ -454,6 +503,7 @@ func cancel_place() -> void:
 func confirm_place() -> bool:
 	if mode != Mode.PLACE or not _player_free():
 		return false
+	_hit_before = game.shot_damage(SiegeGame.PLAYER, ShotKind.BALL)
 	var o: SiegeGame.Outcome = game.build(place_kind, canvas.ghost_x)
 	if not o.built:
 		Sfx.play("invalid")
@@ -465,6 +515,8 @@ func confirm_place() -> bool:
 	_acted = true
 	if coach == Coach.PLACE:
 		_finish_coach()
+		if not Save.lesson_seen(Lessons.WEIGHT) and _num(game.shot_damage(SiegeGame.PLAYER, ShotKind.BALL)) != _num(_hit_before):
+			_teach(Lessons.WEIGHT)
 	_set_mode(Mode.BUSY)
 	_after_build(SiegeGame.PLAYER)
 	return true
@@ -479,6 +531,8 @@ func fire(angle: float, power: float) -> bool:
 	if coach == Coach.AIM:
 		_coach_fired = true
 	_acted = true
+	_end_lesson()
+	Save.log_first(PlayLog.SHOT)
 	var kind: int = shot_kind if game.can_use(SiegeGame.PLAYER, shot_kind) else ShotKind.BALL
 	shot_kind = ShotKind.BALL
 	canvas.aim_kind = ShotKind.BALL
@@ -581,6 +635,7 @@ func _next_turn() -> void:
 		# After a build the turn goes on to the shot, so the new-turn chime waits.
 		if not game.built:
 			Sfx.play("turn")
+			_pick_lesson()
 		_set_mode(Mode.AIM)
 
 
@@ -639,6 +694,9 @@ func _refresh() -> void:
 	var you: SiegeTower = game.towers[SiegeGame.PLAYER]
 	var them: SiegeTower = game.towers[SiegeGame.RIVAL]
 	_you_weight.text = "%s   %s" % [Str.WEIGHT % _num(you.weight()), Str.HIT % _num(game.shot_damage(SiegeGame.PLAYER, shot_kind))]
+	if lesson == Lessons.WEIGHT:
+		_you_weight.text = "%s   %s" % [Str.WEIGHT % _num(you.weight()), Str.HIT_UP % [_num(_hit_before), _num(game.shot_damage(SiegeGame.PLAYER, ShotKind.BALL))]]
+	_you_weight.add_theme_color_override("font_color", Ui.GOLD if lesson == Lessons.WEIGHT else Ui.TEXT)
 	_you_blocks.text = Str.BLOCKS_LEFT % [you.block_count(), balance.max_blocks]
 	_rival_weight.text = Str.WEIGHT % _num(them.weight())
 	var playing: bool = game.state == SiegeGame.State.PLAYING
@@ -680,7 +738,7 @@ func _refresh() -> void:
 		var b: Button = _shot_buttons[n]
 		var face: ShotFace = b.get_child(0)
 		var left: int = game.charges(SiegeGame.PLAYER, k)
-		face.locked = ShotKind.unlock_chapter(k, SiegeGame.PLAYER) > chapter
+		face.locked = ShotKind.unlock_chapter(k, SiegeGame.PLAYER) > chapter and left == 0
 		face.unlock = ShotKind.unlock_chapter(k, SiegeGame.PLAYER) + 1
 		face.left = left
 		b.disabled = mode != Mode.AIM or not mine or not game.can_use(SiegeGame.PLAYER, k)
@@ -701,7 +759,10 @@ func _refresh_coach() -> void:
 	var mine: bool = _player_free() and mode != Mode.BUSY
 	match coach:
 		Coach.OFF:
-			if not _acted and _player_free():
+			if lesson != "":
+				if mine and mode == Mode.AIM:
+					line = Str.LESSONS[lesson]
+			elif not _acted and _player_free():
 				line = level_note()
 		Coach.AIM:
 			if mine and mode == Mode.AIM:
@@ -717,6 +778,7 @@ func _refresh_coach() -> void:
 	_coach_label.text = line
 	_coach_label.visible = line != ""
 	canvas.coach = hand
+	_pulse_lesson(line != "")
 	var pulse: bool = coach == Coach.BUILD and line != ""
 	if pulse and _kind_pulse == null and not Ui.reduce_motion():
 		_kind_pulse = create_tween().set_loops()
@@ -730,6 +792,35 @@ func _refresh_coach() -> void:
 		_kind_pulse = null
 		for b: Button in _kind_buttons:
 			b.modulate = Color.WHITE
+
+
+## Brightens what the lesson on show is about.
+func _pulse_lesson(on: bool) -> void:
+	var at: Control = null
+	if on:
+		match lesson:
+			Lessons.WEIGHT:
+				at = _you_weight
+			Lessons.WIND:
+				at = _wind_card
+			Lessons.LOAN:
+				at = _shot_buttons[_shot_ids.find(game.loan)]
+	if at == _pulsing:
+		return
+	if _pulse != null:
+		_pulse.kill()
+		_pulse = null
+	if _pulsing != null:
+		_pulsing.modulate = Color.WHITE
+	_pulsing = at
+	if at == null:
+		return
+	at.modulate = Color(1.3, 1.3, 1.3)
+	if Ui.reduce_motion():
+		return
+	_pulse = create_tween().set_loops()
+	_pulse.tween_property(at, "modulate", Color.WHITE, 0.45)
+	_pulse.tween_property(at, "modulate", Color(1.5, 1.5, 1.5), 0.45)
 
 
 func _style_kind(b: Button, selected: bool) -> void:

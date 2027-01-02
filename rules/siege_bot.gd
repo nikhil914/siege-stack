@@ -10,6 +10,8 @@ var build_chance: float = 0.2
 var build_height: int = 4
 ## Microseconds the rival spent on its last decision, for speed checks.
 var last_think_usec: int = 0
+## Power lent to the player, or BALL.
+var loan: int = ShotKind.BALL
 
 
 func _init(aim: float = 4.0, power: float = 0.05, build: float = 0.2) -> void:
@@ -29,6 +31,7 @@ func play(bal: SiegeBalance, level: SiegeLevel, n: int, on_turn: Callable = Call
 	var lvl: SiegeLevel = level.duplicate()
 	lvl.seed = battle_seed(level, n)
 	var g: SiegeGame = SiegeGame.new(bal, lvl)
+	g.loan = loan
 	g.start()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = lvl.seed * 31 + 7

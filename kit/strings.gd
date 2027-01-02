@@ -42,6 +42,7 @@ const YOUR_TURN: String = "Your turn"
 const RIVAL_TURN: String = "Rival is aiming"
 const WEIGHT: String = "Weight %s"
 const HIT: String = "Hit %s"
+const HIT_UP: String = "Hit %s > %s"
 const BLOCKS_LEFT: String = "Blocks %d/%d"
 const TURN_PAR: String = "Turn %d  par %d"
 const TURN_LIMIT_PAR: String = "Turn %d of %d  par %d"
@@ -256,8 +257,17 @@ const NOTE_JOIN: String = "  "
 const AND: String = " and "
 
 const COACH_AIM: String = "Drag back, then let go to fire"
-const COACH_BUILD: String = "Tap a block to add it under your crown"
-const COACH_PLACE: String = "Slide it to keep the tower straight, then Place"
+const COACH_BUILD: String = "Tap a block to build under your crown"
+const COACH_PLACE: String = "Slide it straight, then tap Place"
+## Lessons by id, eight words at most.
+const LESSONS: Dictionary = {
+	"weight": "Heavier tower, harder hits",
+	"lean": "Their tower leans. Push it past the edge",
+	"wind": "Wind bends your shot",
+	"loan": "Bruna lends you a Boulder. Tap it",
+}
+const UNLOCK_LOAN: String = "Win on to level %d: Bruna lends you her Boulder."
+const UNLOCK_BOULDER: String = "Win this chapter and Bruna's Boulder joins you for good."
 
 const WIN_HEAD: String = "Victory"
 const LOSE_HEAD: String = "Your crown fell"
@@ -290,6 +300,15 @@ const REDUCE_MOTION: String = "Reduce motion"
 const REPLAY_TUTORIAL: String = "Replay tutorial"
 const TUTORIAL_RESET: String = "The tutorial will play on level 1."
 const CREDITS: String = "Credits"
+const LOG: String = "Play log"
+const LOG_NOTE: String = "This stays on your phone unless you share it."
+const LOG_HEAD: String = "Siege Stack %s"
+const LOG_PLAYED: String = "Time played: %s"
+const LOG_SHOT: String = "First shot after: %s"
+const LOG_WIN: String = "First win after: %s"
+const LOG_LAST: String = "Last level played: %s"
+const LOG_LOSSES: String = "Losses: %s"
+const LOG_LOSS: String = "level %d x%d"
 const PRIVACY: String = "Privacy policy"
 const PRIVACY_URL: String = "https://nikhil914.github.io/siege-stack/privacy/"
 const CREDIT_LINES: Array[String] = [
