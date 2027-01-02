@@ -62,9 +62,11 @@ var is_daily: bool = false
 var daily_day: int = 0
 ## True for a Siege Run round, which saves no stars.
 var is_run: bool = false
+## The boost taken for this try (see SiegeHelp), or "".
+var help_id: String = ""
 
 
-func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: SiegeLevel = null, run: Dictionary = {}) -> void:
+func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: SiegeLevel = null, run: Dictionary = {}, help: String = "") -> void:
 	balance = bal
 	level_index = level
 	is_daily = daily != null
@@ -86,6 +88,8 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: Siege
 		game.chapter = bal.chapter_of(level)
 		game.tank = Save.tank()
 		game.boss = SiegeBoss.for_level(bal, level)
+		help_id = help
+		game.boons = SiegeHelp.boons(help)
 		if is_run:
 			# Powers follow the player's own progress, not the level the round is built on.
 			game.chapter = bal.chapter_of(Save.next_level(bal.levels.size()))
@@ -107,6 +111,8 @@ func level_note() -> String:
 		return Str.TWIST_TEXT[SiegeDaily.twist(daily_day)]
 	var lv: SiegeLevel = game.level
 	var parts: PackedStringArray = PackedStringArray()
+	if help_id != "":
+		parts.append(Str.NOTE_HELP % Str.HELP_NAMES[help_id])
 	if Str.NOTE_NEW_KIND.has(lv.new_kind):
 		parts.append(Str.NOTE_NEW_KIND[lv.new_kind])
 	var kinds: PackedInt32Array = game.kinds(SiegeGame.PLAYER)
@@ -194,6 +200,7 @@ func _pay() -> void:
 		else:
 			Save.end_run()
 	else:
+		Save.count_result(level_index, won)
 		var before: int = Save.stars(level_index)
 		paid = Armory.pay(won, before == 0, game.stars(), maxi(0, game.stars() - before))
 		Save.add_gold(paid)

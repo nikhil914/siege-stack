@@ -267,6 +267,14 @@ const TURNS_TAKEN: String = "%d turns"
 const NEXT: String = "Next"
 const RETRY: String = "Retry"
 const MENU: String = "Levels"
+const HELP_HEAD: String = "A tough one. Take a boost for the next try?"
+const HELP_NAMES: Dictionary = {"sight": "Long sight", "powder": "Spare powder", "stone": "Head start"}
+const HELP_TEXT: Dictionary = {
+	"sight": "Aim guide +60%",
+	"powder": "+1 of each power",
+	"stone": "+1 stone block",
+}
+const NOTE_HELP: String = "Boost: %s."
 const TIP_TOPPLE: String = "Tip: keep the plumb line inside your tower. Place blocks back over the centre after a hit."
 const TIP_TURNS: String = "Tip: a heavier tower hits harder. Place iron or stone, then fire in the same turn."
 const TIP_SHOT: String = "Tip: wind pushes every shot. Watch the chevrons and the clouds before you let go."

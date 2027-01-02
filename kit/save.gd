@@ -33,6 +33,7 @@ static func defaults() -> Dictionary:
 		"daily_streak": 0,
 		"daily_forgiven": -1,
 		"daily_card": {},
+		"losses": {},
 		"run": {},
 		"run_best": 0,
 		"daily_pick_day": -1,
@@ -79,6 +80,8 @@ static func migrate(old: Dictionary) -> Dictionary:
 		d["daily_forgiven"] = -1
 	d["daily_forgiven"] = int(d["daily_forgiven"])
 	d["run"] = SiegeRun.clean(d["run"])
+	if not (d["losses"] is Dictionary):
+		d["losses"] = {}
 	d["run_best"] = maxi(0, int(d["run_best"])) if (d["run_best"] is int or d["run_best"] is float) else 0
 	if not (d["daily_card"] is Dictionary):
 		d["daily_card"] = {}
@@ -131,6 +134,22 @@ func set_stars(level: int, value: int) -> void:
 		all[str(level)] = value
 		data["stars"] = all
 		flush()
+
+
+## Losses in a row on a level.
+func losses(level: int) -> int:
+	return int((data.get("losses", {}) as Dictionary).get(str(level), 0))
+
+
+## Counts a finished battle on a level: a loss adds one, a win clears the count.
+func count_result(level: int, won: bool) -> void:
+	var all: Dictionary = data.get("losses", {})
+	if won and not all.erase(str(level)):
+		return
+	if not won:
+		all[str(level)] = losses(level) + 1
+	data["losses"] = all
+	flush()
 
 
 func total_stars() -> int:
