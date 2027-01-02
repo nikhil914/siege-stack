@@ -113,7 +113,7 @@ static func button(text: String, on_press: Callable, min_w: float = 0.0) -> Butt
 	b.custom_minimum_size = Vector2(min_w, BUTTON_H)
 	b.pressed.connect(func() -> void:
 		Sfx.play("tap")
-		Sfx.buzz(Sfx.TICK_MS)
+		Sfx.touch("tick")
 		on_press.call())
 	return b
 

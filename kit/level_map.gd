@@ -124,7 +124,7 @@ func turn_page(step: int) -> void:
 	if to == page:
 		return
 	Sfx.play("tap")
-	Sfx.buzz(Sfx.TICK_MS)
+	Sfx.touch("tick")
 	show_chapter(to)
 	focus_current()
 
@@ -266,7 +266,7 @@ func _add_badge(b: Button, wide: int) -> void:
 func _on_press(i: int) -> void:
 	if Save.is_unlocked(i):
 		Sfx.play("tap")
-		Sfx.buzz(Sfx.TICK_MS)
+		Sfx.touch("tick")
 		picked.emit(i)
 		return
 	Sfx.play("invalid")

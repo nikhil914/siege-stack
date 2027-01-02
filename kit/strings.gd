@@ -301,6 +301,7 @@ const TIP_TURNS: String = "Tip: a heavier tower hits harder. Place iron or stone
 const TIP_SHOT: String = "Tip: wind pushes every shot. Watch the chevrons and the clouds before you let go."
 
 const SOUND: String = "Sound"
+const MUSIC: String = "Music"
 const VIBRATION: String = "Vibration"
 const SCREEN_SHAKE: String = "Screen shake"
 const CREW_SPEECH: String = "Crew speech"

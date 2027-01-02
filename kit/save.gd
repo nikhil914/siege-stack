@@ -20,6 +20,7 @@ static func defaults() -> Dictionary:
 		"version": VERSION,
 		"stars": {},
 		"sound": true,
+		"music": true,
 		"haptics": true,
 		"reduce_motion": DisplayServer.accessibility_should_reduce_animation(),
 		"shake": true,
@@ -298,6 +299,10 @@ func buy_tank(t: int, chapter: int) -> bool:
 
 func sound_on() -> bool:
 	return bool(data.get("sound", true))
+
+
+func music_on() -> bool:
+	return bool(data.get("music", true))
 
 
 func haptics_on() -> bool:

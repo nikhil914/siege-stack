@@ -47,13 +47,22 @@ const BLOCK_BREAKS: Array[String] = ["break_wood", "break_stone", "break_metal",
 ## Gap between the blips of one line of crew chatter, and how many blips at most.
 const BLIP_GAP: float = 0.075
 const MAX_BLIPS: int = 5
-const HAPTIC_MS: int = 25
 const TICK_MS: int = 12
+const PATTERN_STRENGTH: float = 0.8
+## Fallen weight at which a collapse sounds its biggest.
+const FALL_FULL: float = 12.0
+## Single touches: [milliseconds, strength 0..1]. A tick for a place or a detent, a thud for a hit
+## dealt or taken, a heavy one for a falling tower. Phones without strength control use the time.
+const TOUCHES: Dictionary = {
+	"tick": [TICK_MS, 0.35],
+	"thud": [32, 0.7],
+	"heavy": [70, 1.0],
+}
+## Shortest time from one vibration to the next, in milliseconds.
+const TOUCH_GAP: int = 80
 ## Haptic patterns as on, off, on... milliseconds.
 const PATTERNS: Dictionary = {
-	"tick": [12],
 	"invalid": [14, 70, 14],
-	"hit": [35],
 	"win": [30, 80, 30, 80, 70],
 	"lose": [90],
 }
@@ -61,6 +70,12 @@ const PATTERNS: Dictionary = {
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
+var _touch_at: int = -TOUCH_GAP
+var _touch_strength: float = 0.0
+## A stronger touch waiting for the gap to pass: [milliseconds, strength], or empty.
+var _waiting: Array = []
+## Vibrations asked of the phone so far, for tests.
+var touches_sent: int = 0
 
 
 func _ready() -> void:
@@ -121,9 +136,37 @@ func chatter(voice: float, line: String) -> void:
 		await get_tree().create_timer(BLIP_GAP + randf() * 0.03).timeout
 
 
-func buzz(ms: int = HAPTIC_MS) -> void:
-	if Save.haptics_on():
-		Input.vibrate_handheld(ms)
+## How a falling tower sounds by the weight that fell: [louder in decibels, pitch].
+static func fall(weight: float) -> Vector2:
+	var k: float = clampf(weight / FALL_FULL, 0.0, 1.0)
+	return Vector2(lerpf(-2.0, 5.0, k), lerpf(1.2, 0.75, k))
+
+
+## One touch from TOUCHES.
+func touch(name: String) -> void:
+	if Save.haptics_on() and TOUCHES.has(name):
+		_vibrate(int(TOUCHES[name][0]), float(TOUCHES[name][1]))
+
+
+## Keeps vibrations TOUCH_GAP apart. Inside the gap a weaker one is dropped and a stronger one waits.
+func _vibrate(ms: int, strength: float) -> void:
+	var since: int = Time.get_ticks_msec() - _touch_at
+	if since >= TOUCH_GAP:
+		_touch_at = Time.get_ticks_msec()
+		_touch_strength = strength
+		touches_sent += 1
+		Input.vibrate_handheld(ms, strength)
+		return
+	if strength <= _touch_strength or (not _waiting.is_empty() and strength <= float(_waiting[1])):
+		return
+	var idle: bool = _waiting.is_empty()
+	_waiting = [ms, strength]
+	if idle:
+		await get_tree().create_timer(float(TOUCH_GAP - since + 5) / 1000.0).timeout
+		var w: Array = _waiting
+		_waiting = []
+		if Save.haptics_on():
+			_vibrate(int(w[0]), float(w[1]))
 
 
 func pattern(name: String) -> void:
@@ -133,7 +176,7 @@ func pattern(name: String) -> void:
 	for i: int in steps.size():
 		var ms: int = int(steps[i])
 		if i % 2 == 0:
-			Input.vibrate_handheld(ms)
+			_vibrate(ms, PATTERN_STRENGTH)
 		if i + 1 < steps.size():
 			await get_tree().create_timer(float(ms) / 1000.0).timeout
 

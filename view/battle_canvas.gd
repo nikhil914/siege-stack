@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	if _dragging and _drag != null and _drag.hold(Time.get_ticks_msec()):
-		Sfx.pattern("tick")
+		Sfx.touch("tick")
 	_fit(delta)
 	_step_clock(delta)
 	var d: float = delta * fx_scale()
