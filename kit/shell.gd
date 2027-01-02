@@ -12,6 +12,10 @@ const TITLE_WIDTH: int = 860
 const SHEET_W: int = 820
 ## Taps on the version in Settings that open the play log.
 const LOG_TAPS: int = 7
+## Result timing in seconds: before the first star, between stars, and the Gold count.
+const STAR_START: float = 0.15
+const STAR_GAP: float = 0.25
+const GOLD_COUNT: float = 0.45
 
 var _root: MarginContainer
 var _art: Control
@@ -70,6 +74,11 @@ func lose_help(_box: VBoxContainer) -> bool:
 
 
 ## A menu button to share the title screen's last row with Settings, or null.
+## One line on what to go for after a win, or "".
+func next_goal(_info: Dictionary) -> String:
+	return ""
+
+
 func beside_settings() -> Button:
 	return null
 
@@ -390,26 +399,35 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 	Sfx.play("win" if won else "lose")
 	Sfx.pattern("win" if won else "lose")
 	var info: Dictionary = _game.call("result_info") if _game != null and _game.has_method("result_info") else {}
-	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	var box: VBoxContainer = Ui.vbox(Ui.S2)
 	var head: String = str(info.get("head", Str.WIN_HEAD if won else Str.LOSE_HEAD))
 	box.add_child(Ui.label(head, Ui.FONT_BIG, Ui.GOLD if won else Ui.BAD))
+	var row: StarRow
 	if won:
-		var row: StarRow = Ui.stars(0, 110.0)
+		row = Ui.stars(0, 96.0)
 		row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		row.accessibility_name = Str.A11Y_STARS % stars
 		box.add_child(row)
-		_reveal_stars(row, stars)
 	var rows: Array = info.get("rows", [])
 	if rows.is_empty() and text != "":
 		box.add_child(Ui.label(text, Ui.FONT, Ui.TEXT))
+	var reasons: Array[Control] = []
 	for r: Array in rows:
-		box.add_child(_criterion(str(r[0]), bool(r[1])))
-	var reward: String = str(info.get("reward", ""))
-	if reward != "":
-		box.add_child(Ui.label(reward, Ui.FONT, Ui.GOLD))
-	var unlock: String = str(info.get("unlock", ""))
-	if unlock != "":
-		box.add_child(Ui.label(unlock, Ui.FONT_SMALL, Ui.TEXT))
+		var line: Control = _criterion(str(r[0]), bool(r[1]))
+		line.set_meta("ok", bool(r[1]))
+		reasons.append(line)
+		box.add_child(line)
+	var gold: int = int(info.get("gold", 0))
+	var gold_label: Label
+	if gold > 0:
+		gold_label = Ui.label(Str.GOLD_EARNED % gold, Ui.FONT, Ui.GOLD)
+		box.add_child(gold_label)
+	var extras: PackedStringArray = info.get("extras", PackedStringArray())
+	if not extras.is_empty():
+		box.add_child(Ui.label("\n".join(extras), Ui.FONT_SMALL, Ui.GOLD))
+	var goal: String = next_goal(info) if won else str(info.get("close", ""))
+	if goal != "":
+		box.add_child(Ui.label(goal, Ui.FONT_SMALL, Ui.TEXT))
 	var tip: String = str(info.get("tip", ""))
 	if not won and not lose_help(box) and tip != "":
 		var tip_panel: PanelContainer = Ui.panel(Ui.SURFACE_HI, Ui.RADIUS_SMALL)
@@ -427,24 +445,36 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 	var menu: Button = Ui.button_secondary(Str.MENU, func() -> void:
 		_close_overlay()
 		_leave_game())
-	if has_next:
-		box.add_child(button_row([again, menu]))
-	else:
-		box.add_child(again)
-		box.add_child(menu)
-	_show_overlay(box, "results", true)
+	box.add_child(button_row([again, menu]))
+	_show_overlay(box, "results", true, won)
+	if won:
+		_count_up(row, reasons, gold_label, gold)
 	(focus if focus != null else again).grab_focus.call_deferred()
 
 
-func _reveal_stars(row: StarRow, stars: int) -> void:
+## Lands each star with its reason, then counts up the Gold. A tap on the field ends it at once,
+## and the buttons work all along.
+func _count_up(row: StarRow, reasons: Array[Control], gold_label: Label, gold: int) -> void:
 	if Ui.reduce_motion():
-		row.filled = stars
+		for line: Control in reasons:
+			row.filled += int(line.get_meta("ok"))
 		return
-	for i: int in stars:
-		get_tree().create_timer(0.35 + 0.3 * float(i)).timeout.connect(func() -> void:
-			if is_instance_valid(row):
-				row.filled = i + 1
+	var tw: Tween = row.create_tween()
+	tw.tween_interval(STAR_START)
+	for line: Control in reasons:
+		line.modulate.a = 0.25
+		tw.tween_callback(func() -> void:
+			line.modulate.a = 1.0
+			if line.get_meta("ok"):
+				row.filled += 1
 				Sfx.play("coin"))
+		tw.tween_interval(STAR_GAP)
+	if gold_label != null:
+		gold_label.text = Str.GOLD_EARNED % 0
+		tw.tween_method(func(n: int) -> void: gold_label.text = Str.GOLD_EARNED % n, 0, gold, GOLD_COUNT)
+	_overlay.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and tw.is_valid():
+			tw.custom_step(STAR_START + STAR_GAP * 4.0 + GOLD_COUNT))
 
 
 func _criterion(text: String, ok: bool) -> HBoxContainer:
@@ -475,9 +505,9 @@ func _ask_quit() -> void:
 # --- Overlays ---
 
 
-## Centred card, or with side true a full-height sheet on the right over a light shade,
-## so the field stays visible behind a result.
-func _show_overlay(content: Control, kind: String, side: bool = false) -> Control:
+## Centred card, or with side true a full-height sheet over a light shade, so the field stays
+## visible behind a result. The sheet sits on the right, or on the left to show what fell there.
+func _show_overlay(content: Control, kind: String, side: bool = false, left: bool = false) -> Control:
 	_close_overlay()
 	var shade: ColorRect = ColorRect.new()
 	shade.color = Ui.SHADE_LIGHT if side else Ui.SHADE
@@ -487,16 +517,18 @@ func _show_overlay(content: Control, kind: String, side: bool = false) -> Contro
 	panel.add_child(Ui.margin(content))
 	var motion: bool = not Ui.reduce_motion()
 	if side:
-		panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-		panel.offset_left = -SHEET_W - Ui.PAD
+		panel.set_anchors_preset(Control.PRESET_LEFT_WIDE if left else Control.PRESET_RIGHT_WIDE)
+		var at: float = float(Ui.PAD) if left else float(-SHEET_W - Ui.PAD)
+		panel.offset_left = at
 		panel.offset_top = Ui.PAD
 		panel.offset_bottom = -Ui.PAD
-		panel.offset_right = -Ui.PAD
+		panel.offset_right = at + SHEET_W
 		shade.add_child(panel)
 		if motion:
+			var away: float = float(-SHEET_W) if left else 0.0
 			var tw: Tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.tween_property(panel, "offset_left", -SHEET_W - Ui.PAD, Ui.NORMAL).from(0.0)
-			tw.parallel().tween_property(panel, "offset_right", -Ui.PAD, Ui.NORMAL).from(float(SHEET_W))
+			tw.tween_property(panel, "offset_left", at, Ui.NORMAL).from(away)
+			tw.parallel().tween_property(panel, "offset_right", at + SHEET_W, Ui.NORMAL).from(away + SHEET_W)
 	else:
 		var center: CenterContainer = CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)

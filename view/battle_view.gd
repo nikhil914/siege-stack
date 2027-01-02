@@ -14,7 +14,9 @@ const HUD_H: int = 124
 const KIND_W: int = 300
 const SHOT_W: int = 112
 ## Delay before the result sheet, so the last fall stays on screen.
-const END_DELAY: float = 0.5
+## Time the field stays clear after the last fall, before the result. A tap skips it.
+const END_HOLD: float = 1.2
+const END_HOLD_CALM: float = 0.4
 
 var balance: SiegeBalance
 var game: SiegeGame
@@ -51,6 +53,8 @@ var _cancel_button: Button
 var _was_mine: bool = true
 ## True once the player has fired or built, which hides the level note.
 var _acted: bool = false
+## Waiting to give the result while the field is held clear.
+var _end: Callable = Callable()
 ## The lesson on show (see Lessons), or "", and whether this battle has had its one.
 var lesson: String = ""
 var _taught: bool = false
@@ -215,16 +219,16 @@ func result_info() -> Dictionary:
 	var reward: String = Str.GOLD_EARNED % paid if paid > 0 else ""
 	if not paid_lines.is_empty():
 		reward += "\n" + "\n".join(paid_lines)
-	return {"head": head, "rows": rows, "tip": tip, "reward": reward, "unlock": _next_unlock() if won else ""}
+	return {"head": head, "rows": rows, "tip": tip, "reward": reward, "gold": paid, "extras": paid_lines, "close": "" if won else _closeness()}
 
 
-## What the first chapter is leading up to, until it is won.
-func _next_unlock() -> String:
-	if is_daily or is_run or balance.chapter_of(level_index) > 0 or _boulder_open():
-		return ""
-	if level_index < Lessons.LOAN_LEVEL:
-		return Str.UNLOCK_LOAN % (Lessons.LOAN_LEVEL + 1)
-	return Str.UNLOCK_BOULDER if level_index < balance.levels_per_chapter - 1 else ""
+## A true word on how close a lost battle came, or "" when it was not close.
+func _closeness() -> String:
+	var hits: int = SiegeGoal.crown_hits_left(game)
+	if hits > 0 and hits <= SiegeGoal.CROWN_HITS:
+		return Str.CLOSE_CROWN_ONE if hits == 1 else Str.CLOSE_CROWN % hits
+	var lean: int = SiegeGoal.lean_percent(game)
+	return Str.CLOSE_LEAN % lean if lean >= roundi(SiegeGoal.LEAN * 100.0) else ""
 
 
 ## Pays the battle's Gold once, before the result sheet saves the stars: the battle itself, the
@@ -666,8 +670,27 @@ func _check_end() -> bool:
 		var won: bool = game.state == SiegeGame.State.WON
 		var stars: int = game.stars()
 		var text: String = game.result_text()
-		get_tree().create_timer(END_DELAY).timeout.connect(func() -> void: finished.emit(won, stars, text))
+		_end = func() -> void: finished.emit(won, stars, text)
+		get_tree().create_timer(END_HOLD_CALM if Ui.reduce_motion() else END_HOLD).timeout.connect(_finish)
 	return true
+
+
+## Hands over the result, once.
+func _finish() -> void:
+	if _end.is_null():
+		return
+	var end: Callable = _end
+	_end = Callable()
+	end.call()
+
+
+## A tap while the fallen tower is on show goes straight to the result.
+func _input(event: InputEvent) -> void:
+	if _end.is_null() or not event.is_pressed() or event.is_echo():
+		return
+	if event is InputEventMouseButton or event is InputEventScreenTouch or event.is_action("ui_accept"):
+		get_viewport().set_input_as_handled()
+		_finish()
 
 
 # --- HUD ---
