@@ -210,6 +210,16 @@ func settle() -> Array[Topple]:
 	return out
 
 
+## The bottom two blocks trade places, each landing where the other lay.
+func swap_bottom() -> void:
+	var low: Block = blocks[0]
+	blocks[0] = blocks[1]
+	blocks[1] = low
+	var x: float = blocks[0].x
+	blocks[0].x = low.x
+	low.x = x
+
+
 ## Slides block `index` and everything above it sideways. A fortified block slides less.
 func push(index: int, dx: float) -> void:
 	var d: float = dx / maxf(blocks[index].armour, 0.01)

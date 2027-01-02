@@ -9,7 +9,7 @@ signal picked(level: int)
 const NODE: int = 140
 const BOSS_NODE: int = 184
 ## Icon of each boss twist, by SiegeBoss value.
-const BOSS_ICONS: Array[String] = ["crown", "wall", "rebuild", "barge"]
+const BOSS_ICONS: Array[String] = ["crown", "wall", "rebuild", "barge", "twin", "swap", "banner"]
 const LABEL_W: int = 300
 ## Levels per row before the road turns back.
 const ROW: int = 5

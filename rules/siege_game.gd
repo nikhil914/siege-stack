@@ -22,6 +22,8 @@ class Outcome:
 	var broke: bool = false
 	var topples: Array[SiegeTower.Topple] = []
 	## With topples: the shove alone was enough, rather than a broken block under them.
+	## The shot brought the war banner down.
+	var banner: bool = false
 	var slid: bool = false
 	var kind: int = ShotKind.BALL
 	## Blocks struck by the shot or its pieces, and blocks broken (Firepot blasts included).
@@ -65,6 +67,11 @@ var tank: int = TankKind.FIELD
 ## The boss twist (SiegeBoss), set before start().
 var boss: int = SiegeBoss.NONE
 var wall_hp: float = 0.0
+## The war banner still hangs, and the rival may not build until its next turn is over.
+var banner_up: bool = false
+var no_build: bool = false
+## The rival swapped its bottom two blocks on its last turn.
+var swapped: bool = false
 var rival_turns: int = 0
 ## Set when the rival's keep rebuilt or drifted at the end of the last rival turn.
 var rebuilt: bool = false
@@ -109,7 +116,10 @@ func start() -> void:
 	turn = PLAYER
 	turns = 0
 	player_blocks_lost = 0
-	wall_hp = SiegeBoss.WALL_HP if boss == SiegeBoss.WALL else 0.0
+	wall_hp = wall_full()
+	banner_up = boss == SiegeBoss.BANNER
+	no_build = false
+	swapped = false
 	rival_turns = 0
 	rebuilt = false
 	drifted = 0.0
@@ -237,6 +247,7 @@ func plan_shot(side: int, angle_deg: float, power: float, max_points: int = -1, 
 	var keep: Rect2 = target.keep_rect().grow(bal.shot_radius)
 	_aim_x = target.cannon_pos().x
 	_wall = wall_rect().grow(bal.shot_radius) if side == PLAYER and wall_hp > 0.0 else Rect2()
+	_banner = banner_rect().grow(bal.shot_radius) if side == PLAYER and banner_up else Rect2()
 	if k == ShotKind.CHAIN:
 		s.points.append(pos)
 		_split(s, pos, vel, limit, rects, keep, ShotKind.CHAIN_PIECES, ShotKind.CHAIN_SPREAD)
@@ -248,12 +259,34 @@ func plan_shot(side: int, angle_deg: float, power: float, max_points: int = -1, 
 ## Where a Homing Missile steers: the rival's crown when the shot was planned.
 var _aim_x: float = 0.0
 var _wall: Rect2 = Rect2()
+var _banner: Rect2 = Rect2()
 
 
-## The boss's shield wall in front of the rival keep, or an empty rect once it is down.
+## Hit points of the boss's shield wall or decoy crown when whole.
+func wall_full() -> float:
+	return SiegeBoss.WALL_HP if boss == SiegeBoss.WALL else SiegeBoss.DECOY_HP if boss == SiegeBoss.TWIN else 0.0
+
+
+## The war banner in front of the rival keep, or an empty rect once it is down.
+func banner_rect() -> Rect2:
+	if not banner_up:
+		return Rect2()
+	return _in_front(SiegeBoss.BANNER_GAP, SiegeBoss.BANNER_RISE, SiegeBoss.BANNER_SIZE)
+
+
+## A box this far in front of the rival keep, its bottom this far above the keep's top.
+func _in_front(gap: float, rise: float, box: Vector2) -> Rect2:
+	var k: Rect2 = towers[RIVAL].keep_rect()
+	var face: float = k.position.x if facing(RIVAL) < 0.0 else k.end.x
+	return Rect2(face + facing(RIVAL) * gap - box.x * 0.5, bal.keep_height + rise, box.x, box.y)
+
+
+## The boss's shield wall, or its decoy crown, in front of the rival keep. Empty once it is down.
 func wall_rect() -> Rect2:
 	if wall_hp <= 0.0:
 		return Rect2()
+	if boss == SiegeBoss.TWIN:
+		return _in_front(SiegeBoss.DECOY_GAP, SiegeBoss.DECOY_RISE, SiegeBoss.DECOY_SIZE)
 	var k: Rect2 = towers[RIVAL].keep_rect()
 	var face: float = k.position.x if facing(RIVAL) < 0.0 else k.end.x
 	var cx: float = face + facing(RIVAL) * SiegeBoss.WALL_GAP
@@ -280,6 +313,8 @@ func _fly(s: SiegeShot, pos: Vector2, vel: Vector2, limit: int, rects: Array[Rec
 			w = 0.0
 		pos += vel * bal.step
 		s.points.append(pos)
+		if _banner.has_area() and _banner.has_point(pos):
+			s.banner = true
 		if split and rising and vel.y <= 0.0:
 			_split(s, pos, vel, limit - i - 1, rects, keep)
 			return
@@ -424,6 +459,10 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 		if h.hit == SiegeShot.Hit.WALL and wall_hp > 0.0:
 			o.wall += minf(dmg, wall_hp)
 			wall_hp = maxf(0.0, wall_hp - dmg)
+	if banner_up and (s.banner or s.strikes().any(func(h: SiegeShot) -> bool: return h.banner)):
+		banner_up = false
+		no_build = true
+		o.banner = true
 	# Pieces were flown against the tower as it stood, so follow the blocks they struck, not indices.
 	var struck: Array[SiegeTower.Block] = []
 	for h: SiegeShot in s.strikes():
@@ -520,7 +559,7 @@ func repair() -> Outcome:
 func build(kind: int, x: float) -> Outcome:
 	var o: Outcome = Outcome.new()
 	o.side = turn
-	if state != State.PLAYING or built or not kinds(turn).has(kind):
+	if state != State.PLAYING or built or not kinds(turn).has(kind) or (turn == RIVAL and no_build):
 		return o
 	var def: BlockDef = bal.blocks[kind]
 	var t: SiegeTower = towers[turn]
@@ -570,6 +609,7 @@ func _end_turn() -> void:
 			return
 	if turn == RIVAL:
 		rival_turns += 1
+		no_build = false
 		_boss_turn()
 	turn = other(turn)
 	built = false
@@ -581,6 +621,7 @@ func _end_turn() -> void:
 func _boss_turn() -> void:
 	rebuilt = false
 	drifted = 0.0
+	swapped = false
 	var t: SiegeTower = towers[RIVAL]
 	if boss == SiegeBoss.REBUILD and rival_turns % SiegeBoss.REBUILD_EVERY == 0 and t.block_count() < SiegeBoss.REBUILD_CAP:
 		var kinds_ok: PackedInt32Array = level.rival_kinds
@@ -597,6 +638,23 @@ func _boss_turn() -> void:
 		drifted = _barge_dir * SiegeBoss.BARGE_STEP
 		_barge_at += drifted
 		t.shift(drifted)
+	elif boss == SiegeBoss.SWAP and rival_turns % SiegeBoss.SWAP_EVERY == 0 and _can_swap(t):
+		t.swap_bottom()
+		swapped = true
+
+
+## True on the player's turn before the rival swaps its bottom two blocks.
+func swap_due() -> bool:
+	return boss == SiegeBoss.SWAP and rival_turns % SiegeBoss.SWAP_EVERY == SiegeBoss.SWAP_EVERY - 1 and _can_swap(towers[RIVAL])
+
+
+## The rival never swaps itself over.
+func _can_swap(t: SiegeTower) -> bool:
+	if t.block_count() < 2:
+		return false
+	var after: SiegeTower = t.duplicate_tower()
+	after.swap_bottom()
+	return after.unstable_support() == -2
 
 
 func _roll_wind() -> void:

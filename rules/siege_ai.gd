@@ -72,7 +72,7 @@ func decide() -> Dictionary:
 	var me: SiegeTower = game.towers[side]
 	var want_height: bool = me.block_count() < target_height and rng.randf() < build_bias
 	var lean: float = me.lean_ratio()
-	if not game.built and (want_height or lean > danger_lean):
+	if not game.built and not (side == SiegeGame.RIVAL and game.no_build) and (want_height or lean > danger_lean):
 		var b: Dictionary = best_build(side, _pick_kind(side))
 		if not b.is_empty():
 			var steadier: bool = float(b["lean"]) < lean - 0.05

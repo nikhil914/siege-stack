@@ -61,6 +61,9 @@ var _taught: bool = false
 ## The Ball's hit before the last build, for the weight lesson.
 var _hit_before: float = 0.0
 var _wind_card: PanelContainer
+## The captain of this keep (see Captains), empty away from a chapter's last level.
+var captain: Dictionary = {}
+var _captain_card: PanelContainer
 var _pulse: Tween
 var _pulsing: Control
 
@@ -100,6 +103,8 @@ func setup(bal: SiegeBalance, level: int, with_coach: bool = false, daily: Siege
 		game.chapter = bal.chapter_of(level)
 		game.tank = Save.tank()
 		game.boss = SiegeBoss.for_level(bal, level)
+		if not is_run:
+			captain = Captains.of_level(level, bal.levels_per_chapter)
 		help_id = help
 		game.boons = SiegeHelp.boons(help)
 		if not is_run and level == Lessons.LOAN_LEVEL and not _boulder_open():
@@ -180,6 +185,12 @@ func level_note() -> String:
 			parts.append(Str.NOTE_BOSS_REBUILD % SiegeBoss.REBUILD_EVERY)
 		SiegeBoss.BARGE:
 			parts.append(Str.NOTE_BOSS_BARGE)
+		SiegeBoss.TWIN:
+			parts.append(Str.NOTE_BOSS_TWIN)
+		SiegeBoss.SWAP:
+			parts.append(Str.NOTE_BOSS_SWAP % SiegeBoss.SWAP_EVERY)
+		SiegeBoss.BANNER:
+			parts.append(Str.NOTE_BOSS_BANNER)
 	if lv.rival_toughness > 1.0:
 		parts.append(Str.NOTE_FORTIFIED % roundi((lv.rival_toughness - 1.0) * 100.0))
 	match lv.ai_focus:
@@ -279,6 +290,7 @@ func _build_ui() -> void:
 	canvas = BattleCanvas.new()
 	canvas.game = game
 	canvas.level_index = level_index
+	canvas.captain = captain
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.fired.connect(_on_canvas_fired)
 	canvas.ghost_moved.connect(_on_ghost_moved)
@@ -305,6 +317,29 @@ func _build_ui() -> void:
 	root.add_child(bottom)
 	canvas.top_inset = HUD_H + Ui.S3 * 2
 	canvas.bottom_inset = BAR_H + Ui.S3 * 2
+	if not captain.is_empty():
+		_build_captain_card()
+
+
+## Who holds this keep, shown until the player acts.
+func _build_captain_card() -> void:
+	_captain_card = Ui.panel(Color(Ui.SURFACE, 0.92), Ui.RADIUS_SMALL)
+	_captain_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	row.add_child(Sprites.picture(Crew.texture(captain["art"]), 130.0))
+	var words: VBoxContainer = Ui.vbox(0)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	for l: Label in [Ui.label(captain["name"], Ui.FONT, Ui.GOLD, HORIZONTAL_ALIGNMENT_LEFT), Ui.label(captain["hello"], Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)]:
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		words.add_child(l)
+	row.add_child(words)
+	_captain_card.add_child(Ui.margin(row, Ui.S1))
+	for c: Control in _captain_card.find_children("*", "Control", true, false):
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_captain_card)
+	_captain_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_captain_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_captain_card.offset_top = HUD_H + Ui.S3 * 2
 
 
 func _build_hud() -> HBoxContainer:
@@ -621,6 +656,10 @@ func _land(s: SiegeShot) -> void:
 		Music.duck()
 	if not target.has_crown() and crown_at != Vector2.ZERO:
 		canvas.mark(crown_at, Ui.BAD if target == game.towers[SiegeGame.PLAYER] else Ui.GOLD)
+	if o.banner:
+		canvas.boss_note(Str.POP_BANNER)
+	if had_crown and not target.has_crown() and s.shooter == SiegeGame.PLAYER and not captain.is_empty():
+		canvas.captain_say(captain["bye"])
 	_refresh()
 	canvas.impact(s, o, hit_rect, hit_colour, _next_turn)
 
@@ -642,6 +681,8 @@ func _next_turn() -> void:
 			canvas.boss_note(Str.POP_REBUILT)
 		elif game.drifted != 0.0:
 			canvas.boss_note(Str.POP_DRIFT)
+		elif game.swapped:
+			canvas.boss_note(Str.POP_SWAPPED)
 		if coach == Coach.AIM and _coach_fired:
 			coach = Coach.BUILD
 		# After a build the turn goes on to the shot, so the new-turn chime waits.
@@ -808,6 +849,8 @@ func _refresh_coach() -> void:
 				line = Str.COACH_PLACE
 				hand = "place"
 	_coach_label.text = line
+	if _captain_card != null:
+		_captain_card.visible = not _acted
 	_coach_label.visible = line != ""
 	canvas.coach = hand
 	_pulse_lesson(line != "")

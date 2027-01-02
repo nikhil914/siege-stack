@@ -47,6 +47,7 @@ class Member:
 	extends RefCounted
 	var id: String = ""
 	var side: int = 0
+	var captain: bool = false
 	## World x of the feet.
 	var x: float = 0.0
 	var mood: Mood = Mood.IDLE

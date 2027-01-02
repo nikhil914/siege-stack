@@ -12,6 +12,8 @@ var build_height: int = 4
 var last_think_usec: int = 0
 ## Power lent to the player, or BALL.
 var loan: int = ShotKind.BALL
+## Boss twist to play against, or -1 for the level's own.
+var boss: int = -1
 
 
 func _init(aim: float = 4.0, power: float = 0.05, build: float = 0.2) -> void:
@@ -32,6 +34,7 @@ func play(bal: SiegeBalance, level: SiegeLevel, n: int, on_turn: Callable = Call
 	lvl.seed = battle_seed(level, n)
 	var g: SiegeGame = SiegeGame.new(bal, lvl)
 	g.loan = loan
+	g.boss = boss if boss >= 0 else SiegeBoss.for_level(bal, bal.levels.find(level))
 	g.start()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = lvl.seed * 31 + 7

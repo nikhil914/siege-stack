@@ -57,11 +57,11 @@ func test_the_campaign_levels_stay_as_they_were() -> void:
 
 
 func test_every_fifth_round_is_a_boss() -> void:
-	assert_eq(SiegeRun.boss(4), SiegeBoss.NONE)
+	for n: int in range(1, 31):
+		assert_eq(SiegeRun.boss(n) != SiegeBoss.NONE, n % 5 == 0, "round %d" % n)
 	assert_eq(SiegeRun.boss(5), SiegeBoss.WALL)
-	assert_eq(SiegeRun.boss(10), SiegeBoss.REBUILD)
-	assert_eq(SiegeRun.boss(15), SiegeBoss.BARGE)
-	assert_eq(SiegeRun.boss(20), SiegeBoss.WALL)
+	assert_eq(SiegeRun.boss(20), SiegeBoss.TWIN)
+	assert_eq(SiegeRun.boss(30), SiegeBoss.WALL, "round again")
 
 
 func test_offers_are_three_different_boons_with_room() -> void:

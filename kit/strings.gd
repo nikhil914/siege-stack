@@ -111,6 +111,27 @@ const POP_WALL: String = "Shield hit"
 const POP_WALL_DOWN: String = "Shield down!"
 const POP_REBUILT: String = "Rebuilt!"
 const POP_DRIFT: String = "Drifting"
+const POP_DECOY: String = "Decoy!"
+const POP_DECOY_DOWN: String = "Decoy down!"
+const POP_SWAPPED: String = "Swapped!"
+const POP_SWAP_NEXT: String = "Swaps next"
+const POP_BANNER: String = "Banner down! No building"
+const NOTE_BOSS_TWIN: String = "Boss: the grey crown is a decoy that blocks shots. Only the gold one counts."
+const NOTE_BOSS_SWAP: String = "Boss: every %d turns the rival swaps its bottom two blocks. Arrows warn you."
+const NOTE_BOSS_BANNER: String = "Boss: shoot through the banner and the rival can't build next turn."
+## Redthorn captains by chapter: name, first line, last line.
+const CAPTAINS: Array = [
+	["Captain Thistle", "You? At my gate?", "Mind the gate, then!"],
+	["Captain Briar", "My wall says no.", "It was a good wall."],
+	["Captain Anvil", "Break it. I'll rebuild it.", "Out of bricks. Out of luck."],
+	["Captain Riptide", "Try hitting a moving keep!", "I feel seasick."],
+	["Captain Mirage", "Which crown is mine?", "You picked the right one."],
+	["Captain Talon", "Watch the bottom blocks!", "All that shuffling for nothing."],
+	["Captain Delver", "My keep won't sit still.", "Back down the mine."],
+	["Captain Dusk", "Your time runs out here.", "Time's up for me."],
+	["Captain Tempest", "Storms only make me taller.", "The storm has passed."],
+	["Lord Redthorn", "Two crowns. One lord.", "Take it. It was heavy."],
+]
 const NOTE_BOSS_WALL: String = "Boss: a shield wall guards the rival's keep. Break it, or lob over it."
 const NOTE_BOSS_REBUILD: String = "Boss: this keep rebuilds a block every %d turns."
 const NOTE_BOSS_BARGE: String = "Boss: the rival's tower stands on a barge that drifts each turn."
@@ -355,7 +376,7 @@ const A11Y_LEVEL: String = "Level %d, %s, %s"
 const A11Y_BOSS: String = "Boss, %s. "
 const A11Y_NEW: String = "New here: %s. "
 ## Boss twists by SiegeBoss value.
-const BOSS_NAMES: Array[String] = ["chapter keep", "shield wall", "rebuilding keep", "drifting barge"]
+const BOSS_NAMES: Array[String] = ["chapter keep", "shield wall", "rebuilding keep", "drifting barge", "twin crowns", "shifting base", "war banner"]
 const NEW: String = "New"
 const CARD_BOSS: String = "Boss: %s"
 const CARD_DONE: String = "All stars won."
