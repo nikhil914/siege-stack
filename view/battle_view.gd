@@ -10,9 +10,19 @@ enum Coach { OFF, AIM, BUILD, PLACE }
 
 const RIVAL_DELAY: float = 0.35
 const BAR_H: int = 132
-const HUD_H: int = 124
+const HUD_H: int = 132
+## Widest a block button gets. It narrows when the shot chips need the room.
 const KIND_W: int = 300
-const SHOT_W: int = 112
+const SHOT_W: int = 132
+## The bar has to fit the narrowest screen, 16:9.
+const DESIGN_W: int = 1920
+## Room a block button needs besides its picture: padding and the words.
+const KIND_WORDS: int = 196
+## Lines of the side cards keep this much room, so the HUD stays put as the numbers change.
+const YOU_W: int = 290
+const RIVAL_W: int = 176
+## A coach line or level note is no wider than this share of the screen.
+const COACH_SHARE: float = 0.72
 ## Delay before the result sheet, so the last fall stays on screen.
 const END_DELAY: float = 0.5
 ## A win waits a little longer, so the crown and the celebration are seen first.
@@ -29,6 +39,8 @@ var coach: Coach = Coach.OFF
 var _rival: SiegeAI
 var run_played: Dictionary = {}
 var _timer: Timer
+var _top: MarginContainer
+var _bottom: MarginContainer
 var _done: bool = false
 var _coach_fired: bool = false
 var _you_weight: Label
@@ -240,22 +252,35 @@ func _build_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	var top: MarginContainer = Ui.margin(_build_hud(), Ui.S3)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(top)
-	var middle: Control = Ui.spacer()
-	root.add_child(middle)
+	_top = Ui.margin(_build_hud(), Ui.S3)
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_top)
+	# Notes hang under the HUD, where there is only sky, so they never cover the towers or crews.
 	_coach_label = Ui.label("", Ui.FONT, Ui.TEXT)
-	_coach_label.add_theme_constant_override("outline_size", 12)
-	_coach_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_coach_label.add_theme_stylebox_override("normal", Ui.box(Color(Ui.BG, 0.78), Ui.RADIUS_SMALL))
+	_coach_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_coach_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_coach_label.accessibility_live = DisplayServer.LIVE_POLITE
 	root.add_child(_coach_label)
-	var bottom: MarginContainer = Ui.margin(_build_bar(), Ui.S3)
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(bottom)
-	canvas.top_inset = HUD_H + Ui.S3 * 2
-	canvas.bottom_inset = BAR_H + Ui.S3 * 2
+	root.add_child(Ui.spacer())
+	_bottom = Ui.margin(_build_bar(), Ui.S3)
+	_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_bottom)
+	_fit_edges(Vector4.ZERO)
+	resized.connect(func() -> void: _fit_edges(SafeArea.insets(get_viewport_rect().size)))
+
+
+## Keeps the HUD and the build bar clear of cutouts and the gesture bar, and tells the field how
+## much of it they cover. The field itself runs edge to edge.
+func _fit_edges(inset: Vector4) -> void:
+	var m: Vector4 = SafeArea.margins_for(inset, Vector4.ONE * Ui.S3)
+	# Sides give way before the bar would run off a narrow screen.
+	var side: float = clampf((size.x - DESIGN_W) * 0.5 + Ui.S3, Ui.S3, m.x)
+	m = Vector4(side, m.y, side, m.w)
+	SafeArea.apply(_top, Vector4(m.x, m.y, m.z, Ui.S3))
+	SafeArea.apply(_bottom, Vector4(m.x, Ui.S3, m.z, m.w))
+	canvas.top_inset = m.y + HUD_H + Ui.S3
+	canvas.bottom_inset = m.w + BAR_H + Ui.S3
 
 
 func _build_hud() -> HBoxContainer:
@@ -263,12 +288,15 @@ func _build_hud() -> HBoxContainer:
 	hud.custom_minimum_size.y = HUD_H
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pause: Button = Ui.icon_button("pause", Str.A11Y_PAUSE, func() -> void: pause_requested.emit(), HUD_H)
+	Ui.style_raised(pause, Ui.SURFACE_HI, Ui.LINE)
+	Ui.sink(pause, pause.get_child(0))
 	hud.add_child(pause)
 
 	var you: PanelContainer = _card(Ui.PLAYER, false)
 	var you_text: VBoxContainer = you.get_child(0).get_child(1)
 	you_text.add_child(Ui.label(Str.YOU, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	_you_weight = _hud_text(you_text)
+	_you_weight.custom_minimum_size.x = YOU_W
 	_you_blocks = Ui.label("", Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	you_text.add_child(_you_blocks)
 	hud.add_child(you)
@@ -299,6 +327,7 @@ func _build_hud() -> HBoxContainer:
 	var rival_text: VBoxContainer = rival.get_child(0).get_child(1)
 	rival_text.add_child(Ui.label(Str.RIVAL, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	_rival_weight = _hud_text(rival_text)
+	_rival_weight.custom_minimum_size.x = RIVAL_W
 	hud.add_child(rival)
 	return hud
 
@@ -329,6 +358,14 @@ func _hud_text(parent: VBoxContainer) -> Label:
 	return l
 
 
+## Width of a block button, so that `kinds` of them and `chips` shot chips fit the bar.
+static func kind_width(kinds: int, chips: int) -> int:
+	var room: int = DESIGN_W - Ui.S3 * 2 - (kinds + 1) * Ui.S2
+	if chips > 0:
+		room -= chips * SHOT_W + (chips - 1) * Ui.S1
+	return mini(KIND_W, room / maxi(kinds, 1))
+
+
 func _build_bar() -> HBoxContainer:
 	var bar: HBoxContainer = Ui.hbox(Ui.S2)
 	bar.custom_minimum_size.y = BAR_H
@@ -336,11 +373,13 @@ func _build_bar() -> HBoxContainer:
 	var widest: float = 0.0
 	for k: int in game.kinds(SiegeGame.PLAYER):
 		widest = maxf(widest, balance.blocks[k].width)
+	var chips: int = game.loadout.size() + 1 if game.has_powers(SiegeGame.PLAYER) else 0
+	var kind_w: int = kind_width(game.kinds(SiegeGame.PLAYER).size(), chips)
 	for k: int in game.kinds(SiegeGame.PLAYER):
 		var def: BlockDef = balance.blocks[k]
 		var kind: int = k
 		var b: Button = Button.new()
-		b.custom_minimum_size = Vector2(KIND_W, BAR_H)
+		b.custom_minimum_size = Vector2(kind_w, BAR_H)
 		b.accessibility_name = "%s, %s" % [def.title, Str.BLOCK_WEIGHT % _num(def.weight)]
 		var inner: HBoxContainer = Ui.hbox(Ui.S2)
 		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -351,6 +390,7 @@ func _build_bar() -> HBoxContainer:
 		sw.colour = def.colour
 		sw.pattern = BlockArt.pattern_for(balance, def)
 		sw.width_share = def.width / widest
+		sw.custom_minimum_size.x = kind_w - KIND_WORDS
 		inner.add_child(sw)
 		var words: VBoxContainer = Ui.vbox(0)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -366,6 +406,7 @@ func _build_bar() -> HBoxContainer:
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		inner.add_child(words)
 		b.add_child(inner)
+		Ui.sink(b, inner)
 		b.pressed.connect(func() -> void:
 			Sfx.play("tap")
 			Sfx.buzz(Sfx.TICK_MS)
@@ -388,6 +429,7 @@ func _build_bar() -> HBoxContainer:
 		face.kind = k
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		b.add_child(face)
+		Ui.sink(b, face)
 		b.pressed.connect(func() -> void:
 			Sfx.play("tap")
 			Sfx.buzz(Sfx.TICK_MS)
@@ -397,6 +439,8 @@ func _build_bar() -> HBoxContainer:
 	bar.add_child(_shots)
 	_cancel_button = Ui.button_secondary(Str.CANCEL, cancel_place, 240)
 	_place_button = Ui.button(Str.PLACE, confirm_place, 280)
+	Ui.style_raised(_cancel_button, Ui.SURFACE_HI, Ui.LINE)
+	Ui.style_raised(_place_button, Ui.PRIMARY)
 	bar.add_child(_cancel_button)
 	bar.add_child(_place_button)
 	return bar
@@ -646,8 +690,9 @@ func _refresh() -> void:
 	_rival_weight.text = Str.WEIGHT % _num(them.weight())
 	var playing: bool = game.state == SiegeGame.State.PLAYING
 	var mine: bool = game.turn == SiegeGame.PLAYER and playing
-	_turn_label.text = Str.YOUR_TURN if mine else (Str.RIVAL_TURN if playing else "")
-	_turn_pill.visible = playing
+	_turn_label.text = Str.YOUR_TURN if mine else (Str.RIVAL_TURN if playing else " ")
+	# Hidden by fading, not removed, so the turn count under it does not jump.
+	_turn_pill.modulate.a = 1.0 if playing else 0.0
 	var pill: StyleBoxFlat = Ui.box(Ui.PLAYER if mine else Ui.RIVAL, HUD_H / 4)
 	pill.content_margin_top = 6
 	pill.content_margin_bottom = 6
@@ -719,6 +764,9 @@ func _refresh_coach() -> void:
 				hand = "place"
 	_coach_label.text = line
 	_coach_label.visible = line != ""
+	# As wide as the words, up to a limit, past which they wrap.
+	var words: float = Ui.theme_font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT).x
+	_coach_label.custom_minimum_size.x = minf(words + Ui.PAD * 2.0, maxf(size.x, DESIGN_W) * COACH_SHARE)
 	canvas.coach = hand
 	var pulse: bool = coach == Coach.BUILD and line != ""
 	if pulse and _kind_pulse == null and not Ui.reduce_motion():
@@ -745,6 +793,7 @@ func _style_kind(b: Button, selected: bool) -> void:
 		if st != "focus":
 			sb.border_color = Ui.GOLD if selected else Ui.LINE
 			sb.set_border_width_all(6 if selected else 3)
+			Ui.add_lip(sb, st)
 		b.add_theme_stylebox_override(st, sb)
 
 

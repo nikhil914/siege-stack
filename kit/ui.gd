@@ -45,15 +45,22 @@ const RADIUS: int = 28
 const RADIUS_SMALL: int = 18
 const BUTTON_H: int = 132
 const ICON_BUTTON: int = 120
+## Height of a raised button's lower lip, and how far its face sinks when pressed.
+const LIP: int = 10
+const PRESS: int = 6
 
 # Motion.
 const FAST: float = 0.15
 const NORMAL: float = 0.25
 
 
+static func theme_font() -> Font:
+	return load("res://kit/Fredoka.ttf")
+
+
 static func theme(accent: Color = PRIMARY) -> Theme:
 	var t: Theme = Theme.new()
-	t.default_font = load("res://kit/Fredoka.ttf")
+	t.default_font = theme_font()
 	t.default_font_size = FONT
 	t.set_color("font_color", "Label", TEXT)
 	_button_styles(t, "Button", accent, ON_PRIMARY)
@@ -104,6 +111,40 @@ static func box(color: Color, radius: int = RADIUS) -> StyleBoxFlat:
 	sb.content_margin_bottom = PAD * 0.4
 	sb.anti_aliasing = true
 	return sb
+
+
+## Gives a button box a thick lower lip, so the button stands off the field. Pressed, the face
+## sinks onto it; disabled, it lies flat.
+static func add_lip(sb: StyleBoxFlat, state: String) -> StyleBoxFlat:
+	match state:
+		"normal", "hover":
+			sb.border_width_bottom = LIP
+		"pressed":
+			sb.border_width_bottom = 3
+			sb.expand_margin_top = -PRESS
+			sb.content_margin_top += PRESS
+			sb.content_margin_bottom = maxf(sb.content_margin_bottom - PRESS, 0.0)
+	return sb
+
+
+## Restyles a button with a lip in a darker shade of its fill, and an optional outline.
+static func style_raised(b: Button, fill: Color, line: Color = Color.TRANSPARENT) -> void:
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var sb: StyleBoxFlat = button_box(fill, state)
+		sb.border_color = line if line.a > 0.0 else fill.darkened(0.4)
+		if line.a > 0.0:
+			sb.set_border_width_all(3)
+		b.add_theme_stylebox_override(state, add_lip(sb, state))
+
+
+## Moves what a button holds down with its face while it is pressed.
+static func sink(b: Button, held: Control) -> void:
+	b.button_down.connect(func() -> void:
+		held.offset_top += PRESS
+		held.offset_bottom += PRESS)
+	b.button_up.connect(func() -> void:
+		held.offset_top -= PRESS
+		held.offset_bottom -= PRESS)
 
 
 ## Filled button in the primary colour.
