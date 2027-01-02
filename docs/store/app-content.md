@@ -18,7 +18,7 @@ The page is served from the separate public repo `nikhil914/nikhil914.github.io`
 
 ## Content rating (IARC questionnaire)
 
-- Email for the certificate: your contact email
+- Email for the certificate: redbrickdev914@gmail.com
 - Category: Game
 
 | Question | Answer | Basis |
