@@ -125,6 +125,14 @@ static func button_secondary(text: String, on_press: Callable, min_w: float = 0.
 	return b
 
 
+## Back to the theme's filled look.
+static func style_primary(b: Button) -> void:
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		b.remove_theme_stylebox_override(state)
+	for key: String in ["font_color", "font_pressed_color", "font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.remove_theme_color_override(key)
+
+
 static func style_secondary(b: Button) -> void:
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var sb: StyleBoxFlat = button_box(SURFACE_HI, state)

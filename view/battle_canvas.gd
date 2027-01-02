@@ -117,6 +117,8 @@ var _pops: Array[Dictionary] = []
 var _trails: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
 ## Crew members standing beside the keeps, two a side.
 var crews: Array[Crew.Member] = []
+## The side that aims and builds by touch. Always the player's, except in a duel.
+var me: int = SiegeGame.PLAYER
 ## The captain on the rival's side (see Captains), or empty.
 var captain: Dictionary = {}
 var _crew_final: bool = false
@@ -372,7 +374,7 @@ func fly(s: SiegeShot, done: Callable) -> void:
 	_trails[clampi(s.shooter, 0, 1)] = PackedVector2Array()
 	var real_time: float = _flight_len * game.bal.step
 	_flight_rate = maxf(FLIGHT_SPEED, real_time / MAX_FLIGHT_TIME) / game.bal.step
-	if s.shooter != SiegeGame.PLAYER:
+	if s.shooter != SiegeGame.PLAYER and not game.duel:
 		_flight_rate *= RIVAL_FLIGHT
 	_flying = true
 
@@ -769,11 +771,21 @@ func _land_fall(f: Dictionary) -> void:
 # --- Input ---
 
 
+## Hands the cannon to a side in a duel. Each side's barrel stays where that side left it.
+func take_side(side: int) -> void:
+	if side == me:
+		return
+	me = side
+	var angle: float = aim_angle
+	aim_angle = rival_angle
+	rival_angle = angle
+
+
 func begin_place(kind: int) -> void:
 	place_kind = kind
 	_dragging = false
 	_key_aim = false
-	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
+	var t: SiegeTower = game.towers[me]
 	set_ghost(t.support_x())
 
 
@@ -785,11 +797,11 @@ func end_place() -> void:
 func ghost_ok() -> bool:
 	if place_kind < 0:
 		return false
-	return game.towers[SiegeGame.PLAYER].can_place(game.bal.blocks[place_kind], ghost_x)
+	return game.towers[me].can_place(game.bal.blocks[place_kind], ghost_x)
 
 
 func set_ghost(x: float) -> void:
-	var r: Vector2 = game.towers[SiegeGame.PLAYER].place_range(game.bal.blocks[place_kind])
+	var r: Vector2 = game.towers[me].place_range(game.bal.blocks[place_kind])
 	ghost_x = clampf(x, r.x, r.y)
 	ghost_moved.emit(ghost_ok())
 
@@ -843,7 +855,7 @@ func _key(event: InputEvent) -> bool:
 		set_ghost(ghost_x + dx * KEY_SLIDE)
 	else:
 		_key_aim = true
-		aim_angle = clampf(aim_angle + dx * KEY_ANGLE, game.bal.min_angle, game.bal.max_angle)
+		aim_angle = clampf(aim_angle + dx * game.facing(me) * KEY_ANGLE, game.bal.min_angle, game.bal.max_angle)
 		aim_power = clampf(aim_power + dy * KEY_POWER, 0.0, 1.0)
 	return true
 
@@ -877,7 +889,8 @@ func _release(at: Vector2) -> void:
 func _update_aim() -> void:
 	if _drag.cancelling():
 		return
-	var pull: Vector2 = _drag.pull()
+	# The right side pulls the other way, as if seen from its own keep.
+	var pull: Vector2 = _drag.pull() * Vector2(game.facing(me), 1.0)
 	var deg: float = rad_to_deg(atan2(-pull.y, pull.x))
 	if deg < -90.0:
 		deg = game.bal.max_angle
@@ -1216,7 +1229,7 @@ func _draw_barrel(side: int, lift: float) -> void:
 	var t: SiegeTower = game.towers[side]
 	var crown: Rect2 = t.block_rect(t.blocks.size() - 1)
 	var base: Vector2 = Vector2(crown.get_center().x, crown.position.y + crown.size.y * 0.45 + lift)
-	var deg: float = aim_angle if side == SiegeGame.PLAYER else rival_angle
+	var deg: float = aim_angle if side == me else rival_angle
 	var dir: Vector2 = Vector2(cos(deg_to_rad(deg)) * game.facing(side), sin(deg_to_rad(deg)))
 	# Recoil: the barrel kicks back along its line and its mouth swells for a moment.
 	var kick: float = _recoil[side] * _recoil[side]
@@ -1294,7 +1307,7 @@ func _draw_cracks(r: Rect2, frac: float, col: Color) -> void:
 
 
 func _draw_plumb() -> void:
-	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
+	var t: SiegeTower = game.towers[me]
 	if not t.has_crown():
 		return
 	var lean: float = t.lean_ratio()
@@ -1318,7 +1331,7 @@ func _draw_plumb() -> void:
 func _draw_ghost() -> void:
 	if place_kind < 0:
 		return
-	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
+	var t: SiegeTower = game.towers[me]
 	var def: BlockDef = game.bal.blocks[place_kind]
 	var ok: bool = ghost_ok()
 	var wobble: float = sin(_nudge * 60.0) * _nudge * 0.6 if not Ui.reduce_motion() else 0.0
@@ -1352,12 +1365,12 @@ func _draw_aim() -> void:
 		draw_arc(_drag.from, 16.0, 0.0, TAU, 24, pull_col, 3.0, true)
 		draw_circle(_drag.to, 12.0, pull_col)
 	var points: int = roundi(GUIDE_POINTS * game.guide_mult())
-	var s: SiegeShot = game.plan_shot(SiegeGame.PLAYER, aim_angle, aim_power, points, aim_kind)
+	var s: SiegeShot = game.plan_shot(me, aim_angle, aim_power, points, aim_kind)
 	var n: int = s.points.size()
 	for i: int in range(2, n, 3):
 		var fade: float = 1.0 - float(i) / float(points + 1)
 		draw_circle(_to_screen(s.points[i]), 6.0, Color(1, 1, 1, 0.3 + 0.65 * fade))
-	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
+	var t: SiegeTower = game.towers[me]
 	var at: Vector2 = _to_screen(Vector2(t.base_x, t.top_y() + 1.5))
 	var power_w: float = 160.0
 	var bar: Rect2 = Rect2(at + Vector2(-power_w * 0.5, 14.0), Vector2(power_w, 12.0))

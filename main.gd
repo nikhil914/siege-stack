@@ -56,13 +56,19 @@ func levels_per_chapter() -> int:
 var _daily: bool = false
 ## True while the game on screen is a Siege Run round.
 var _in_run: bool = false
+## The duel on screen (see SiegeDuel), or empty. Kept in memory only.
+var _duel: Dictionary = {}
+## Duel setup: long field, wind, best of three.
+var _duel_picks: Array[int] = [0, 1, 0]
 ## The boost picked for the battle about to start, used once.
 var _help: String = ""
 
 
 func make_game(level: int) -> Control:
 	var view: BattleView = BattleView.new()
-	if _in_run:
+	if not _duel.is_empty():
+		view.setup_duel(balance, _duel)
+	elif _in_run:
 		view.setup(balance, level, false, null, Save.siege_run())
 	elif _daily:
 		view.setup(balance, level, false, SiegeDaily.daily_level(balance, SiegeDaily.today()))
@@ -73,6 +79,7 @@ func make_game(level: int) -> Control:
 
 
 func show_title() -> void:
+	_duel = {}
 	_daily = false
 	_in_run = false
 	super()
@@ -95,6 +102,10 @@ func title_buttons(box: VBoxContainer) -> void:
 					Ui.button_secondary(Str.RUN_BUTTON % (Str.RUN_BEST % Save.run_best() if Save.run_best() > 0 else Str.RUN_NEW), show_run)]))
 		else:
 			box.add_child(Ui.button_secondary(Str.DAILY_BUTTON % sub, show_daily))
+
+
+func beside_levels() -> Button:
+	return Ui.button_secondary(Str.DUEL, show_duel)
 
 
 func beside_settings() -> Button:
@@ -253,6 +264,8 @@ func _next_unlock(chapter: int) -> String:
 
 
 func leave_label() -> String:
+	if not _duel.is_empty():
+		return Str.DUEL_SETUP
 	if _in_run:
 		return Str.RUN
 	return Str.DAILY if _daily else Str.MENU
@@ -263,6 +276,9 @@ func can_restart() -> bool:
 
 
 func start_game(level: int) -> void:
+	if not _duel.is_empty():
+		_host_game(0)
+		return
 	if _daily:
 		_start_daily_game(level)
 		return
@@ -270,6 +286,9 @@ func start_game(level: int) -> void:
 
 
 func _on_finished(won: bool, stars: int, text: String) -> void:
+	if not _duel.is_empty():
+		_on_duel_finished(SiegeGame.PLAYER if won else SiegeGame.RIVAL)
+		return
 	if _in_run:
 		_on_run_finished(won)
 		return
@@ -311,6 +330,9 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 
 
 func _leave_game() -> void:
+	if not _duel.is_empty():
+		show_duel()
+		return
 	if _in_run:
 		show_run()
 		return
@@ -318,6 +340,98 @@ func _leave_game() -> void:
 		show_daily()
 		return
 	super()
+
+
+# --- Duel ---
+
+
+func show_duel() -> void:
+	_duel = {}
+	_set_screen("duel")
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(_top_bar(Str.DUEL, show_title))
+	var note: Label = Ui.label(Str.DUEL_NOTE, Ui.FONT_SMALL, Ui.TEXT)
+	note.custom_minimum_size = Vector2(TITLE_WIDTH + 300, 0)
+	note.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(note)
+	box.add_child(Ui.spacer())
+	var rows: Array = [[Str.DUEL_FIELD, Str.DUEL_FIELDS], [Str.DUEL_WIND, Str.DUEL_WINDS], [Str.DUEL_BEST, Str.DUEL_BESTS]]
+	for i: int in rows.size():
+		box.add_child(_pick_row(str(rows[i][0]), rows[i][1], i))
+	box.add_child(Ui.spacer())
+	var go: Button = Ui.button(Str.DUEL_START, func() -> void:
+		_start_duel(SiegeDuel.fresh(_duel_picks[0] == 1, _duel_picks[1] == 1, 3 if _duel_picks[2] == 1 else 1, randi() % 1000000)), 720.0)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(go)
+	box.add_child(Ui.spacer())
+	_root.add_child(box)
+	_fade_in(box)
+	go.grab_focus.call_deferred()
+
+
+## A setting with two choices side by side; the one in use is filled and ticked.
+func _pick_row(title: String, choices: Array[String], at: int) -> HBoxContainer:
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var name: Label = Ui.label(title, Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	name.custom_minimum_size = Vector2(300, 0)
+	row.add_child(name)
+	var buttons: Array[Button] = []
+	var paint: Callable = func() -> void:
+		for i: int in buttons.size():
+			var on: bool = _duel_picks[at] == i
+			if on:
+				Ui.style_primary(buttons[i])
+			else:
+				Ui.style_secondary(buttons[i])
+			(buttons[i].get_child(0) as Icon).visible = on
+			buttons[i].accessibility_name = "%s, %s, %s" % [title, choices[i], Str.ON if on else Str.OFF]
+	for i: int in choices.size():
+		var b: Button = Ui.button_secondary(choices[i], func() -> void:
+			_duel_picks[at] = i
+			paint.call(), 420.0)
+		var tick: Icon = Icon.new()
+		tick.kind = "check"
+		tick.fill = 0.7
+		tick.position = Vector2(24, 42)
+		tick.size = Vector2(48, 48)
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(tick)
+		buttons.append(b)
+		row.add_child(b)
+	paint.call()
+	return row
+
+
+func _start_duel(duel: Dictionary) -> void:
+	_close_overlay()
+	_daily = false
+	_in_run = false
+	_duel = duel
+	_host_game(0)
+
+
+func _on_duel_finished(side: int) -> void:
+	Sfx.play("win")
+	Sfx.pattern("win")
+	_duel = SiegeDuel.scored(_duel, side)
+	var champion: int = SiegeDuel.winner(_duel)
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(Ui.label((Str.DUEL_ROUND_WON if champion < 0 else Str.DUEL_WON) % Str.SIDES[side], Ui.FONT_BIG, Ui.PLAYER if side == SiegeGame.PLAYER else Ui.RIVAL))
+	if int(_duel["best_of"]) > 1:
+		box.add_child(Ui.label(Str.DUEL_SCORE % [_duel["wins"][0], _duel["wins"][1]], Ui.FONT, Ui.TEXT))
+	box.add_child(Ui.label(Str.DUEL_NO_PAY, Ui.FONT_SMALL, Ui.MUTED))
+	box.add_child(Ui.spacer())
+	var go: Button
+	if champion < 0:
+		go = Ui.button(Str.DUEL_NEXT, func() -> void: _start_duel(_duel))
+	else:
+		var again: Dictionary = SiegeDuel.fresh(_duel["long"], _duel["windy"], _duel["best_of"], randi() % 1000000)
+		go = Ui.button(Str.DUEL_REMATCH, func() -> void: _start_duel(again))
+	box.add_child(go)
+	box.add_child(Ui.button_secondary(Str.DUEL_SETUP, show_duel))
+	_show_overlay(box, "duel_results", true, side == SiegeGame.PLAYER)
+	go.grab_focus.call_deferred()
 
 
 # --- Siege Run ---

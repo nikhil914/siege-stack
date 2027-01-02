@@ -89,6 +89,10 @@ func next_goal(_info: Dictionary) -> String:
 	return ""
 
 
+func beside_levels() -> Button:
+	return null
+
+
 func beside_settings() -> Button:
 	return null
 
@@ -163,7 +167,7 @@ func go_back() -> void:
 	match _screen:
 		"game":
 			show_pause()
-		"levels", "settings", "armory", "daily", "run":
+		"levels", "settings", "armory", "daily", "run", "duel":
 			show_title()
 		_:
 			_ask_quit()
@@ -201,12 +205,12 @@ func show_title() -> void:
 		var next: int = Save.next_level(level_count())
 		first = Ui.button("%s   %s" % [Str.CONTINUE, Str.CONTINUE_SUB % [next + 1, level_name(next)]], start_game.bind(next))
 		box.add_child(first)
-		box.add_child(Ui.button_secondary(Str.LEVELS, show_levels))
+		_add_levels(box)
 	else:
 		first = Ui.button(play_label(), start_game.bind(0))
 		box.add_child(first)
 		if level_count() > 1:
-			box.add_child(Ui.button_secondary(Str.LEVELS, show_levels))
+			_add_levels(box)
 	title_buttons(box)
 	var settings: Button = Ui.button_secondary(Str.SETTINGS, show_settings)
 	var beside: Button = beside_settings()
@@ -220,6 +224,12 @@ func show_title() -> void:
 	_root.add_child(center)
 	_fade_in(box)
 	first.grab_focus.call_deferred()
+
+
+func _add_levels(box: VBoxContainer) -> void:
+	var levels: Button = Ui.button_secondary(Str.LEVELS, show_levels)
+	var beside: Button = beside_levels()
+	box.add_child(levels if beside == null else button_row([levels, beside]))
 
 
 # --- Levels ---

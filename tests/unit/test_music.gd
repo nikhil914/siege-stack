@@ -35,8 +35,9 @@ func test_music_switch_only_stops_music() -> void:
 	Save.data["music"] = false
 	Music.refresh()
 	assert_false(_playing())
+	# A win pattern from an earlier test may still be running.
+	await wait_seconds(0.8)
 	var sent: int = Sfx.touches_sent
-	await wait_seconds(0.1)
 	Sfx.touch("thud")
 	assert_eq(Sfx.touches_sent, sent + 1, "vibration leaves with its own switch")
 	Save.data["haptics"] = false
