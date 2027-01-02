@@ -24,7 +24,6 @@ const FLIGHT_SPEED: float = 1.6
 const RIVAL_FLIGHT: float = 1.5
 const MAX_FLIGHT_TIME: float = 3.5
 const GUIDE_POINTS: int = 45
-const MIN_DRAG: float = 30.0
 const TOPPLE_TIME: float = 0.8
 const DROP_TIME: float = 0.35
 const DROP_HEIGHT: float = 2.5
@@ -46,6 +45,8 @@ const MAX_DUST: int = 24
 const CHUNK_LIFE: float = 1.4
 const DUST_LIFE: float = 0.9
 const POP_LIFE: float = 0.9
+## Why a tower fell stays up longer, as it is more to read.
+const CAUSE_LIFE: float = 1.2
 const RECOIL_TIME: float = 0.3
 const SQUASH_TIME: float = 0.25
 const TRAIL_EVERY: int = 4
@@ -76,8 +77,8 @@ var _pal: Dictionary = {}
 var _t: float = 0.0
 var _dragging: bool = false
 var _key_aim: bool = false
-var _drag_from: Vector2 = Vector2.ZERO
-var _drag_to: Vector2 = Vector2.ZERO
+## The drag being aimed with, null while placing a block.
+var _drag: AimDrag
 var _on_flight: Callable = Callable()
 var _on_impact: Callable = Callable()
 var _on_drop: Callable = Callable()
@@ -148,6 +149,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	_t += delta
+	if _dragging and _drag != null and _drag.hold(Time.get_ticks_msec()):
+		Sfx.pattern("tick")
 	_fit(delta)
 	_step_clock(delta)
 	var d: float = delta * fx_scale()
@@ -260,7 +263,7 @@ func _step_effects(delta: float) -> void:
 		u["pos"] = (u["pos"] as Vector2) + (u["vel"] as Vector2) * delta
 	for i: int in range(_pops.size() - 1, -1, -1):
 		_pops[i]["t"] = float(_pops[i]["t"]) + delta
-		if float(_pops[i]["t"]) >= POP_LIFE:
+		if float(_pops[i]["t"]) >= float(_pops[i]["life"]):
 			_pops.remove_at(i)
 	for list: Array in [_flashes, _muzzle]:
 		for i: int in range(list.size() - 1, -1, -1):
@@ -466,6 +469,8 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 		add_trauma(0.15)
 	elif o.damage > 0.0:
 		_pop(Str.POP_BOOM if o.kind == ShotKind.FIREPOT else Str.POP_CRACK, above, Ui.GOLD)
+	if not o.topples.is_empty():
+		_pop(Str.CAUSE_SLID if o.slid else Str.CAUSE_BROKE, above + Vector2(0.0, 0.8), Ui.TEXT, CAUSE_LIFE)
 	_impact_left = wait
 
 
@@ -679,11 +684,11 @@ func repair_fx(side: int) -> void:
 
 
 ## Short word that pops up over a hit and floats away.
-func _pop(text: String, at: Vector2, col: Color) -> void:
+func _pop(text: String, at: Vector2, col: Color, life: float = POP_LIFE) -> void:
 	for p: Dictionary in _pops:
 		if str(p["text"]) == text:
 			return
-	_pops.append({"text": text, "pos": at, "col": col, "t": 0.0})
+	_pops.append({"text": text, "pos": at, "col": col, "t": 0.0, "life": life})
 
 
 func _add_fall(t: SiegeTower.Topple) -> void:
@@ -813,35 +818,33 @@ func _key(event: InputEvent) -> bool:
 func _press(at: Vector2) -> void:
 	_dragging = true
 	_key_aim = false
-	_drag_from = at
-	_drag_to = at
+	_drag = null if place_kind >= 0 else AimDrag.new(at, Time.get_ticks_msec(), Save.fine_aim_on())
 	if place_kind >= 0:
 		set_ghost(_to_world(at).x)
 
 
 func _move(at: Vector2) -> void:
-	_drag_to = at
 	if place_kind >= 0:
 		set_ghost(_to_world(at).x)
 		return
+	if _drag == null:
+		return
+	_drag.move(at, Time.get_ticks_msec())
 	_update_aim()
 
 
 func _release(at: Vector2) -> void:
-	_drag_to = at
 	_dragging = false
-	if place_kind >= 0:
-		return
-	if (_drag_to - _drag_from).length() < MIN_DRAG:
+	if place_kind >= 0 or _drag == null or not _drag.lift(at, Time.get_ticks_msec()):
 		return
 	_update_aim()
 	fired.emit(aim_angle, aim_power)
 
 
 func _update_aim() -> void:
-	var pull: Vector2 = _drag_from - _drag_to
-	if pull.length() < MIN_DRAG:
+	if _drag.cancelling():
 		return
+	var pull: Vector2 = _drag.pull()
 	var deg: float = rad_to_deg(atan2(-pull.y, pull.x))
 	if deg < -90.0:
 		deg = game.bal.max_angle
@@ -856,7 +859,7 @@ func _max_drag() -> float:
 func is_aiming() -> bool:
 	if place_kind >= 0 or not input_on:
 		return false
-	return _key_aim or (_dragging and (_drag_to - _drag_from).length() >= MIN_DRAG)
+	return _key_aim or (_dragging and _drag != null and not _drag.cancelling())
 
 
 # --- World to screen ---
@@ -1237,13 +1240,14 @@ func _draw_ghost() -> void:
 
 
 func _draw_aim() -> void:
+	_draw_cancel()
 	if not is_aiming():
 		return
 	if _dragging:
 		var pull_col: Color = Color(1, 1, 1, 0.55)
-		draw_line(_drag_from, _drag_to, pull_col, 4.0, true)
-		draw_arc(_drag_from, 16.0, 0.0, TAU, 24, pull_col, 3.0, true)
-		draw_circle(_drag_to, 12.0, pull_col)
+		draw_line(_drag.from, _drag.to, pull_col, 4.0, true)
+		draw_arc(_drag.from, 16.0, 0.0, TAU, 24, pull_col, 3.0, true)
+		draw_circle(_drag.to, 12.0, pull_col)
 	var points: int = roundi(GUIDE_POINTS * game.guide_mult())
 	var s: SiegeShot = game.plan_shot(SiegeGame.PLAYER, aim_angle, aim_power, points, aim_kind)
 	var n: int = s.points.size()
@@ -1257,6 +1261,32 @@ func _draw_aim() -> void:
 	draw_rect(bar, Color(0, 0, 0, 0.45))
 	draw_rect(Rect2(bar.position, Vector2(power_w * aim_power, bar.size.y)), Ui.GOLD.lerp(Ui.BAD, aim_power * aim_power))
 	_text(Str.AIM_READOUT % [int(round(aim_angle)), int(round(aim_power * 100.0))], at, Color.WHITE, Ui.FONT_SMALL)
+	if _dragging and _drag.fine:
+		_draw_fine(at - Vector2(0.0, 48.0))
+
+
+## Ring round the start of the drag. Lifting the finger inside it fires nothing.
+func _draw_cancel() -> void:
+	if not _dragging or _drag == null or not _drag.armed:
+		return
+	var inside: bool = _drag.cancelling()
+	draw_arc(_drag.from, AimDrag.CANCEL_PX, 0.0, TAU, 48, Color(1, 1, 1, 0.9 if inside else 0.25), 5.0 if inside else 2.0, true)
+	if not inside:
+		return
+	var arm: float = 16.0
+	draw_line(_drag.from - Vector2(arm, arm), _drag.from + Vector2(arm, arm), Color.WHITE, 6.0, true)
+	draw_line(_drag.from - Vector2(arm, -arm), _drag.from + Vector2(arm, -arm), Color.WHITE, 6.0, true)
+	_text(Str.AIM_CANCEL, _drag.from - Vector2(0.0, AimDrag.CANCEL_PX + 24.0), Color.WHITE, Ui.FONT_SMALL)
+
+
+## Crosshair and label over the aim readout while fine aim is on.
+func _draw_fine(at: Vector2) -> void:
+	var w: float = get_theme_default_font().get_string_size(Str.FINE_AIM, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.FONT_SMALL).x
+	_text(Str.FINE_AIM, at + Vector2(20.0, 0.0), Ui.GOLD, Ui.FONT_SMALL)
+	var c: Vector2 = at + Vector2(-w * 0.5 - 10.0, -11.0)
+	draw_arc(c, 10.0, 0.0, TAU, 20, Ui.GOLD, 3.0, true)
+	for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(c + d * 5.0, c + d * 15.0, Ui.GOLD, 3.0, true)
 
 
 func _draw_falls() -> void:
@@ -1419,7 +1449,7 @@ func _draw_chunk(ch: Dictionary) -> void:
 func _draw_pops() -> void:
 	var font: Font = get_theme_default_font()
 	for p: Dictionary in _pops:
-		var k: float = float(p["t"]) / POP_LIFE
+		var k: float = float(p["t"]) / float(p["life"])
 		var grow: float = 1.0
 		var rise: float = 0.6 * k
 		if not Ui.reduce_motion():

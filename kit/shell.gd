@@ -256,7 +256,7 @@ func show_settings() -> void:
 	grid.add_theme_constant_override("h_separation", Ui.S2)
 	grid.add_theme_constant_override("v_separation", Ui.S2)
 	for pair: Array in [[Str.SOUND, "sound"], [Str.VIBRATION, "haptics"], [Str.SCREEN_SHAKE, "shake"],
-			[Str.REDUCE_MOTION, "reduce_motion"], [Str.CREW_SPEECH, "crew_speech"]]:
+			[Str.REDUCE_MOTION, "reduce_motion"], [Str.CREW_SPEECH, "crew_speech"], [Str.FINE_AIM, "fine_aim"]]:
 		var tg: Button = _toggle(pair[0], pair[1])
 		tg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(tg)

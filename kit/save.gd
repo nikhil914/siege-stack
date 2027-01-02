@@ -22,6 +22,7 @@ static func defaults() -> Dictionary:
 		"reduce_motion": DisplayServer.accessibility_should_reduce_animation(),
 		"shake": true,
 		"crew_speech": true,
+		"fine_aim": true,
 		"tutorial_done": false,
 		"last_level": 0,
 		"gold": 0,
@@ -291,6 +292,10 @@ func haptics_on() -> bool:
 
 func crew_speech_on() -> bool:
 	return bool(data.get("crew_speech", true))
+
+
+func fine_aim_on() -> bool:
+	return bool(data.get("fine_aim", true))
 
 
 func shake_on() -> bool:
