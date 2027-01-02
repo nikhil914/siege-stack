@@ -417,7 +417,7 @@ func _build_bar() -> HBoxContainer:
 		b.add_child(inner)
 		b.pressed.connect(func() -> void:
 			Sfx.play("tap")
-			Sfx.buzz(Sfx.TICK_MS)
+			Sfx.touch("tick")
 			select_kind(kind))
 		bar.add_child(b)
 		_kind_buttons.append(b)
@@ -441,7 +441,7 @@ func _build_bar() -> HBoxContainer:
 		b.add_child(face)
 		b.pressed.connect(func() -> void:
 			Sfx.play("tap")
-			Sfx.buzz(Sfx.TICK_MS)
+			Sfx.touch("tick")
 			select_shot(kind))
 		_shots.add_child(b)
 		_shot_buttons.append(b)
@@ -487,7 +487,7 @@ func _repair() -> void:
 		Sfx.play("invalid")
 		return
 	Sfx.play("place")
-	Sfx.pattern("tick")
+	Sfx.touch("tick")
 	canvas.repair_fx(SiegeGame.PLAYER)
 	canvas.crew_say(SiegeGame.PLAYER, Str.SAY_REPAIR, 1.0)
 	if not t.has_crown():
@@ -515,7 +515,7 @@ func confirm_place() -> bool:
 		canvas.nudge_ghost()
 		return false
 	Sfx.play("place")
-	Sfx.pattern("tick")
+	Sfx.touch("tick")
 	_acted = true
 	if coach == Coach.PLACE:
 		_finish_coach()
@@ -575,7 +575,7 @@ func play_shot(s: SiegeShot) -> void:
 	_set_mode(Mode.BUSY)
 	Sfx.play(Sfx.fire_sound(s.kind))
 	if s.shooter == SiegeGame.PLAYER:
-		Sfx.buzz(Sfx.TICK_MS)
+		Sfx.touch("tick")
 	canvas.fire_flash(s.shooter)
 	canvas.fly(s, _land.bind(s))
 
@@ -603,14 +603,22 @@ func _land(s: SiegeShot) -> void:
 			Sfx.play("ground", -4.0)
 	if o.kind == ShotKind.FIREPOT and s.hit != SiegeShot.Hit.MISS:
 		Sfx.play("boom", 2.0)
-	if o.damage > 0.0:
-		Sfx.pattern("hit")
+	if not o.topples.is_empty():
+		Sfx.touch("heavy")
+	elif o.damage > 0.0:
+		Sfx.touch("thud")
 	if o.broke:
 		Sfx.play(Sfx.block_break(material))
 	if not o.topples.is_empty():
-		Sfx.play("topple", 2.0)
+		var fell: float = 0.0
+		for tp: SiegeTower.Topple in o.topples:
+			for b: SiegeTower.Block in tp.blocks:
+				fell += b.def.weight
+		var how: Vector2 = Sfx.fall(fell)
+		Sfx.play("topple", how.x, how.y)
 	if had_crown and not target.has_crown():
 		Sfx.play("crown_down", 4.0)
+		Music.duck()
 	if not target.has_crown() and crown_at != Vector2.ZERO:
 		canvas.mark(crown_at, Ui.BAD if target == game.towers[SiegeGame.PLAYER] else Ui.GOLD)
 	_refresh()
@@ -712,6 +720,7 @@ func _set_mode(m: Mode) -> void:
 
 
 func _refresh() -> void:
+	Music.set_tense(game.is_sudden() and game.state == SiegeGame.State.PLAYING)
 	if game == null or _you_weight == null:
 		return
 	var you: SiegeTower = game.towers[SiegeGame.PLAYER]

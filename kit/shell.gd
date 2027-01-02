@@ -297,7 +297,7 @@ func show_settings() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", Ui.S2)
 	grid.add_theme_constant_override("v_separation", Ui.S2)
-	for pair: Array in [[Str.SOUND, "sound"], [Str.VIBRATION, "haptics"], [Str.SCREEN_SHAKE, "shake"],
+	for pair: Array in [[Str.SOUND, "sound"], [Str.MUSIC, "music"], [Str.VIBRATION, "haptics"], [Str.SCREEN_SHAKE, "shake"],
 			[Str.REDUCE_MOTION, "reduce_motion"], [Str.CREW_SPEECH, "crew_speech"], [Str.FINE_AIM, "fine_aim"]]:
 		var tg: Button = _toggle(pair[0], pair[1])
 		tg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -589,6 +589,7 @@ func _close_overlay() -> void:
 func _set_screen(name: String, pad: int = Ui.PAD) -> void:
 	_close_overlay()
 	_screen = name
+	Music.play("battle" if name == "game" else "calm")
 	_game = null
 	_art.visible = name != "levels"
 	_set_margins(pad)
@@ -643,6 +644,8 @@ func _toggle(text: String, key: String) -> Button:
 	b.pressed.connect(func() -> void:
 		Save.set_value(key, not bool(Save.get_value(key, false)))
 		refresh.call()
+		if key == "music":
+			Music.refresh()
 		Sfx.play("tap")
-		Sfx.buzz(Sfx.TICK_MS))
+		Sfx.touch("tick"))
 	return b
