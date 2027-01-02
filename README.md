@@ -14,6 +14,7 @@ Small offline Android artillery game in Godot 4. Build your tower block by block
 - Reasons to come back, all offline and keyed to the phone's date: a daily siege that is the same for everyone on a date, with a twist, a result to share and a streak that forgives a missed day, three daily tasks, and chests at 10, 20 and 30 stars in each chapter (`rules/siege_daily.gd`). The last level of chapters 2 to 10 has a boss twist: a shield wall, a keep that rebuilds, or a tower on a drifting barge (`rules/siege_boss.gd`).
 - Siege Run, an endless mode from level 10 on: every win offers one of three boons for the rest of the run, every round is harder, and one loss ends it (`rules/siege_run.gd`).
 - Duel, two players on one phone: same tower, blocks and powers on both sides, short or long field, wind on or off, one round or best of three (`rules/siege_duel.gd`).
+- Trophies: 8 crowns and 8 banners to wear and 20 achievements, all earned by playing and worked out from the save (`rules/trophies.gd`, drawn in `kit/regalia.gd`). They never change a battle.
 - After three losses in a row on a level, a choice of two boosts for the next try (`rules/siege_help.gd`).
 - Every sound is synthesised in code at start-up (`kit/sfx.gd`), so there are no audio files: wood knocks, stone thuds, iron rings, the crown chimes, the Firepot booms, and each crew member chatters at their own pitch.
 

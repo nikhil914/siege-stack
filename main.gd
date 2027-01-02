@@ -6,6 +6,12 @@ var balance: SiegeBalance = load("res://data/balance.tres")
 ## Finds nothing until _ready swaps in the store's updater, in builds that have one.
 var _updater: AppUpdater = AppUpdater.new()
 
+## The trophy note beside a result sheet.
+const TOAST_W: int = 620
+const TOAST_NAMES: int = 3
+## The summary card names this many trophies; past that it only counts them.
+const CARD_NAMES: int = 10
+
 
 func _ready() -> void:
 	super()
@@ -83,6 +89,7 @@ func show_title() -> void:
 	_daily = false
 	_in_run = false
 	super()
+	_grant_trophies()
 	_offer_update()
 
 
@@ -104,8 +111,11 @@ func title_buttons(box: VBoxContainer) -> void:
 			box.add_child(Ui.button_secondary(Str.DAILY_BUTTON % sub, show_daily))
 
 
-func beside_levels() -> Button:
-	return Ui.button_secondary(Str.DUEL, show_duel)
+func beside_levels() -> Array[Button]:
+	var out: Array[Button] = [Ui.button_secondary(Str.DUEL, show_duel)]
+	if Save.has_progress():
+		out.append(Ui.button_secondary(Str.TROPHIES, show_trophies))
+	return out
 
 
 func beside_settings() -> Button:
@@ -291,9 +301,11 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 		return
 	if _in_run:
 		_on_run_finished(won)
+		_toast_trophies(won)
 		return
 	if not _daily:
 		super(won, stars, text)
+		_toast_trophies(won)
 		return
 	Sfx.play("win" if won else "lose")
 	Sfx.pattern("win" if won else "lose")
@@ -327,6 +339,7 @@ func _on_finished(won: bool, stars: int, text: String) -> void:
 		box.add_child(back)
 	_show_overlay(box, "daily_results", true, won)
 	(back if won else again).grab_focus.call_deferred()
+	_toast_trophies(won)
 
 
 func _leave_game() -> void:
@@ -340,6 +353,199 @@ func _leave_game() -> void:
 		show_daily()
 		return
 	super()
+
+
+# --- Trophies ---
+
+
+## Trophies earned outside a battle, or before this version, in one card on the title screen.
+func _grant_trophies() -> void:
+	var fresh: Array[String] = Save.claim_trophies(levels_per_chapter())
+	if fresh.is_empty():
+		return
+	var box: VBoxContainer = Ui.vbox(Ui.S3)
+	box.add_child(Ui.label(_trophy_head(fresh.size()), Ui.FONT_BIG, Ui.GOLD))
+	for kind: String in Str.TROPHY_HEADS:
+		var names: PackedStringArray = PackedStringArray()
+		for key: String in fresh:
+			if key.begins_with(kind + ":"):
+				names.append(Str.TROPHY_NAMES[key])
+		if names.is_empty():
+			continue
+		box.add_child(Ui.label("%s   %d" % [Str.TROPHY_HEADS[kind], names.size()], Ui.FONT, Ui.TEXT))
+		if fresh.size() <= CARD_NAMES:
+			box.add_child(Ui.label(", ".join(names), Ui.FONT_SMALL, Ui.MUTED))
+	var see: Button = Ui.button(Str.TROPHIES_OPEN, show_trophies)
+	box.add_child(see)
+	box.add_child(Ui.button_secondary(Str.OK, func() -> void:
+		_close_overlay()
+		_offer_update()))
+	_show_overlay(box, "trophies")
+	see.grab_focus.call_deferred()
+
+
+func _trophy_head(count: int) -> String:
+	return Str.TROPHY_NEW if count == 1 else Str.TROPHIES_NEW % count
+
+
+## Names what the battle just earned, on the side the result sheet leaves free.
+func _toast_trophies(sheet_left: bool) -> void:
+	var fresh: Array[String] = Save.claim_trophies(levels_per_chapter())
+	if fresh.is_empty() or _overlay == null:
+		return
+	var words: VBoxContainer = Ui.vbox(0)
+	words.add_child(Ui.label(_trophy_head(fresh.size()), Ui.FONT, Ui.GOLD))
+	var names: PackedStringArray = PackedStringArray()
+	for key: String in fresh.slice(0, TOAST_NAMES):
+		names.append(Str.TROPHY_NAMES[key])
+	if fresh.size() > TOAST_NAMES:
+		names.append(Str.TROPHY_MORE % (fresh.size() - TOAST_NAMES))
+	words.add_child(Ui.label("\n".join(names), Ui.FONT_SMALL, Ui.TEXT))
+	var toast: PanelContainer = Ui.panel()
+	toast.name = "Toast"
+	toast.add_child(Ui.margin(words, Ui.S2))
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.custom_minimum_size = Vector2(TOAST_W, 0)
+	toast.set_anchors_preset(Control.PRESET_TOP_RIGHT if sheet_left else Control.PRESET_TOP_LEFT)
+	toast.offset_left = -TOAST_W - Ui.PAD if sheet_left else Ui.PAD
+	toast.offset_right = -Ui.PAD if sheet_left else TOAST_W + Ui.PAD
+	toast.offset_top = Ui.PAD
+	_overlay.add_child(toast)
+	_fade_in(toast)
+
+
+func _trophy_how(e: Dictionary) -> String:
+	if e["kind"] == "feat" and Str.TROPHY_HOW_FEATS.has(e["id"]):
+		return Str.TROPHY_HOW_FEATS[e["id"]]
+	if e["fact"] == "captains":
+		return Str.TROPHY_HOW_CAPTAIN % [Str.CAPTAINS[int(e["goal"]) - 1][0], int(e["goal"]) * levels_per_chapter()]
+	return str(Str.TROPHY_HOW[e["fact"]]).format({"n": e["goal"]})
+
+
+func show_trophies() -> void:
+	_set_screen("trophies")
+	Save.claim_trophies(levels_per_chapter())
+	var facts: Dictionary = Trophies.facts(Save.data, levels_per_chapter())
+	var box: VBoxContainer = Ui.vbox(Ui.S2)
+	box.add_child(_top_bar(Str.TROPHIES, show_title))
+	box.add_child(Ui.label(Str.TROPHY_NOTE, Ui.FONT_SMALL, Ui.TEXT))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list: VBoxContainer = Ui.vbox(Ui.S2)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for kind: String in Str.TROPHY_HEADS:
+		var grid: GridContainer = GridContainer.new()
+		grid.columns = 2 if kind == "feat" else 3
+		grid.add_theme_constant_override("h_separation", Ui.S2)
+		grid.add_theme_constant_override("v_separation", Ui.S2)
+		var got: int = 0
+		var total: int = 0
+		var tiles: Array[Button] = []
+		if kind != "feat":
+			grid.add_child(_wear_tile(kind, "", "", tiles))
+		for e: Dictionary in Trophies.all():
+			if e["kind"] != kind:
+				continue
+			total += 1
+			got += int(Save.has_trophy(e["key"]))
+			grid.add_child(_feat_tile(e, facts) if kind == "feat" else _wear_tile(kind, e["id"], _trophy_how(e), tiles))
+		_paint_tiles(kind, tiles)
+		var head: Label = Ui.label("%s   %s" % [Str.TROPHY_HEADS[kind], Str.TROPHY_COUNT % [got, total]], Ui.FONT, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+		head.add_theme_constant_override("outline_size", 10)
+		head.add_theme_color_override("font_outline_color", Color(Ui.BG, 0.7))
+		list.add_child(head)
+		list.add_child(grid)
+	scroll.add_child(list)
+	box.add_child(scroll)
+	_root.add_child(box)
+	_fade_in(box)
+	(box.get_child(0).get_child(0) as Button).grab_focus.call_deferred()
+
+
+## A crown or banner: tap one you own to use it. A locked one says how to earn it.
+func _wear_tile(kind: String, id: String, how: String, tiles: Array[Button]) -> Button:
+	var owned: bool = id == "" or Save.has_trophy(Trophies.key(kind, id))
+	var b: Button = Ui.button_secondary("", func() -> void:
+		Save.wear(kind, id)
+		_paint_tiles(kind, tiles))
+	b.custom_minimum_size = Vector2(0, 190)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.disabled = not owned
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, Ui.S2)
+	var picture: Regalia.Preview = Regalia.Preview.new()
+	picture.kind = kind
+	picture.id = id
+	picture.modulate.a = 1.0 if owned else 0.45
+	row.add_child(picture)
+	var title: String = Str.TROPHY_PLAIN[kind] if id == "" else Str.TROPHY_NAMES[Trophies.key(kind, id)]
+	var state: Label = _tile_words(row, title, how)
+	b.add_child(row)
+	b.set_meta("id", id)
+	b.set_meta("how", how)
+	b.set_meta("title", title)
+	b.set_meta("state", state)
+	_let_through(row)
+	tiles.append(b)
+	return b
+
+
+func _tile_words(row: HBoxContainer, title: String, text: String) -> Label:
+	var words: VBoxContainer = Ui.vbox(0)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_child(Ui.label(title, Ui.FONT_SMALL, Ui.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	var note: Label = Ui.label(text, Ui.FONT_SMALL, Ui.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.add_child(note)
+	row.add_child(words)
+	return note
+
+
+## Lets touches on a tile's contents reach the tile, and drags reach the list.
+func _let_through(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child: Node in c.find_children("*", "Control", true, false):
+		(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _paint_tiles(kind: String, tiles: Array[Button]) -> void:
+	for b: Button in tiles:
+		var on: bool = str(b.get_meta("id")) == Save.worn(kind)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		Ui.style_secondary(b)
+		var state: Label = b.get_meta("state")
+		if not b.disabled:
+			state.text = Str.TROPHY_WORN if on else Str.TROPHY_WEAR
+			state.add_theme_color_override("font_color", Ui.GOLD if on else Ui.MUTED)
+		if on:
+			for look: String in ["normal", "hover"]:
+				var sb: StyleBoxFlat = b.get_theme_stylebox(look)
+				sb.border_color = Ui.GOLD
+				sb.set_border_width_all(6)
+		b.accessibility_name = "%s. %s" % [b.get_meta("title"), state.text if not b.disabled else "%s. %s" % [Str.TROPHY_LOCKED, b.get_meta("how")]]
+
+
+func _feat_tile(e: Dictionary, facts: Dictionary) -> PanelContainer:
+	var done: bool = Save.has_trophy(e["key"])
+	var panel: PanelContainer = Ui.panel(Ui.SURFACE, Ui.RADIUS_SMALL)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row: HBoxContainer = Ui.hbox(Ui.S2)
+	var mark: Icon = Icon.new()
+	mark.kind = "check" if done else "lock"
+	mark.colour = Ui.GOOD if done else Ui.MUTED
+	mark.fill = 0.6
+	mark.custom_minimum_size = Vector2(72, 72)
+	mark.accessibility_name = Str.TROPHY_DONE if done else Str.TROPHY_LOCKED
+	row.add_child(mark)
+	var how: String = _trophy_how(e)
+	if not done and int(e["goal"]) > 1:
+		how = Str.TROPHY_PROGRESS % [how, facts[e["fact"]], e["goal"]]
+	_tile_words(row, Str.TROPHY_NAMES[e["key"]], how)
+	panel.add_child(row)
+	_let_through(panel)
+	return panel
 
 
 # --- Duel ---

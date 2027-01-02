@@ -343,6 +343,8 @@ func _pay() -> void:
 			if chest > 0:
 				paid += chest
 				paid_lines.append(Str.CHEST_PAID % chest)
+	if won and not is_daily and not is_run and level_index >= Trophies.UNTOUCHED_FROM and game.player_blocks_lost == 0:
+		Save.set_value("untouched", 1)
 	var has_powers: bool = not ShotKind.opened(game.chapter).is_empty()
 	var done: Array[String] = Save.add_task_gains(day, SiegeDaily.gains(game, is_daily), Save.owned_tank_count() > 1, has_powers)
 	for id: String in done:
@@ -360,6 +362,9 @@ func _build_ui() -> void:
 	canvas.game = game
 	canvas.level_index = level_index
 	canvas.captain = captain
+	if not is_duel:
+		canvas.crown_style = Save.worn("crown")
+		canvas.banner_mark = Save.worn("banner")
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.fired.connect(_on_canvas_fired)
 	canvas.ghost_moved.connect(_on_ghost_moved)
@@ -469,6 +474,7 @@ func _card(col: Color, forked: bool) -> PanelContainer:
 	var flag: FlagSwatch = FlagSwatch.new()
 	flag.colour = col
 	flag.forked = forked
+	flag.mark = "" if is_duel else Save.worn("banner")
 	row.add_child(flag)
 	row.add_child(Ui.vbox(0))
 	p.add_child(row)
@@ -1005,6 +1011,7 @@ class FlagSwatch:
 	extends Control
 	var colour: Color = Ui.PLAYER
 	var forked: bool = false
+	var mark: String = ""
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(52, 84)
@@ -1014,7 +1021,7 @@ class FlagSwatch:
 		var x: float = 6.0 if not forked else size.x - 6.0
 		var top: float = size.y * 0.5 - 34.0
 		draw_line(Vector2(x, top), Vector2(x, top + 68.0), Ui.MUTED, 4.0)
-		Banner.draw_flag(self, Vector2(x, top + 2.0), 40.0, 30.0, colour, forked, 0.0, -1.0 if forked else 1.0)
+		Banner.draw_flag(self, Vector2(x, top + 2.0), 40.0, 30.0, colour, forked, 0.0, -1.0 if forked else 1.0, mark)
 
 
 ## A shot chip's face: the crew member who fires it, the shot, and the charges left.

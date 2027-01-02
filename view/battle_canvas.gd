@@ -119,6 +119,9 @@ var _trails: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Arr
 var crews: Array[Crew.Member] = []
 ## The side that aims and builds by touch. Always the player's, except in a duel.
 var me: int = SiegeGame.PLAYER
+## What the player has chosen to wear (see Trophies). Looks only.
+var crown_style: String = ""
+var banner_mark: String = ""
 ## The captain on the rival's side (see Captains), or empty.
 var captain: Dictionary = {}
 var _crew_final: bool = false
@@ -1181,7 +1184,7 @@ func _draw_keeps() -> void:
 		draw_line(Vector2(pole_x, k.position.y), pole_top, BlockArt.INK, maxf(_px * 0.07, 3.0))
 		draw_circle(pole_top, maxf(_px * 0.06, 3.0), Ui.GOLD)
 		var col: Color = Ui.PLAYER if side == SiegeGame.PLAYER else Ui.RIVAL
-		Banner.draw_flag(self, pole_top, k.size.y * 0.75, k.size.y * 0.45, col, forked, _t + float(side), -1.0 if forked else 1.0)
+		Banner.draw_flag(self, pole_top, k.size.y * 0.75, k.size.y * 0.45, col, forked, _t + float(side), -1.0 if forked else 1.0, banner_mark)
 
 
 func _draw_tower(side: int) -> void:
@@ -1207,10 +1210,11 @@ func _draw_tower(side: int) -> void:
 		var b: SiegeTower.Block = t.blocks[i]
 		if b.def == game.bal.crown:
 			# Crown sides, then the cannon sitting on it, then the crown's face in front.
-			BlockArt.draw_depth(self, _screen_poly(_shape(b.def, r)), b.def.colour, vp, 1.0, maxf(_px * 0.05, 2.0))
+			var style: String = crown_style if side == SiegeGame.PLAYER else ""
+			BlockArt.draw_depth(self, _screen_poly(_shape(b.def, r)), Regalia.body(style, b.def.colour), vp, 1.0, maxf(_px * 0.05, 2.0))
 			if t.has_crown() and i == t.blocks.size() - 1:
 				_draw_barrel(side, lift - (sq_drop if _squash_index < t.blocks.size() - 1 else 0.0))
-			_draw_crown(r, b.def.colour)
+			_draw_crown(r, b.def.colour, style)
 		else:
 			BlockArt.draw_block(self, _screen_rect(r), b.def.colour, BlockArt.pattern_for(game.bal, b.def), 1.0, vp)
 		if b.armour > 1.0:
@@ -1259,25 +1263,8 @@ func _draw_barrel(side: int, lift: float) -> void:
 
 
 ## The crown: gold points with pearl tips, a darker band and three gems (blue in the middle).
-func _draw_crown(r: Rect2, col: Color) -> void:
-	var pts: PackedVector2Array = _screen_poly(_shape(game.bal.crown, r))
-	draw_colored_polygon(pts, col)
-	var band: Rect2 = _screen_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.34)))
-	draw_rect(band, col.darkened(0.15))
-	draw_rect(Rect2(band.position.x, band.position.y, band.size.x, maxf(band.size.y * 0.18, 1.5)), col.lightened(0.35))
-	var ink_w: float = maxf(_px * 0.06, 2.5)
-	_outline(pts, BlockArt.INK, ink_w)
-	draw_line(band.position, Vector2(band.end.x, band.position.y), BlockArt.INK, ink_w * 0.7)
-	var gem: float = maxf(0.075 * _px, 2.5)
-	for f: float in [0.22, 0.5, 0.78]:
-		var at: Vector2 = _to_screen(r.position + Vector2(r.size.x * f, r.size.y * 0.17))
-		draw_circle(at, gem + ink_w * 0.4, BlockArt.INK)
-		draw_circle(at, gem, Ui.PLAYER if f == 0.5 else Color(0.85, 0.25, 0.3))
-		draw_circle(at - Vector2(gem, gem) * 0.3, gem * 0.35, Color(1, 1, 1, 0.7))
-	for f: float in [0.0, 0.5, 1.0]:
-		var tip: Vector2 = _to_screen(r.position + Vector2(r.size.x * f, r.size.y))
-		draw_circle(tip, maxf(0.07 * _px, 2.5) + ink_w * 0.4, BlockArt.INK)
-		draw_circle(tip, maxf(0.07 * _px, 2.5), Color("#fff4c2"))
+func _draw_crown(r: Rect2, col: Color, style: String) -> void:
+	Regalia.draw_crown(self, _screen_rect(r), _px, style, col)
 
 
 ## Iron straps on a fortified block, so a tougher rival tower reads at a glance.
@@ -1636,11 +1623,8 @@ func _draw_coach() -> void:
 func _shape(def: BlockDef, r: Rect2) -> PackedVector2Array:
 	if def != game.bal.crown:
 		return _rect_points(r)
-	var unit: Array[Vector2] = [
-		Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.78, 0.62),
-		Vector2(0.5, 1.0), Vector2(0.22, 0.62), Vector2(0.0, 1.0)]
 	var out: PackedVector2Array = PackedVector2Array()
-	for u: Vector2 in unit:
+	for u: Vector2 in Regalia.OUTLINE:
 		out.append(r.position + u * r.size)
 	return out
 

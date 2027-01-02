@@ -89,8 +89,8 @@ func next_goal(_info: Dictionary) -> String:
 	return ""
 
 
-func beside_levels() -> Button:
-	return null
+func beside_levels() -> Array[Button]:
+	return []
 
 
 func beside_settings() -> Button:
@@ -167,7 +167,7 @@ func go_back() -> void:
 	match _screen:
 		"game":
 			show_pause()
-		"levels", "settings", "armory", "daily", "run", "duel":
+		"levels", "settings", "armory", "daily", "run", "duel", "trophies":
 			show_title()
 		_:
 			_ask_quit()
@@ -228,8 +228,9 @@ func show_title() -> void:
 
 func _add_levels(box: VBoxContainer) -> void:
 	var levels: Button = Ui.button_secondary(Str.LEVELS, show_levels)
-	var beside: Button = beside_levels()
-	box.add_child(levels if beside == null else button_row([levels, beside]))
+	var row: Array[Button] = [levels]
+	row.append_array(beside_levels())
+	box.add_child(button_row(row))
 
 
 # --- Levels ---
