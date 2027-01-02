@@ -37,7 +37,7 @@ WHAT'S INSIDE
 PLAY YOUR WAY
 - No ads and no in-app purchases.
 - Works offline. No account needed.
-- Settings for sound, vibration, screen shake, reduced motion and crew speech.
+- Settings for sound, vibration, screen shake, reduced motion, crew speech and fine aim.
 
 Build smart, aim high, and keep your crown up.
 

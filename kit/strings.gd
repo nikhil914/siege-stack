@@ -27,11 +27,12 @@ const RESTART: String = "Restart"
 const HOW_TO_PLAY: String = "How to play"
 const HELP_LINES: Array[String] = [
 	"Drag back from anywhere and let go to fire.",
-	"Each turn you can place one block first. Tap a block, slide it, then Place. It goes under your crown.",
-	"Heavier towers hit harder, but sway more when hit.",
+	"Hold still to aim finely. Drag back in to cancel.",
+	"Each turn you can add a block under your crown first. Tap it, slide it, then Place.",
+	"Heavier towers hit harder but sway more.",
 	"A hit high on a block shoves it further.",
 	"If the weight above a block slides past its edge, the top falls.",
-	"From turn 8, sudden death: every shot hits harder and the wind drops.",
+	"Sudden death from turn 8: harder hits, less wind.",
 	"Knock the rival's crown down to win.",
 ]
 
@@ -49,6 +50,7 @@ const BLOCK_WEIGHT: String = "Weight %s"
 const PLACE: String = "Place"
 const CANCEL: String = "Cancel"
 const AIM_READOUT: String = "%d°  %d%%"
+const AIM_CANCEL: String = "Release to cancel"
 const LEAN: String = "lean %d%%"
 const WIND_WORDS: Array[String] = ["Calm", "Light", "Breezy", "Strong"]
 const WIND_A11Y: String = "Wind %s, blowing %s"
@@ -283,6 +285,7 @@ const SOUND: String = "Sound"
 const VIBRATION: String = "Vibration"
 const SCREEN_SHAKE: String = "Screen shake"
 const CREW_SPEECH: String = "Crew speech"
+const FINE_AIM: String = "Fine aim"
 const REDUCE_MOTION: String = "Reduce motion"
 const REPLAY_TUTORIAL: String = "Replay tutorial"
 const TUTORIAL_RESET: String = "The tutorial will play on level 1."
@@ -326,6 +329,8 @@ const POP_CRACK: String = "Crack!"
 const POP_SMASH: String = "Smash!"
 const POP_TOPPLE: String = "Topple!"
 const POP_CROWN: String = "Crown down!"
+const CAUSE_SLID: String = "Slid past its edge"
+const CAUSE_BROKE: String = "Block broke"
 const POP_BOOM: String = "Boom!"
 const POP_HIGH: String = "High hit!"
 const POP_REPAIR: String = "Mended!"

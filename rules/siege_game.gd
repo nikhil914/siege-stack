@@ -21,6 +21,8 @@ class Outcome:
 	var push: float = 0.0
 	var broke: bool = false
 	var topples: Array[SiegeTower.Topple] = []
+	## With topples: the shove alone was enough, rather than a broken block under them.
+	var slid: bool = false
 	var kind: int = ShotKind.BALL
 	## Blocks struck by the shot or its pieces, and blocks broken (Firepot blasts included).
 	var hits: int = 0
@@ -436,6 +438,8 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 			o.push = shove
 		if crit_at[n]:
 			o.crits += 1
+		if not o.slid:
+			o.slid = _shove_topples(target, idx, shove * (bal.crit_push if crit_at[n] else 1.0))
 		o.broken += strike(s.shooter, target, idx, stats, crit_at[n])
 		o.topples.append_array(target.settle())
 	o.broke = o.broken > 0
@@ -448,6 +452,13 @@ func resolve_shot(s: SiegeShot) -> Outcome:
 		marks.append(_mark(o))
 	_end_turn()
 	return o
+
+
+## Whether shoving block `idx` by `by` is enough to send something over, before any block breaks.
+func _shove_topples(target: SiegeTower, idx: int, by: float) -> bool:
+	var after: SiegeTower = target.duplicate_tower()
+	after.push(idx, by)
+	return after.unstable_support() != -2
 
 
 ## Pushes and damages block `idx` of `target` as one strike of a `kind` shot from `side`, without
