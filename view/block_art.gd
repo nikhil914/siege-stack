@@ -352,7 +352,11 @@ static func soft_disc() -> ArrayMesh:
 static func draw_contact(ci: CanvasItem, r: Rect2, strength: float = 0.4) -> void:
 	if r.size.x > 1.0 and r.size.y > 0.5:
 		ci.draw_mesh(ShapeMesh.cached(["contact"], func(m: ShapeMesh) -> void:
-			m.rect(Rect2(0, 0, 1, 1), Color.WHITE, Color(1, 1, 1, 0.0))), null, Transform2D(0.0, r.size, 0.0, r.position), Color(0, 0, 0, strength))
+			# Soft at both ends as well, so it has no hard corners.
+			var none: Color = Color(1, 1, 1, 0.0)
+			m.quad(Vector2(0, 0), Vector2(0.1, 0), Vector2(0.1, 1), Vector2(0, 1), none, Color.WHITE, none, none)
+			m.rect(Rect2(0.1, 0, 0.8, 1), Color.WHITE, none)
+			m.quad(Vector2(1, 0), Vector2(0.9, 0), Vector2(0.9, 1), Vector2(1, 1), none, Color.WHITE, none, none)), null, Transform2D(0.0, r.size, 0.0, r.position), Color(0, 0, 0, strength))
 
 
 ## Button icon: the block drawn to its real width, so wide wood and narrow iron read at a glance.

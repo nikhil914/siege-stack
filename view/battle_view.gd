@@ -15,6 +15,8 @@ const KIND_W: int = 300
 const SHOT_W: int = 112
 ## Delay before the result sheet, so the last fall stays on screen.
 const END_DELAY: float = 0.5
+## A win waits a little longer, so the crown and the celebration are seen first.
+const WIN_DELAY: float = 1.0
 
 var balance: SiegeBalance
 var game: SiegeGame
@@ -611,7 +613,8 @@ func _check_end() -> bool:
 		var won: bool = game.state == SiegeGame.State.WON
 		var stars: int = game.stars()
 		var text: String = game.result_text()
-		get_tree().create_timer(END_DELAY).timeout.connect(func() -> void: finished.emit(won, stars, text))
+		var wait: float = WIN_DELAY if won and not Ui.reduce_motion() else END_DELAY
+		get_tree().create_timer(wait).timeout.connect(func() -> void: finished.emit(won, stars, text))
 	return true
 
 

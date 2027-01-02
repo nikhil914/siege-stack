@@ -27,7 +27,9 @@ const GUIDE_POINTS: int = 45
 const MIN_DRAG: float = 30.0
 const TOPPLE_TIME: float = 0.8
 const DROP_TIME: float = 0.35
-const DROP_HEIGHT: float = 2.5
+## A build lifts the crown this far, then lets it and the new block fall together.
+const DROP_HEIGHT: float = 0.9
+const DROP_RISE: float = 0.4
 const OUTLINE: float = 3.0
 const MAX_PARTS: int = 40
 const CLOUDS: int = 5
@@ -49,6 +51,14 @@ const POP_LIFE: float = 0.9
 const RECOIL_TIME: float = 0.3
 const SQUASH_TIME: float = 0.25
 const TRAIL_EVERY: int = 4
+const MAX_FLASHES: int = 8
+const MAX_CONFETTI: int = 48
+const CONFETTI_LIFE: float = 1.8
+## How fast a shoved block slides to its new place, and how long a struck block glows.
+const SLIDE_RATE: float = 16.0
+const GLOW_TIME: float = 0.16
+## Fades that stand in for movement when Reduce motion is on.
+const CALM_FADE: float = 0.12
 ## Keyboard steps.
 const KEY_ANGLE: float = 2.0
 const KEY_POWER: float = 0.04
@@ -105,6 +115,15 @@ var _zoom: float = 0.0
 var _zoom_at: Vector2 = Vector2.ZERO
 var _zoom_focus: Vector2 = Vector2.ZERO
 var _recoil: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+## Where each block is drawn, as an offset from its keep, while it slides after a shove.
+var _shown: Dictionary = {}
+var _glow_block: SiegeTower.Block
+var _glow: float = 0.0
+var _confetti: Array[Dictionary] = []
+## Scatter of the effects only, so it never touches the dice the rules roll.
+var _fx_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## Each cannon's mouth on screen, as last drawn.
+var _mouths: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.INF])
 var _squash_side: int = -1
 var _squash_index: int = 0
 var _squash_t: float = 0.0
@@ -130,6 +149,7 @@ var _clouds: Array[Vector3] = []
 
 
 func _ready() -> void:
+	_fx_rng.randomize()
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
@@ -175,6 +195,7 @@ func _process(delta: float) -> void:
 			c.x = fposmod(c.x + delta * (0.004 + absf(game.wind) * 0.012) * signf(game.wind if game.wind != 0.0 else 1.0) * c.z, 1.2)
 			_clouds[i] = c
 	_step_effects(d)
+	_step_slide(d)
 	_step_crew(d)
 	if _impact_left >= 0.0:
 		_impact_left -= d
@@ -272,6 +293,18 @@ func _step_effects(delta: float) -> void:
 		if float(_falls[i]["t"]) > TOPPLE_TIME:
 			_land_fall(_falls[i])
 			_falls.remove_at(i)
+	_glow = maxf(0.0, _glow - delta / GLOW_TIME)
+	for i: int in range(_confetti.size() - 1, -1, -1):
+		var c: Dictionary = _confetti[i]
+		c["t"] = float(c["t"]) + delta
+		if float(c["t"]) >= CONFETTI_LIFE:
+			_confetti.remove_at(i)
+			continue
+		# Paper slows down quickly, then flutters to the ground.
+		var v: Vector2 = c["vel"]
+		v = v.lerp(Vector2(sin(float(c["t"]) * 5.0 + float(c["phase"])) * 0.8, -1.6), clampf(delta * 2.6, 0.0, 1.0))
+		c["vel"] = v
+		c["pos"] = (c["pos"] as Vector2) + v * delta
 	for m: Dictionary in _marks:
 		m["t"] = float(m["t"]) + delta
 	for side: int in 2:
@@ -280,6 +313,31 @@ func _step_effects(delta: float) -> void:
 		_squash_t += delta
 		if _squash_t >= SQUASH_TIME:
 			_squash_side = -1
+
+
+## Blocks that a shot shoved slide to where the rules already put them. Hit stop holds them for a
+## beat first. With reduce motion they are simply there.
+func _step_slide(delta: float) -> void:
+	var calm: bool = Ui.reduce_motion()
+	var now: Dictionary = {}
+	for t: SiegeTower in game.towers:
+		for b: SiegeTower.Block in t.blocks:
+			var goal: float = b.x - t.base_x
+			var at: float = float(_shown.get(b, goal))
+			at = goal if calm or absf(goal - at) < 0.002 else lerpf(at, goal, 1.0 - exp(-SLIDE_RATE * delta))
+			now[b] = at
+	_shown = now
+
+
+## World rect of a block as drawn: where it is in its slide, and kicked back if it is a crown firing.
+func shown_rect(t: SiegeTower, index: int) -> Rect2:
+	var r: Rect2 = t.block_rect(index)
+	var b: SiegeTower.Block = t.blocks[index]
+	r.position.x += float(_shown.get(b, b.x - t.base_x)) - (b.x - t.base_x)
+	if b.def == game.bal.crown and not Ui.reduce_motion():
+		var side: int = game.towers.find(t)
+		r.position.x -= 0.07 * game.facing(side) * _recoil[side] * _recoil[side]
+	return r
 
 
 ## Chunks fly, spin, bounce once off the ground and fade.
@@ -330,12 +388,17 @@ func pop_count() -> int:
 
 ## Clears every effect at once, for a restart or a test.
 func free_effects() -> void:
+	_confetti.clear()
 	_parts.clear()
 	_chunks.clear()
 	_dust.clear()
 	_pops.clear()
 	_flashes.clear()
 	_muzzle.clear()
+
+
+func confetti_count() -> int:
+	return _confetti.size()
 
 
 ## Real seconds of slow motion still to play.
@@ -378,13 +441,17 @@ func trail(side: int) -> PackedVector2Array:
 
 ## Short flash, puff and recoil at the cannon that just fired.
 func fire_flash(side: int) -> void:
-	var at: Vector2 = game.towers[side].cannon_pos()
-	_muzzle.append({"pos": at, "t": 0.0})
-	_burst(at, Color(0.85, 0.85, 0.9), 4, 1.5)
+	var deg: float = aim_angle if side == SiegeGame.PLAYER else rival_angle
+	var dir: Vector2 = Vector2(cos(deg_to_rad(deg)) * game.facing(side), sin(deg_to_rad(deg)))
+	var at: Vector2 = game.towers[side].cannon_pos() + dir * 0.3
+	_muzzle.append({"pos": at, "dir": dir, "side": side, "t": 0.0})
+	_burst(at, FIRE, 5, 2.0)
 	_recoil[side] = 1.0
+	add_trauma(0.18)
 	crew_react(side, Crew.Mood.CHEER, 0.5)
 	crew_say(side, Str.SAY_FIRE if side == SiegeGame.PLAYER else Str.SAY_RIVAL_FIRE, 0.4)
-	_puff(at + Vector2(0.3 * game.facing(side), 0.2), Vector2(0.4 * game.facing(side), 0.5), 0.35)
+	for k: int in 3:
+		_puff(at + dir * 0.25 * float(k), dir * (1.1 - 0.3 * float(k)) + Vector2(0.0, 0.3), 0.34 - 0.07 * float(k))
 
 
 ## Plays what a resolved shot did. Pass the hit block's rect and colour from before the shot was resolved.
@@ -408,6 +475,10 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 			_chips(s.end, WALL, 6, 3.5)
 			add_trauma(0.25)
 			_pop(Str.POP_WALL_DOWN if game.wall_hp <= 0.0 else Str.POP_WALL, s.end + Vector2(0.0, 0.8), Ui.GOLD)
+	var struck: SiegeTower = game.towers[game.other(s.shooter)]
+	if s.hit == SiegeShot.Hit.BLOCK and not o.broke and s.index >= 0 and s.index < struck.blocks.size():
+		_glow_block = struck.blocks[s.index]
+		_glow = 1.0
 	if s.hit != SiegeShot.Hit.MISS:
 		_flashes.append({"pos": s.end, "t": 0.0, "big": s.hit == SiegeShot.Hit.BLOCK})
 	# The Splitter's other pieces land too.
@@ -417,6 +488,8 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 			continue
 		_burst(p.end, KEEP if p.hit != SiegeShot.Hit.GROUND else (_pal["ground_top"] as Color).darkened(0.3), 5, 2.5)
 		_flashes.append({"pos": p.end, "t": 0.0, "big": p.hit == SiegeShot.Hit.BLOCK})
+	while _flashes.size() > MAX_FLASHES:
+		_flashes.pop_front()
 	if o.kind == ShotKind.FIREPOT and s.hit != SiegeShot.Hit.MISS:
 		_burst(s.end, FIRE, 12, 4.0)
 		_puff(s.end, Vector2(0.0, 0.8), 0.6)
@@ -428,7 +501,7 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 		hit_stop(STOP_HIT)
 	if o.broke:
 		for k: int in 14:
-			var at: Vector2 = hit_rect.position + Vector2(randf() * hit_rect.size.x, randf() * hit_rect.size.y)
+			var at: Vector2 = hit_rect.position + Vector2(_fx_rng.randf(), _fx_rng.randf()) * hit_rect.size
 			_burst(at, hit_colour, 1, 4.0)
 		_chips(hit_rect.get_center(), hit_colour, 10, 4.5, hit_rect.size)
 		add_trauma(0.2)
@@ -447,7 +520,11 @@ func impact(s: SiegeShot, o: SiegeGame.Outcome, hit_rect: Rect2, hit_colour: Col
 		crew_say(hit_side, Str.SAY_MISS, 0.6)
 	# One word per hit, the biggest thing that happened.
 	var target: SiegeTower = game.towers[game.other(s.shooter)]
-	var above: Vector2 = s.end + Vector2(0.0, 0.8)
+	# Clear of the tower, so the word is not lost against the crown.
+	var above: Vector2 = Vector2(s.end.x, maxf(s.end.y + 0.8, target.top_y() + 0.7))
+	for t: SiegeTower.Topple in o.topples:
+		if not t.blocks.is_empty():
+			above.y = maxf(above.y, t.bottoms[-1] + t.blocks[-1].def.height + 0.7)
 	if (not o.topples.is_empty() or o.broke) and not target.has_crown():
 		_pop(Str.POP_CROWN, above, Ui.GOLD)
 		crew_react(hit_side, Crew.Mood.PANIC, 0.0)
@@ -523,7 +600,7 @@ func crew_react(side: int, mood: Crew.Mood, seconds: float) -> void:
 
 ## One of the side's crew says a line, if speech is on and nobody on that side is talking.
 func crew_say(side: int, lines: Array[String], chance: float) -> void:
-	if not Save.crew_speech_on() or lines.is_empty() or randf() > chance:
+	if not Save.crew_speech_on() or lines.is_empty() or _fx_rng.randf() > chance:
 		return
 	var who: Array[Crew.Member] = []
 	for m: Crew.Member in crews:
@@ -532,8 +609,8 @@ func crew_say(side: int, lines: Array[String], chance: float) -> void:
 				return
 			who.append(m)
 	if not who.is_empty():
-		var m: Crew.Member = who[randi() % who.size()]
-		var line: String = lines[randi() % lines.size()]
+		var m: Crew.Member = who[_fx_rng.randi() % who.size()]
+		var line: String = lines[_fx_rng.randi() % lines.size()]
 		m.speak(line)
 		Sfx.chatter(Crew.voice(m.id), line)
 
@@ -560,6 +637,8 @@ func _step_crew(delta: float) -> void:
 		_crew_final = true
 		var won: int = SiegeGame.PLAYER if game.state == SiegeGame.State.WON else SiegeGame.RIVAL
 		crew_react(won, Crew.Mood.CHEER, 0.0)
+		if won == SiegeGame.PLAYER:
+			celebrate(won)
 		crew_react(game.other(won), Crew.Mood.SLUMP, 0.0)
 
 
@@ -626,44 +705,66 @@ func nudge_ghost() -> void:
 	_nudge = 0.25
 
 
+## Paper in the winner's colours thrown up from both sides of its keep. Off with reduce motion.
+func celebrate(side: int) -> void:
+	if Ui.reduce_motion():
+		return
+	var t: SiegeTower = game.towers[side]
+	var cols: Array[Color] = [Ui.PLAYER if side == SiegeGame.PLAYER else Ui.RIVAL, Ui.GOLD, Color.WHITE]
+	for k: int in MAX_CONFETTI:
+		if _confetti.size() >= MAX_CONFETTI:
+			_confetti.pop_front()
+		var out: float = -1.0 if k % 2 == 0 else 1.0
+		_confetti.append({
+			"pos": Vector2(t.base_x + out * game.bal.keep_width * 0.5, game.bal.keep_height),
+			"vel": Vector2(-out * _fx_rng.randf_range(-5.0, 6.0), _fx_rng.randf_range(8.0, 22.0)),
+			"col": cols[k % cols.size()],
+			"phase": _fx_rng.randf() * TAU,
+			"size": _fx_rng.randf_range(0.14, 0.24),
+			"t": 0.0,
+		})
+
+
 func _burst(at: Vector2, col: Color, count: int, speed: float) -> void:
-	var n: int = count if not Ui.reduce_motion() else int(ceil(count * 0.5))
+	var n: int = count if not Ui.reduce_motion() else 0
 	for k: int in n:
 		if _parts.size() >= MAX_PARTS:
 			_parts.pop_front()
-		var dir: Vector2 = Vector2.from_angle(randf_range(0.1, PI - 0.1))
+		var dir: Vector2 = Vector2.from_angle(_fx_rng.randf_range(0.1, PI - 0.1))
 		_parts.append({
 			"pos": at,
-			"vel": dir * speed * randf_range(0.5, 1.2),
-			"col": col.lerp(Color.WHITE, randf() * 0.2),
-			"life": randf_range(0.45, 0.8),
-			"size": randf_range(0.08, 0.18),
+			"vel": dir * speed * _fx_rng.randf_range(0.5, 1.2),
+			"col": col.lerp(Color.WHITE, _fx_rng.randf() * 0.2),
+			"life": _fx_rng.randf_range(0.45, 0.8),
+			"size": _fx_rng.randf_range(0.08, 0.18),
 		})
 
 
 ## Spinning chunks of a material. `spread` scatters their start over a block's size.
 func _chips(at: Vector2, col: Color, count: int, speed: float, spread: Vector2 = Vector2.ZERO) -> void:
-	var n: int = count if not Ui.reduce_motion() else int(ceil(count * 0.5))
+	var n: int = count if not Ui.reduce_motion() else 0
 	for k: int in n:
 		if _chunks.size() >= MAX_CHUNKS:
 			_chunks.pop_front()
-		var dir: Vector2 = Vector2.from_angle(randf_range(0.15, PI - 0.15))
-		var start: Vector2 = at + Vector2(randf_range(-0.5, 0.5) * spread.x, randf_range(-0.5, 0.5) * spread.y)
+		var dir: Vector2 = Vector2.from_angle(_fx_rng.randf_range(0.15, PI - 0.15))
+		var start: Vector2 = at + Vector2(_fx_rng.randf_range(-0.5, 0.5) * spread.x, _fx_rng.randf_range(-0.5, 0.5) * spread.y)
 		_chunks.append({
 			"pos": start,
-			"vel": dir * speed * randf_range(0.6, 1.2),
-			"rot": randf() * TAU,
-			"spin": randf_range(-9.0, 9.0),
-			"col": col.lerp(Color.BLACK, randf() * 0.2),
-			"size": randf_range(0.2, 0.42),
-			"life": CHUNK_LIFE * randf_range(0.8, 1.1),
+			"vel": dir * speed * _fx_rng.randf_range(0.6, 1.2),
+			"rot": _fx_rng.randf() * TAU,
+			"spin": _fx_rng.randf_range(-9.0, 9.0),
+			"col": col.lerp(Color.BLACK, _fx_rng.randf() * 0.2),
+			"size": _fx_rng.randf_range(0.2, 0.42),
+			"life": CHUNK_LIFE * _fx_rng.randf_range(0.8, 1.1),
 			"bounces": 0,
-			"shape": randi() % 3,
+			"shape": _fx_rng.randi() % 3,
 		})
 
 
 ## A soft cloud that grows, drifts and fades.
 func _puff(at: Vector2, vel: Vector2, radius: float) -> void:
+	if Ui.reduce_motion():
+		return
 	if _dust.size() >= MAX_DUST:
 		_dust.pop_front()
 	_dust.append({"pos": at, "vel": vel, "r": radius, "t": 0.0})
@@ -725,7 +826,7 @@ func _land_fall(f: Dictionary) -> void:
 		var p: Vector2 = _fall_point(f, i, TOPPLE_TIME)
 		var ground: Vector2 = Vector2(p.x, maxf(p.y, 0.15))
 		if i < 3:
-			_puff(ground, Vector2(randf_range(-0.6, 0.6), 0.3), 0.5)
+			_puff(ground, Vector2(_fx_rng.randf_range(-0.6, 0.6), 0.3), 0.5)
 		_chips(ground + Vector2(0.0, 0.3), cols[i], 3, 3.0)
 
 
@@ -1057,22 +1158,39 @@ func _draw_keeps() -> void:
 		Banner.draw_flag(self, pole_top, k.size.y * 0.75, k.size.y * 0.45, col, forked, _t + float(side), -1.0 if forked else 1.0)
 
 
+## How far the crown hangs above its place while a new block goes in under it: from where it sat
+## on the old top, up, then down with the block. Zero with reduce motion.
+func drop_lift(side: int) -> float:
+	if _drop_side != side or Ui.reduce_motion() or _drop_index >= game.towers[side].blocks.size():
+		return 0.0
+	var k: float = clampf(_drop_t / DROP_TIME, 0.0, 1.0)
+	if k < DROP_RISE:
+		var up: float = 1.0 - k / DROP_RISE
+		return lerpf(DROP_HEIGHT, -game.towers[side].block_rect(_drop_index).size.y, up * up)
+	var down: float = (k - DROP_RISE) / (1.0 - DROP_RISE)
+	return DROP_HEIGHT * (1.0 - down * down)
+
+
 func _draw_tower(side: int) -> void:
 	var t: SiegeTower = game.towers[side]
 	var lift: float = 0.0
 	if _drop_side == side:
-		var k: float = clampf(_drop_t / DROP_TIME, 0.0, 1.0)
-		lift = DROP_HEIGHT * (1.0 - k * k)
+		lift = drop_lift(side)
 	var sq: float = squash(side)
 	var sq_drop: float = 0.0
 	if sq > 0.0 and _squash_index < t.blocks.size():
 		sq_drop = t.block_rect(_squash_index).size.y * sq
 	var vp: Vector2 = _vp()
 	if not t.blocks.is_empty() and not (_drop_side == side and _drop_index == 0):
-		_draw_contact(t.keep_rect(), t.block_rect(0))
+		_draw_contact(t.keep_rect(), shown_rect(t, 0))
 	for i: int in t.blocks.size():
-		var r: Rect2 = t.block_rect(i)
-		if _drop_side == side and i >= _drop_index:
+		var r: Rect2 = shown_rect(t, i)
+		var fade: float = 1.0
+		if _drop_side == side and i == _drop_index:
+			# The new block fades in under the crown as the crown lifts off.
+			r.position.y += maxf(lift, 0.0)
+			fade = clampf(_drop_t / (CALM_FADE if Ui.reduce_motion() else DROP_TIME * DROP_RISE), 0.0, 1.0)
+		elif _drop_side == side and i > _drop_index:
 			r.position.y += lift
 		if sq > 0.0:
 			if i == _squash_index:
@@ -1087,13 +1205,15 @@ func _draw_tower(side: int) -> void:
 				_draw_barrel(side, lift - (sq_drop if _squash_index < t.blocks.size() - 1 else 0.0))
 			BlockArt.draw_crown(self, _screen_rect(r), b.def.colour)
 		else:
-			BlockArt.draw_block(self, _screen_rect(r), b.def.colour, BlockArt.pattern_for(game.bal, b.def), 1.0, vp)
+			BlockArt.draw_block(self, _screen_rect(r), b.def.colour, BlockArt.pattern_for(game.bal, b.def), fade, vp)
+		if b == _glow_block and _glow > 0.0:
+			draw_colored_polygon(BlockArt.rounded(_screen_rect(r), 8.0), Color(1.0, 0.97, 0.85, 0.7 * _glow))
 		if b.armour > 1.0:
 			_draw_bands(_screen_rect(r))
 		if b.hp < b.full_hp():
 			_draw_cracks(r, 1.0 - b.hp / b.full_hp(), b.def.colour.darkened(0.7))
 		if i + 1 < t.blocks.size() and not (_drop_side == side and i + 1 >= _drop_index):
-			_draw_contact(r, t.block_rect(i + 1))
+			_draw_contact(r, shown_rect(t, i + 1))
 
 
 ## Shade on the front of a block (world rect) where the one above rests on it.
@@ -1112,12 +1232,12 @@ func _draw_tank(tank: int, hub: Vector2) -> void:
 
 func _draw_barrel(side: int, lift: float) -> void:
 	var t: SiegeTower = game.towers[side]
-	var crown: Rect2 = t.block_rect(t.blocks.size() - 1)
+	var crown: Rect2 = shown_rect(t, t.blocks.size() - 1)
 	var base: Vector2 = Vector2(crown.get_center().x, crown.position.y + crown.size.y * 0.45 + lift)
 	var deg: float = aim_angle if side == SiegeGame.PLAYER else rival_angle
 	var dir: Vector2 = Vector2(cos(deg_to_rad(deg)) * game.facing(side), sin(deg_to_rad(deg)))
 	# Recoil: the barrel kicks back along its line and its mouth swells for a moment.
-	var kick: float = _recoil[side] * _recoil[side]
+	var kick: float = _recoil[side] * _recoil[side] if not Ui.reduce_motion() else 0.0
 	base -= dir * 0.22 * kick
 	var tank: int = game.tank if side == SiegeGame.PLAYER else TankKind.FIELD
 	var ink_w: float = maxf(_px * 0.05, 2.0)
@@ -1129,6 +1249,7 @@ func _draw_barrel(side: int, lift: float) -> void:
 	var a: Vector2 = _to_screen(base)
 	var b: Vector2 = _to_screen(base + dir * TankKind.BARREL_LEN[tank])
 	var w: float = maxf(TankKind.BARREL_W[tank] * _px * (1.0 + 0.25 * kick), 5.0)
+	_mouths[side] = b
 	# Drawn pointing right, then turned. Facing left it is mirrored, so the light stays on top.
 	var flip: float = -1.0 if b.x < a.x else 1.0
 	var mesh: ArrayMesh = _barrel_mesh(roundf(a.distance_to(b)), roundf(w * 2.0) * 0.5, maxf(0.15 * _px * (1.0 + 0.5 * kick), 3.0), maxf(0.14 * _px, 4.0), ink_w)
@@ -1211,6 +1332,8 @@ func _draw_plumb() -> void:
 	draw_colored_polygon(bob, col)
 	if lean > 0.6:
 		var at: Vector2 = top + Vector2(26.0, -8.0)
+		var ring: float = 24.0 if Ui.reduce_motion() else 24.0 + 3.0 * sin(_t * 4.0)
+		draw_mesh(BlockArt.soft_disc(), null, Transform2D(0.0, Vector2(ring, ring) * 1.5, 0.0, at), Color(Ui.BAD, 0.45))
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -16), at + Vector2(16, 12), at + Vector2(-16, 12)]), Ui.BAD)
 		draw_line(at + Vector2(0, -6), at + Vector2(0, 3), Ui.BG, 3.0)
 		draw_circle(at + Vector2(0, 8), 2.0, Ui.BG)
@@ -1283,6 +1406,10 @@ func _draw_falls() -> void:
 		var pivot: Vector2 = f["pivot"]
 		var turn: float = -dir * deg_to_rad(85.0) * k * k
 		var shift: Vector2 = Vector2(dir * 1.2 * tt, -0.5 * game.bal.gravity * tt * tt)
+		if Ui.reduce_motion():
+			# No tumbling: the lost section fades where it stood.
+			turn = 0.0
+			shift = Vector2.ZERO
 		var shapes: Array[PackedVector2Array] = f["shapes"]
 		var cols: Array[Color] = f["cols"]
 		var defs: Array[BlockDef] = f["defs"]
@@ -1291,7 +1418,7 @@ func _draw_falls() -> void:
 			for p: Vector2 in shapes[i]:
 				moved.append(pivot + (p - pivot).rotated(turn) + shift)
 			var pts: PackedVector2Array = _screen_poly(moved)
-			var alpha: float = 1.0 - k * k
+			var alpha: float = 1.0 - (minf(tt / (CALM_FADE * 2.0), 1.0) if Ui.reduce_motion() else k * k)
 			BlockArt.draw_depth(self, pts, cols[i], _vp(), alpha, maxf(_px * 0.04, 2.0))
 			# The front face turns with the fall and keeps its wood grain, joints or rivets.
 			var def: BlockDef = defs[i]
@@ -1397,13 +1524,35 @@ func _draw_effects() -> void:
 	for f: Dictionary in _flashes:
 		var k: float = float(f["t"]) / 0.35
 		var big: bool = f["big"]
-		var r: float = (0.4 + k * (1.1 if big else 0.6)) * _px
+		var calm: bool = Ui.reduce_motion()
+		var r: float = (0.4 + (0.3 if calm else k) * (1.1 if big else 0.6)) * _px
 		draw_circle(_to_screen(f["pos"]), r, Color(1.0, 0.92, 0.6, 0.6 * (1.0 - k)))
 		if big:
-			_draw_star(_to_screen(f["pos"]), (0.55 + 0.35 * k) * _px, 1.0 - k)
+			_draw_star(_to_screen(f["pos"]), (0.55 + 0.35 * (0.0 if calm else k)) * _px, 1.0 - k)
 	for m: Dictionary in _muzzle:
 		var k: float = float(m["t"]) / 0.35
-		draw_circle(_to_screen(m["pos"]), (0.35 + k * 0.4) * _px, Color(1.0, 0.85, 0.5, 0.7 * (1.0 - k)))
+		var at: Vector2 = _mouths[int(m["side"])] if game.towers[int(m["side"])].has_crown() and _mouths[int(m["side"])].is_finite() else _to_screen(m["pos"])
+		var glow: float = (0.5 + (0.0 if Ui.reduce_motion() else k * 0.5)) * _px
+		draw_mesh(BlockArt.soft_disc(), null, Transform2D(0.0, Vector2(glow, glow) * 1.3, 0.0, at), Color(1.0, 0.85, 0.5, 0.9 * (1.0 - k)))
+		if k < 0.45 and not Ui.reduce_motion():
+			# A short tongue of flame along the barrel.
+			var fwd: Vector2 = Vector2((m["dir"] as Vector2).x, -(m["dir"] as Vector2).y)
+			var wide: Vector2 = fwd.orthogonal() * 0.24 * _px * (1.0 - k)
+			var long: Vector2 = fwd * (0.7 + 0.9 * k) * _px
+			draw_colored_polygon(PackedVector2Array([at - wide, at + long * 0.45 - wide * 1.4, at + long, at + long * 0.45 + wide * 1.4, at + wide]), Color(FIRE, 1.0 - k * 2.0))
+			draw_colored_polygon(PackedVector2Array([at - wide * 0.5, at + long * 0.6, at + wide * 0.5]), Color(1.0, 0.96, 0.75, 1.0 - k * 2.0))
+	if not _confetti.is_empty():
+		var paper: ShapeMesh = ShapeMesh.new()
+		for c: Dictionary in _confetti:
+			var t: float = c["t"]
+			var half: float = float(c["size"]) * _px * 0.5
+			# Turning edge on and back as it falls.
+			var flip: Vector2 = Vector2.from_angle(float(c["phase"]) + t * 3.0) * half
+			var thin: Vector2 = flip.orthogonal() * 0.6 * sin(t * 9.0 + float(c["phase"]))
+			var mid: Vector2 = _to_screen(c["pos"])
+			var col: Color = Color(c["col"], clampf((CONFETTI_LIFE - t) * 2.5, 0.0, 1.0))
+			paper.quad(mid - flip - thin, mid + flip - thin, mid + flip + thin, mid - flip + thin, col, col, col.darkened(0.2), col.darkened(0.2))
+		paper.draw(self)
 
 
 ## Spiky burst on a block hit. It stays small, so it never flashes the whole screen.
