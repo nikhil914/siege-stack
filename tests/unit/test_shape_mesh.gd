@@ -39,3 +39,10 @@ func test_top_is_lighter_than_front_and_side_is_darker() -> void:
 	assert_gt(BlockArt.face_tones(col, 1.0)[0].get_luminance(), col.get_luminance())
 	assert_lt(BlockArt.face_tones(col, 0.0)[0].get_luminance(), col.get_luminance())
 	assert_lt(BlockArt.face_tones(col, -1.0)[0].get_luminance(), BlockArt.face_tones(col, 0.0)[0].get_luminance())
+
+
+func test_field_pieces_are_drawable() -> void:
+	assert_eq(BattleCanvas._cloud_mesh().get_surface_count(), 1)
+	assert_eq(BattleCanvas._puff_mesh().get_surface_count(), 1)
+	assert_eq(BattleCanvas._guide_mesh().get_surface_count(), 1)
+	assert_eq(BattleCanvas._barrel_mesh(60.0, 16.0, 11.0, 10.0, 3.0).get_surface_count(), 1)

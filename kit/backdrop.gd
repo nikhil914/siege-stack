@@ -92,16 +92,20 @@ static func draw(ci: CanvasItem, rect: Rect2, ground_y: float, pal: Dictionary, 
 	ci.draw_rect(Rect2(x0, ground_y, x1 - x0, bottom - ground_y), pal["ground"])
 	var grass: Color = pal["ground_top"]
 	ci.draw_rect(Rect2(x0, ground_y, x1 - x0, maxf(h * 0.008, 6.0)), grass)
-	# Tufts along the top of the ground.
-	var tuft: float = maxf(h * 0.012, 6.0)
-	var step: float = tuft * 2.6
-	var x: float = x0 + fposmod(seed * 37.0, step)
-	while x < x1:
-		ci.draw_colored_polygon(PackedVector2Array([
-			Vector2(x, ground_y + 2.0), Vector2(x + tuft * 0.3, ground_y - tuft),
-			Vector2(x + tuft * 0.6, ground_y + 2.0), Vector2(x + tuft * 0.85, ground_y - tuft * 0.6),
-			Vector2(x + tuft * 1.1, ground_y + 2.0)]), grass.lightened(0.12))
-		x += step * (0.8 + 0.4 * absf(sin(x * 0.013 + seed)))
+	ci.draw_mesh(_tufts(x1 - x0, maxf(h * 0.012, 6.0), seed, grass.lightened(0.12)), null, Transform2D(0.0, Vector2(x0, ground_y)))
+
+
+## Grass tufts along `width` pixels of ground, as one mesh.
+static func _tufts(width: float, tuft: float, seed: float, col: Color) -> ArrayMesh:
+	return ShapeMesh.cached(["tufts", width, tuft, seed, col], func(m: ShapeMesh) -> void:
+		var step: float = tuft * 2.6
+		var x: float = fposmod(seed * 37.0, step)
+		while x < width:
+			m.fill(PackedVector2Array([
+				Vector2(x, 2.0), Vector2(x + tuft * 0.3, -tuft),
+				Vector2(x + tuft * 0.6, 2.0), Vector2(x + tuft * 0.85, -tuft * 0.6),
+				Vector2(x + tuft * 1.1, 2.0)]), col, col)
+			x += step * (0.8 + 0.4 * absf(sin(x * 0.013 + seed))))
 
 
 ## Height of a hill line at x, the same curve _hills draws.

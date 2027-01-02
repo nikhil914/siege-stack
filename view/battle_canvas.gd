@@ -587,6 +587,8 @@ func _draw_crew() -> void:
 func _draw_speech() -> void:
 	var font: Font = get_theme_default_font()
 	var fs: int = Ui.FONT_SMALL
+	# Edges of the screen as the punch zoom leaves them, so a bubble is never cut off.
+	var seen: Rect2 = _base_xform.affine_inverse() * Rect2(Vector2.ZERO, size)
 	for m: Crew.Member in crews:
 		if m.say == "":
 			continue
@@ -594,7 +596,7 @@ func _draw_speech() -> void:
 		var w: float = font.get_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var pad: Vector2 = Vector2(18.0, 10.0)
 		var box: Rect2 = Rect2(head.x - w * 0.5 - pad.x, head.y - fs - pad.y * 2.0 - 14.0, w + pad.x * 2.0, fs + pad.y * 2.0)
-		box.position.x = clampf(box.position.x, 8.0, size.x - box.size.x - 8.0)
+		box.position.x = clampf(box.position.x, seen.position.x + 8.0, seen.end.x - box.size.x - 8.0)
 		box.position.y = maxf(box.position.y, top_inset)
 		var a: float = 1.0 - clampf((m.say_t - (Crew.SAY_TIME - 0.3)) / 0.3, 0.0, 1.0)
 		var body: PackedVector2Array = BlockArt.rounded(box, 16.0)
@@ -935,9 +937,10 @@ func _draw() -> void:
 	_draw_aim()
 	_draw_falls()
 	_draw_ball()
-	_draw_effects()
-	_draw_speech()
 	_draw_marks()
+	_draw_effects()
+	_draw_pops()
+	_draw_speech()
 	_draw_coach()
 
 
@@ -947,11 +950,18 @@ func _draw_clouds() -> void:
 		var x: float = (c.x - 0.1) * size.x
 		var y: float = top_inset * 0.5 + c.y * sky
 		var r: float = size.y * 0.035 * c.z
-		var col: Color = Color(1, 1, 1, 0.16)
-		draw_circle(Vector2(x, y), r, col)
-		draw_circle(Vector2(x + r * 1.1, y + r * 0.25), r * 0.8, col)
-		draw_circle(Vector2(x - r * 1.0, y + r * 0.3), r * 0.7, col)
-		draw_rect(Rect2(x - r * 1.6, y + r * 0.3, r * 3.4, r * 0.6), col)
+		draw_mesh(_cloud_mesh(), null, Transform2D(0.0, Vector2(r, r), 0.0, Vector2(x, y)), Color(1, 1, 1, 0.3))
+
+
+## One cloud, about three units wide, as a single shape so that its parts don't show through.
+static func _cloud_mesh() -> ArrayMesh:
+	return ShapeMesh.cached(["cloud"], func(m: ShapeMesh) -> void:
+		var top: PackedVector2Array = PackedVector2Array([Vector2(-1.7, 0.9), Vector2(1.9, 0.9)])
+		# Lobes from right to left: centre and radius, each arc ending where the next begins.
+		for lobe: Array in [[Vector2(1.2, 0.25), 0.72, 0.35, -2.05], [Vector2(0.0, 0.0), 1.0, -0.35, -2.75], [Vector2(-1.1, 0.35), 0.62, -1.0, -3.6]]:
+			for i: int in 11:
+				top.append((lobe[0] as Vector2) + Vector2.from_angle(lerpf(lobe[2], lobe[3], float(i) / 10.0)) * float(lobe[1]))
+		m.fill(top, Color.WHITE, Color(1, 1, 1, 0.0)))
 
 
 ## Shades the ground from its lit edge down to the bottom of the screen, so the field has a front face.
@@ -1119,18 +1129,32 @@ func _draw_barrel(side: int, lift: float) -> void:
 	var a: Vector2 = _to_screen(base)
 	var b: Vector2 = _to_screen(base + dir * TankKind.BARREL_LEN[tank])
 	var w: float = maxf(TankKind.BARREL_W[tank] * _px * (1.0 + 0.25 * kick), 5.0)
-	draw_line(a, b, BlockArt.INK, w + ink_w * 2.0)
-	draw_line(a, b, BARREL.lightened(0.12), w)
-	draw_line(a.lerp(b, 0.1), a.lerp(b, 0.9), BARREL.lightened(0.3), w * 0.25)
-	var mouth: float = maxf(0.15 * _px * (1.0 + 0.5 * kick), 3.0)
-	draw_circle(b, mouth + ink_w, BlockArt.INK)
-	draw_circle(b, mouth, BARREL.lightened(0.22))
-	draw_circle(b, mouth * 0.45, BlockArt.INK)
-	# Wooden hub where the barrel sits on the crown.
-	var hub: float = maxf(0.14 * _px, 4.0)
-	draw_circle(a, hub + ink_w, BlockArt.INK)
-	draw_circle(a, hub, Color("#c98a4b"))
-	draw_circle(a, hub * 0.35, BlockArt.INK)
+	# Drawn pointing right, then turned. Facing left it is mirrored, so the light stays on top.
+	var flip: float = -1.0 if b.x < a.x else 1.0
+	var mesh: ArrayMesh = _barrel_mesh(roundf(a.distance_to(b)), roundf(w * 2.0) * 0.5, maxf(0.15 * _px * (1.0 + 0.5 * kick), 3.0), maxf(0.14 * _px, 4.0), ink_w)
+	draw_mesh(mesh, null, Transform2D((b - a).angle(), Vector2(1.0, flip), 0.0, a))
+
+
+## A cannon barrel along +x from the origin: a rounded tube with a lit band, a flared mouth and a
+## wooden hub.
+static func _barrel_mesh(length: float, w: float, mouth: float, hub: float, ink_w: float) -> ArrayMesh:
+	return ShapeMesh.cached(["barrel", length, w, snappedf(mouth, 0.5), snappedf(hub, 0.5), ink_w], func(m: ShapeMesh) -> void:
+		var half: float = w * 0.5
+		m.rect(Rect2(0.0, -half - ink_w, length, w + ink_w * 2.0), BlockArt.INK, BlockArt.INK)
+		var tones: Array[Color] = [BARREL.lightened(0.18), BARREL.lightened(0.5), BARREL.lightened(0.2), BARREL.darkened(0.25)]
+		var at: Array[float] = [-1.0, -0.45, 0.1, 1.0]
+		for i: int in 3:
+			m.rect(Rect2(0.0, half * at[i], length, half * (at[i + 1] - at[i])), tones[i], tones[i + 1])
+		for f: float in [0.4, 0.72]:
+			m.rect(Rect2(length * f, -half, maxf(w * 0.12, 1.5), w), BARREL.lightened(0.1), BARREL.darkened(0.5))
+		var tip: Vector2 = Vector2(length, 0.0)
+		m.disc(tip, Vector2.ONE * (mouth + ink_w), BlockArt.INK, BlockArt.INK)
+		m.disc(tip, Vector2.ONE * mouth, BARREL.lightened(0.18), BARREL.lightened(0.38))
+		m.disc(tip, Vector2.ONE * mouth * 0.5, Color("#0b0c12"), BlockArt.INK)
+		var wood: Color = Color("#c98a4b")
+		m.disc(Vector2.ZERO, Vector2.ONE * (hub + ink_w), BlockArt.INK, BlockArt.INK)
+		m.disc(Vector2.ZERO, Vector2.ONE * hub, wood.lightened(0.2), wood.darkened(0.15))
+		m.disc(Vector2.ZERO, Vector2.ONE * hub * 0.35, BlockArt.INK, BlockArt.INK, 10))
 
 
 ## Iron straps on a fortified block, so a tougher rival tower reads at a glance.
@@ -1138,25 +1162,36 @@ func _draw_bands(r: Rect2) -> void:
 	var w: float = maxf(r.size.x * 0.07, 4.0)
 	for f: float in [0.18, 0.82]:
 		var x: float = r.position.x + r.size.x * f - w * 0.5
-		draw_rect(Rect2(x, r.position.y, w, r.size.y), BAND)
-		draw_rect(Rect2(x, r.position.y, w, r.size.y), BlockArt.INK, false, maxf(w * 0.15, 1.5))
-		draw_circle(Vector2(x + w * 0.5, r.get_center().y), w * 0.32, BAND.lightened(0.45))
+		var m: ShapeMesh = ShapeMesh.new()
+		var strap: Rect2 = Rect2(x, r.position.y, w, r.size.y)
+		m.rect(strap, BAND.lightened(0.2), BAND.darkened(0.3))
+		m.stroke(_rect_points(strap), BlockArt.INK, maxf(w * 0.15, 1.5), true)
+		m.disc(strap.get_center(), Vector2.ONE * w * 0.32, BAND.lightened(0.65), BAND.lightened(0.35), 12)
+		m.draw(self)
 
 
 func _draw_cracks(r: Rect2, frac: float, col: Color) -> void:
 	var n: int = clampi(int(ceil(frac * 3.0)), 1, 3)
+	var m: ShapeMesh = ShapeMesh.new()
+	var w: float = maxf(_px * 0.05, 3.0)
+	# A light edge beside each crack, so it reads as a cut on dark iron and pale stone alike.
+	var glint: Color = Color(col.lightened(0.75), 0.55)
+	var off: Vector2 = Vector2(w, w * 0.4) * 0.7
 	for c: int in n:
 		var x0: float = 0.2 + 0.3 * float(c)
 		var pts: PackedVector2Array = PackedVector2Array()
+		var lit: PackedVector2Array = PackedVector2Array()
 		for s: int in 4:
 			var fx: float = x0 + (0.06 if s % 2 == 0 else -0.05)
 			var fy: float = 1.0 - 0.22 * float(s)
 			pts.append(_to_screen(r.position + Vector2(r.size.x * fx, r.size.y * fy)))
-		draw_polyline(pts, BlockArt.INK, maxf(_px * 0.05, 3.0), true)
+			lit.append(pts[s] + off)
+		m.stroke(lit, glint, w * 0.6)
+		m.stroke(pts, BlockArt.INK, w)
 		if frac > 0.5:
 			# A second stage: the crack branches.
-			var mid: Vector2 = pts[1]
-			draw_line(mid, mid + Vector2(r.size.x * 0.1 * _px, -r.size.y * 0.15 * _px), BlockArt.INK, maxf(_px * 0.035, 2.0), true)
+			m.line(pts[1], pts[1] + Vector2(r.size.x * 0.1 * _px, -r.size.y * 0.15 * _px), BlockArt.INK, maxf(_px * 0.035, 2.0))
+	m.draw(self)
 
 
 func _draw_plumb() -> void:
@@ -1165,7 +1200,8 @@ func _draw_plumb() -> void:
 		return
 	var lean: float = t.lean_ratio()
 	var col: Color = Ui.TEXT.lerp(Ui.BAD, clampf((lean - 0.35) / 0.6, 0.0, 1.0))
-	col.a = 0.8
+	# Faint while the tower is safe, clear once it leans.
+	col.a = lerpf(0.3, 0.95, clampf((lean - 0.3) / 0.4, 0.0, 1.0))
 	var top: Vector2 = _to_screen(Vector2(t.base_x, t.top_y() + 0.5))
 	var bottom: Vector2 = _to_screen(Vector2(t.base_x, game.bal.keep_height))
 	draw_dashed_line(top, bottom, col, 2.0, 8.0)
@@ -1221,7 +1257,8 @@ func _draw_aim() -> void:
 	var n: int = s.points.size()
 	for i: int in range(2, n, 3):
 		var fade: float = 1.0 - float(i) / float(points + 1)
-		draw_circle(_to_screen(s.points[i]), 6.0, Color(1, 1, 1, 0.3 + 0.65 * fade))
+		var r: float = lerpf(6.0, 9.0, fade)
+		draw_mesh(_guide_mesh(), null, Transform2D(0.0, Vector2(r, r), 0.0, _to_screen(s.points[i])), Color(1, 1, 1, 0.35 + 0.65 * fade))
 	var t: SiegeTower = game.towers[SiegeGame.PLAYER]
 	var at: Vector2 = _to_screen(Vector2(t.base_x, t.top_y() + 1.5))
 	var power_w: float = 160.0
@@ -1229,6 +1266,13 @@ func _draw_aim() -> void:
 	draw_rect(bar, Color(0, 0, 0, 0.45))
 	draw_rect(Rect2(bar.position, Vector2(power_w * aim_power, bar.size.y)), Ui.GOLD.lerp(Ui.BAD, aim_power * aim_power))
 	_text(Str.AIM_READOUT % [int(round(aim_angle)), int(round(aim_power * 100.0))], at, Color.WHITE, Ui.FONT_SMALL)
+
+
+## A white dot with a dark rim, so the aim line shows on a pale sky as well as a dark one.
+static func _guide_mesh() -> ArrayMesh:
+	return ShapeMesh.cached(["guide"], func(m: ShapeMesh) -> void:
+		m.disc(Vector2.ZERO, Vector2.ONE, Color(BlockArt.INK, 0.8), Color(BlockArt.INK, 0.45), 16)
+		m.disc(Vector2.ZERO, Vector2.ONE * 0.68, Color.WHITE, Color.WHITE, 16))
 
 
 func _draw_falls() -> void:
@@ -1330,7 +1374,7 @@ func _draw_trail(path: PackedVector2Array, upto: int, side: int, strength: float
 		var col: Color = tint
 		col.a = (0.12 + 0.3 * along) * strength
 		var r: float = maxf(game.bal.shot_radius * _px * (0.45 + 0.6 * along), 2.0)
-		draw_circle(_to_screen(path[k]), r, col)
+		draw_mesh(BlockArt.soft_disc(), null, Transform2D(0.0, Vector2(r, r) * 1.25, 0.0, _to_screen(path[k])), Color(col, col.a * 1.7))
 
 
 func _draw_effects() -> void:
@@ -1339,17 +1383,17 @@ func _draw_effects() -> void:
 		var r: float = float(u["r"]) * (0.6 + 0.8 * k) * _px
 		var c: Vector2 = _to_screen(u["pos"])
 		var col: Color = Color(0.93, 0.9, 0.85, 0.55 * (1.0 - k))
-		draw_circle(c, r, col)
-		draw_circle(c + Vector2(r * 0.7, r * 0.25), r * 0.7, col)
-		draw_circle(c + Vector2(-r * 0.6, r * 0.3), r * 0.6, col)
+		draw_mesh(_puff_mesh(), null, Transform2D(0.0, Vector2(r, r), 0.0, c), col)
+	var bits: ShapeMesh = ShapeMesh.new()
 	for ch: Dictionary in _chunks:
-		_draw_chunk(ch)
+		_add_chunk(bits, ch)
 	for p: Dictionary in _parts:
 		var r: float = float(p["size"]) * _px
 		var c: Vector2 = _to_screen(p["pos"])
 		var col: Color = p["col"]
 		col.a = clampf(float(p["life"]) * 2.5, 0.0, 1.0)
-		draw_rect(Rect2(c - Vector2(r, r) * 0.5, Vector2(r, r)), col)
+		bits.rect(Rect2(c - Vector2(r, r) * 0.5, Vector2(r, r)), col.lightened(0.15), col.darkened(0.15))
+	bits.draw(self)
 	for f: Dictionary in _flashes:
 		var k: float = float(f["t"]) / 0.35
 		var big: bool = f["big"]
@@ -1360,7 +1404,6 @@ func _draw_effects() -> void:
 	for m: Dictionary in _muzzle:
 		var k: float = float(m["t"]) / 0.35
 		draw_circle(_to_screen(m["pos"]), (0.35 + k * 0.4) * _px, Color(1.0, 0.85, 0.5, 0.7 * (1.0 - k)))
-	_draw_pops()
 
 
 ## Spiky burst on a block hit. It stays small, so it never flashes the whole screen.
@@ -1374,7 +1417,14 @@ func _draw_star(c: Vector2, r: float, alpha: float) -> void:
 	_outline(pts, edge, 3.0)
 
 
-func _draw_chunk(ch: Dictionary) -> void:
+## A dust cloud: three soft lobes, lit from above.
+static func _puff_mesh() -> ArrayMesh:
+	return ShapeMesh.cached(["puff"], func(m: ShapeMesh) -> void:
+		for lobe: Vector3 in [Vector3(0.7, 0.25, 0.8), Vector3(-0.6, 0.3, 0.7), Vector3(0.0, 0.0, 1.1)]:
+			m.disc(Vector2(lobe.x, lobe.y), Vector2.ONE * lobe.z, Color(1, 1, 1, 0.9), Color(0.85, 0.82, 0.8, 0.0)))
+
+
+func _add_chunk(m: ShapeMesh, ch: Dictionary) -> void:
 	var c: Vector2 = _to_screen(ch["pos"])
 	var r: float = float(ch["size"]) * _px * 0.5
 	var rot: float = ch["rot"]
@@ -1388,9 +1438,8 @@ func _draw_chunk(ch: Dictionary) -> void:
 		pts.append(c + (u * r).rotated(rot))
 	var col: Color = ch["col"]
 	col.a = clampf(float(ch["life"]) / 0.4, 0.0, 1.0)
-	draw_colored_polygon(pts, col)
-	var edge: Color = col.darkened(0.6)
-	_outline(pts, edge, 2.0)
+	m.fill(pts, col.lightened(0.2), col.darkened(0.15))
+	m.stroke(pts, col.darkened(0.6), 2.0, true)
 
 
 func _draw_pops() -> void:
